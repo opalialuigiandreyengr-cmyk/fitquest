@@ -10,6 +10,7 @@ import {
   profileSchema, type Profile,
 } from "@/lib/profile";
 import { computeTargets } from "@/lib/targets";
+import { Icon, type IconName } from "./icons";
 import { DoctorNote, paceText, TargetList } from "./targets";
 import { Choices, ErrorText, Field, Panel } from "./ui";
 
@@ -22,6 +23,10 @@ const EMPTY: Draft = {
 };
 
 const TITLES = ["Name your hero", "Your body", "Your training", "Food and sleep", "Health check", "System analysis"];
+const STEP_ICONS: IconName[] = ["name", "target", "train", "food", "health", "scan"];
+const PATH_OPTIONS = Object.fromEntries(
+  Object.entries(PATHS).map(([key, path]) => [key, { ...path, icon: key as IconName }]),
+);
 const MINUTES = { "15": "15 min", "30": "30 min", "45": "45 min", "60": "60 min" };
 
 function toDraft(p: Profile): Draft {
@@ -95,12 +100,15 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
       </div>
 
       <Panel key={step} lit className="space-y-6">
-        <h1 ref={title} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">{TITLES[step]}</h1>
+        <div className="hud-title">
+          <span className="icon-plate"><Icon name={STEP_ICONS[step]} className="size-5" /></span>
+          <h1 ref={title} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">{TITLES[step]}</h1>
+        </div>
 
         {step === 0 && (
           <>
             <Field label="Hero name" autoComplete="off" maxLength={24} {...text("heroName")} />
-            <Choices label="Path" hint="This shapes your starting stats and quests. You can change it later." options={PATHS} columns="grid-cols-1" {...choice("path")} />
+            <Choices label="Path" hint="This shapes your starting stats and quests. You can change it later." options={PATH_OPTIONS} columns="grid-cols-1" {...choice("path")} />
           </>
         )}
 
@@ -164,10 +172,11 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
         <ErrorText>{saveError}</ErrorText>
         <div className="flex gap-3">
           {step > 0 && (
-            <button type="button" className="btn" disabled={saving} onClick={() => setStep(step - 1)}>Back</button>
+            <button type="button" className="btn" disabled={saving} onClick={() => setStep(step - 1)}><Icon name="back" className="size-5" />Back</button>
           )}
           <button type="submit" className="btn btn-primary flex-1" disabled={saving}>
             {!review ? "Continue" : saving ? "Saving…" : initial ? "Save changes" : "Begin my quest"}
+            <Icon name="next" className="size-5" />
           </button>
         </div>
       </Panel>

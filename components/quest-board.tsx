@@ -7,7 +7,9 @@ import { today } from "@/lib/date";
 import { rankFor, STATS } from "@/lib/game";
 import type { Hero } from "@/lib/hero";
 import { CLEAR_BONUS, questsFor, type Quest, type QuestDay } from "@/lib/quests";
-import { ErrorText, Panel } from "./ui";
+import { RankCrest } from "./art/rank-crest";
+import { Icon } from "./icons";
+import { ErrorText, Panel, PanelTitle } from "./ui";
 
 /** Today's date in the Philippines, kept current while the app stays open. */
 function useToday() {
@@ -71,10 +73,9 @@ export function QuestBoard({ uid, hero }: { uid: string; hero: Hero }) {
 
   return (
     <Panel lit className="space-y-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-display text-xl font-semibold">Daily quests</h2>
-        <p className="text-mist tabular-nums">{cleared} of {quests.length} cleared</p>
-      </div>
+      <PanelTitle icon="quest" aside={<p className="text-mist tabular-nums">{cleared} of {quests.length} cleared</p>}>
+        Daily quests
+      </PanelTitle>
 
       <ul className="space-y-2">
         {quests.map((q) => {
@@ -89,25 +90,27 @@ export function QuestBoard({ uid, hero }: { uid: string; hero: Hero }) {
                   disabled={q.id in pending}
                   onChange={() => toggle(q)}
                 />
+                <span className="quest-icon"><Icon name={q.id} className="size-7" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-balance">{q.title}</span>
+                  <span className="block text-base leading-snug text-mist">{q.hint}</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-base leading-snug text-mist">
+                    <span className="mr-2 font-medium text-glow">+{q.xp} XP</span>
+                    <Icon name={q.stat} className="size-4" />{STATS[q.stat]}
+                  </span>
+                </span>
                 <svg viewBox="0 0 24 24" aria-hidden className="quest-mark">
                   <path d="M12 1.5 22.5 12 12 22.5 1.5 12Z" />
                   {done && <path className="tick" d="m7.5 12.2 3 3 6-6.2" />}
                 </svg>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{q.title}</span>
-                  <span className="block text-base leading-snug text-mist">{q.hint}</span>
-                </span>
-                <span className="shrink-0 text-right text-base leading-snug">
-                  <span className="block font-medium text-glow">+{q.xp} XP</span>
-                  <span className="block text-mist">{STATS[q.stat]}</span>
-                </span>
               </label>
             </li>
           );
         })}
       </ul>
 
-      <p className={cleared === quests.length ? "text-gold" : "text-mist"}>
+      <p className={`flex gap-2.5 ${cleared === quests.length ? "text-gold" : "text-mist"}`}>
+        <Icon name="gold" className="size-6 text-gold" />
         {cleared === quests.length
           ? `All clear! You earned the bonus: +${CLEAR_BONUS.xp} XP and ${CLEAR_BONUS.gold} gold.`
           : `Clear all ${quests.length} for a bonus of +${CLEAR_BONUS.xp} XP and ${CLEAR_BONUS.gold} gold.`}
@@ -129,7 +132,21 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
     <dialog ref={ref} onClose={onClose} aria-labelledby="level-up" className="level-up">
       <div className="panel panel-lit p-8 text-center">
         <h2 id="level-up" className="font-display text-2xl font-semibold text-glow">Level up!</h2>
-        <p className="my-4 font-display text-8xl leading-none font-bold tabular-nums">{level}</p>
+        <div className="relative my-2 grid place-items-center">
+          <svg viewBox="0 0 300 220" aria-hidden className="w-full">
+            <defs><radialGradient id="burst"><stop offset=".25" stopColor="#4cc3ff" stopOpacity=".55" /><stop offset="1" stopColor="#4cc3ff" stopOpacity="0" /></radialGradient></defs>
+            <g className="spin-slow">
+              {Array.from({ length: 16 }, (_, i) => (
+                <path key={i} d={i % 2 ? "M150 110 145 14H155Z" : "M150 110 140 2H160Z"} transform={`rotate(${i * 22.5} 150 110)`} fill="url(#burst)" />
+              ))}
+            </g>
+            <path d="M150 28 218 62V134L150 196 82 134V62Z" fill="#071325" stroke="#4cc3ff" strokeWidth="3" />
+            <path d="M150 38 209 68V130L150 184 91 130V68Z" fill="none" stroke="#4cc3ff" strokeOpacity=".4" />
+            <path d="M136 22 150 8 164 22 150 17ZM136 33 150 19 164 33 150 28Z" fill="#effaff" />
+          </svg>
+          <p className="absolute font-display text-7xl leading-none font-bold tabular-nums">{level}</p>
+        </div>
+        {rank !== rankFor(level - 1) && <RankCrest rank={rank} className="mx-auto mb-3 w-32" />}
         <p>
           {rank !== rankFor(level - 1)
             ? `You are now a Rank ${rank} hunter.`

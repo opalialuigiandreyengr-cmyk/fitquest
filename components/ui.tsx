@@ -1,11 +1,32 @@
 import { useId } from "react";
+import { Icon, type IconName } from "./icons";
 
 export function Panel({ lit, className = "", children }: { lit?: boolean; className?: string; children: React.ReactNode }) {
   return <section className={`panel open-window p-5 sm:p-6 ${lit ? "panel-lit" : ""} ${className}`}>{children}</section>;
 }
 
+/** Heading row with an icon plate and a HUD rule underneath. */
+export function PanelTitle({ icon, children, aside }: { icon: IconName; children: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <div className="hud-title">
+      <span className="icon-plate"><Icon name={icon} className="size-5" /></span>
+      <h2 className="flex-1 font-display text-xl font-semibold">{children}</h2>
+      {aside}
+    </div>
+  );
+}
+
 export function Loading({ label = "Loading your hero" }: { label?: string }) {
-  return <p role="status" className="py-24 text-center font-display text-mist">{label}…</p>;
+  return (
+    <div className="grid justify-items-center gap-5 py-32">
+      <svg viewBox="0 0 64 64" aria-hidden className="size-16 text-glow" fill="none" stroke="currentColor">
+        <circle cx="32" cy="32" r="29" strokeWidth="3" strokeDasharray="1 5.072" className="spin-slow" />
+        <circle cx="32" cy="32" r="22" strokeWidth="2" strokeDasharray="46 92.2" className="spin-fast" />
+        <path d="M34 18 23 34h7l-2 12 13-18h-8Z" fill="currentColor" stroke="none" />
+      </svg>
+      <p role="status" className="font-display text-mist">{label}…</p>
+    </div>
+  );
 }
 
 export function ErrorText({ id, children }: { id?: string; children?: string }) {
@@ -34,7 +55,7 @@ export function Field({
   );
 }
 
-type Option = string | { label: string; hint?: string };
+type Option = string | { label: string; hint?: string; icon?: IconName };
 
 /** Radio buttons, or checkboxes when `value` is a list. */
 export function Choices({
@@ -69,8 +90,11 @@ export function Choices({
                 }
                 className="sr-only"
               />
-              <span className="font-medium">{text.label}</span>
-              {text.hint && <span className="text-base leading-snug text-mist">{text.hint}</span>}
+              {text.icon && <span className="icon-plate"><Icon name={text.icon} /></span>}
+              <span>
+                <span className="block font-medium">{text.label}</span>
+                {text.hint && <span className="block text-base leading-snug text-mist">{text.hint}</span>}
+              </span>
             </label>
           );
         })}

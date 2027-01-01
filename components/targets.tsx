@@ -1,20 +1,21 @@
 import type { Targets } from "@/lib/targets";
+import { Icon, type IconName } from "./icons";
 
 const number = new Intl.NumberFormat("en-PH");
 
 export function TargetList({ targets: t }: { targets: Targets }) {
-  const items = [
-    ["Calories", number.format(t.kcal), "kcal"],
-    ["Protein", number.format(t.proteinG), "g"],
-    ["Water", number.format(t.waterMl / 1000), "L"],
-    ["Steps", number.format(t.steps), ""],
+  const items: [IconName, string, string, string][] = [
+    ["calories", "Calories", number.format(t.kcal), "kcal"],
+    ["protein", "Protein", number.format(t.proteinG), "g"],
+    ["water", "Water", number.format(t.waterMl / 1000), "L"],
+    ["steps", "Steps", number.format(t.steps), ""],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
-      {items.map(([label, value, unit]) => (
-        <div key={label}>
-          <dt className="text-mist">{label}</dt>
-          <dd className="font-display text-3xl font-semibold tabular-nums">
+    <dl className="grid grid-cols-2 gap-2">
+      {items.map(([icon, label, value, unit]) => (
+        <div key={label} className="readout">
+          <dt className="flex items-center gap-2 text-mist"><Icon name={icon} className="size-5 text-glow" />{label}</dt>
+          <dd className="mt-1 font-display text-3xl font-semibold tabular-nums">
             {value} {unit && <span className="text-lg text-mist">{unit}</span>}
           </dd>
         </div>
@@ -34,7 +35,8 @@ export function paceText(t: Targets): string {
 
 export function DoctorNote() {
   return (
-    <p className="border-l-2 border-gold pl-3 text-base">
+    <p className="flex gap-3 text-base">
+      <Icon name="warning" className="size-6 text-gold" />
       Based on your health answers, talk to a doctor before you start and show them these targets.
     </p>
   );

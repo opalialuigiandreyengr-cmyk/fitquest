@@ -1,0 +1,42 @@
+const TRAIL: [number, number][] = [[18, 132], [78, 132], [112, 112], [70, 96], [146, 84], [196, 96], [172, 66], [236, 58], [272, 30]];
+
+function along(progress: number): [number, number] {
+  const lengths = TRAIL.slice(1).map(([x, y], i) => Math.hypot(x - TRAIL[i][0], y - TRAIL[i][1]));
+  let left = progress * lengths.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i]) {
+      const t = left / lengths[i];
+      return [TRAIL[i][0] + (TRAIL[i + 1][0] - TRAIL[i][0]) * t, TRAIL[i][1] + (TRAIL[i + 1][1] - TRAIL[i][1]) * t];
+    }
+    left -= lengths[i];
+  }
+  return TRAIL[TRAIL.length - 1];
+}
+
+/** Mountain trail from the starting weight to the goal. */
+export function JourneyMap({ progress, label, className = "" }: { progress: number; label: string; className?: string }) {
+  const [x, y] = along(progress);
+  const points = TRAIL.join(" ");
+  return (
+    <svg viewBox="0 0 320 150" role="img" aria-label={label} className={`overflow-visible ${className}`}>
+      <defs>
+        <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#28568a" /><stop offset="1" stopColor="#0a1729" /></linearGradient>
+        <radialGradient id="peak-glow"><stop stopColor="#ffcb5c" stopOpacity=".5" /><stop offset="1" stopColor="#ffcb5c" stopOpacity="0" /></radialGradient>
+        <radialGradient id="you-glow"><stop stopColor="#4cc3ff" stopOpacity=".8" /><stop offset="1" stopColor="#4cc3ff" stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle cx="272" cy="26" r="50" fill="url(#peak-glow)" />
+      <path d="M0 150V96L30 62 58 84 112 26 158 78 206 24 250 90V150Z" fill="#0d2038" />
+      <path d="M112 26 130 46 118 54 106 46 95 45ZM206 24 222 48 210 46 200 52 189 43Z" fill="#3a6896" />
+      <path d="M0 150V122L36 92 68 80 108 90 144 70 170 50 200 62 234 44 250 48 272 30 320 92V150Z" fill="url(#peak)" />
+      <path d="M68 80 108 90 92 108 76 98ZM170 50 200 62 188 84 176 70Z" fill="#dff2ff" fillOpacity=".12" />
+      <path d="M272 30 320 92V150H286L296 104 278 84Z" fill="#071222" fillOpacity=".6" />
+      <path d="M272 30 288 51 280 58 272 50 262 60 252 52Z" fill="#dff2ff" />
+      <polyline points={points} fill="none" stroke="#030811" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={points} fill="none" stroke="#6b93ba" strokeWidth="2.5" strokeDasharray="1 6" strokeLinejoin="round" strokeLinecap="round" />
+      {progress > 0 && <polyline points={points} fill="none" stroke="#4cc3ff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" pathLength="100" strokeDasharray={`${progress * 100} 200`} />}
+      <path d="M272 30V4" stroke="#fff3d6" strokeWidth="2" /><path d="M272 4H296L289 11 296 18H272Z" fill="#ffcb5c" />
+      <circle cx={x} cy={y} r="17" fill="url(#you-glow)" />
+      <path d={`M${x} ${y - 9} ${x + 7} ${y} ${x} ${y + 9} ${x - 7} ${y}Z`} fill="#effaff" stroke="#0a5f9c" strokeWidth="1.5" />
+    </svg>
+  );
+}

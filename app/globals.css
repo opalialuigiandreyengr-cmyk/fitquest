@@ -55,6 +55,63 @@ body {
   --edge: linear-gradient(135deg, var(--color-glow), var(--color-line) 40%, var(--color-line) 65%, var(--color-glow));
 }
 
+/* Corner brackets and edge ticks. */
+.panel::after {
+  --c: rgb(76 195 255 / 0.75);
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--c) 0 0) 100% 0 / 16px 2px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 2px 16px,
+    linear-gradient(var(--c) 0 0) 0 100% / 16px 2px,
+    linear-gradient(var(--c) 0 0) 0 100% / 2px 16px,
+    repeating-linear-gradient(90deg, rgb(76 195 255 / 0.4) 0 2px, transparent 2px 7px) 50% 0 / 44px 3px;
+  background-repeat: no-repeat;
+}
+
+.hud-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  background:
+    linear-gradient(90deg, var(--color-glow) 0 2.25rem, transparent 2.25rem) 0 100% / 100% 2px no-repeat,
+    linear-gradient(90deg, var(--color-line), transparent) 0 100% / 100% 1px no-repeat;
+}
+
+.icon-plate {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  color: var(--color-glow);
+  background: rgb(76 195 255 / 0.13);
+  clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 100%, 0 100%, 0 25%);
+}
+
+.readout {
+  padding: 0.75rem 0.85rem;
+  background: rgb(4 7 15 / 0.5);
+  border: 1px solid var(--color-line);
+  border-left: 2px solid var(--color-glow);
+}
+
+/* Slanted energy cells. */
+.xp-bar {
+  height: 0.9rem;
+  background: rgb(29 58 95 / 0.75);
+  mask: repeating-linear-gradient(115deg, #000 0 11px, transparent 11px 14px);
+}
+.xp-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #2b9be0, #b5e6ff);
+  transition: width 600ms ease-out;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -91,8 +148,8 @@ body {
 
 .choice {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  gap: 0.85rem;
   min-height: 3rem;
   padding: 0.55rem 0.85rem;
   cursor: pointer;
@@ -135,9 +192,20 @@ body {
   outline: 2px solid var(--color-glow);
   outline-offset: 2px;
 }
+.quest-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.5rem;
+  color: var(--color-glow);
+  background: linear-gradient(160deg, rgb(76 195 255 / 0.28), rgb(76 195 255 / 0.07));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.quest:has(:checked) .quest-icon { color: #03101d; background: linear-gradient(160deg, #b5e6ff, #2b9be0); }
 .quest-mark {
   flex: none;
-  width: 2rem;
+  width: 1.75rem;
   fill: transparent;
   stroke: #4d7fb3;
   stroke-width: 1.5;
@@ -154,4 +222,12 @@ body {
 .level-up::backdrop { background: rgb(2 4 9 / 0.85); }
 @media (prefers-reduced-motion: no-preference) {
   .level-up[open] { animation: open-window 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin-slow, .spin-fast, .gate-swirl { transform-box: fill-box; transform-origin: center; animation: spin-art 60s linear infinite; }
+  .spin-fast { animation-duration: 1.4s; }
+  .gate-swirl { animation-duration: 40s; }
+  .ring-fill { transition: stroke-dasharray 600ms ease-out; }
+  @keyframes spin-art { to { transform: rotate(360deg); } }
 }

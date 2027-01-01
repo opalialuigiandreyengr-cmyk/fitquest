@@ -1,30 +1,48 @@
 import { STATS, type Stat } from "@/lib/game";
+import { Icon } from "./icons";
 
 const KEYS = Object.keys(STATS) as Stat[];
+const CX = 160;
+const CY = 142;
+const R = 86;
 const point = (i: number, r: number) => {
   const a = (i / KEYS.length) * 2 * Math.PI - Math.PI / 2;
-  return [150 + r * Math.cos(a), 135 + r * Math.sin(a)];
+  return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
 };
 const ring = (r: (i: number) => number) => KEYS.map((_, i) => point(i, r(i)).join(",")).join(" ");
 
 export function StatRadar({ stats }: { stats: Record<Stat, number> }) {
   // The outer ring grows with the hero so the shape always has room.
-  const max = Math.max(15, Math.ceil((Math.max(...Object.values(stats)) * 1.2) / 5) * 5);
+  const max = Math.max(12, Math.ceil((Math.max(...Object.values(stats)) * 1.2) / 4) * 4);
+  const size = (i: number) => (R * stats[KEYS[i]]) / max;
   const summary = KEYS.map((k) => `${STATS[k]} ${stats[k]}`).join(", ");
   return (
-    <svg viewBox="0 0 300 265" role="img" aria-label={summary} className="mx-auto w-full max-w-sm">
-      {[1 / 3, 2 / 3, 1].map((f) => (
-        <polygon key={f} points={ring(() => 88 * f)} className="fill-none stroke-line" />
-      ))}
-      <polygon points={ring((i) => (88 * stats[KEYS[i]]) / max)} className="fill-glow/25 stroke-glow" strokeWidth="2" strokeLinejoin="round" />
+    <svg viewBox="0 0 320 292" role="img" aria-label={summary} className="mx-auto w-full max-w-md">
+      <defs>
+        <radialGradient id="radar-fill" gradientUnits="userSpaceOnUse" cx={CX} cy={CY} r={R}>
+          <stop stopColor="#4cc3ff" stopOpacity=".15" /><stop offset="1" stopColor="#4cc3ff" stopOpacity=".7" />
+        </radialGradient>
+      </defs>
+      <polygon points={ring(() => R)} fill="#0b1b32" />
+      {[0.25, 0.5, 0.75].map((f) => <polygon key={f} points={ring(() => R * f)} className="fill-none stroke-line" />)}
+      <polygon points={ring(() => R)} fill="none" stroke="#3b73a8" strokeWidth="1.5" />
       {KEYS.map((k, i) => {
-        // Side labels sit further out so they clear the outline.
-        const [x, y] = point(i, i === 1 || i === 4 ? 124 : 112);
+        const [x, y] = point(i, R);
+        return <path key={k} d={`M${CX} ${CY}L${x} ${y}`} className="stroke-line" />;
+      })}
+      <polygon points={ring(size)} fill="url(#radar-fill)" stroke="#4cc3ff" strokeWidth="2" strokeLinejoin="round" />
+      {KEYS.map((k, i) => {
+        const [x, y] = point(i, size(i));
+        return <path key={k} d={`M${x} ${y - 5}l5 5-5 5-5-5Z`} fill="#effaff" stroke="#0a5f9c" />;
+      })}
+      {KEYS.map((k, i) => {
+        const [x, y] = point(i, i === 0 ? 112 : i === 1 || i === 4 ? 122 : 116);
         return (
-          <text key={k} x={x} y={y} textAnchor="middle" className="font-display">
-            <tspan x={x} className="fill-ice text-[19px] font-semibold">{stats[k]}</tspan>
-            <tspan x={x} dy="16" className="fill-mist text-[13px]">{STATS[k]}</tspan>
-          </text>
+          <g key={k} transform={`translate(${x} ${y})`}>
+            <svg x="-25" y="-15" width="21" height="21" className="text-glow"><Icon name={k} className="" /></svg>
+            <text x="2" y="3" className="fill-ice font-display text-[20px] font-semibold">{stats[k]}</text>
+            <text y="19" textAnchor="middle" className="fill-mist font-display text-[13px]">{STATS[k]}</text>
+          </g>
         );
       })}
     </svg>
