@@ -3,8 +3,8 @@
 A fitness app that plays like an RPG. Real workouts, meals and habits level up your hero.
 Installable web app (PWA) built with Next.js, Firebase and Vercel.
 
-**Status:** early. Sign-in, onboarding, safe daily targets, daily quests, XP and levels work.
-Next: water, weight and meal logging, then the AI coach, workouts and reminders.
+**Status:** early. Sign-in, onboarding, safe daily targets, daily quests, XP, levels and water tracking work.
+Next: weight and meal logging, then the AI coach, workouts and reminders.
 
 ## Try it without a Firebase project
 

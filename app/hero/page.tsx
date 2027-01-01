@@ -6,9 +6,9 @@ import { HunterPortrait } from "@/components/art/hunter-portrait";
 import { JourneyMap } from "@/components/art/journey-map";
 import { RankCrest } from "@/components/art/rank-crest";
 import { Icon } from "@/components/icons";
-import { QuestBoard } from "@/components/quest-board";
 import { useHomeRedirect, useSession } from "@/components/session";
 import { StatRadar } from "@/components/stat-radar";
+import { Today } from "@/components/today";
 import { DoctorNote, paceText, TargetList } from "@/components/targets";
 import { Loading, Panel, PanelTitle } from "@/components/ui";
 import { firebase } from "@/lib/client";
@@ -54,7 +54,7 @@ export default function HeroPage() {
         </div>
       </Panel>
 
-      <QuestBoard uid={session.user.uid} hero={session.hero} />
+      <Today uid={session.user.uid} hero={session.hero} />
 
       <Panel className="space-y-4">
         <PanelTitle icon="stats">Stats</PanelTitle>

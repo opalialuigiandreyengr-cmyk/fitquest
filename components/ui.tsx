@@ -16,15 +16,36 @@ export function PanelTitle({ icon, children, aside }: { icon: IconName; children
   );
 }
 
-export function Loading({ label = "Loading your hero" }: { label?: string }) {
+/** Full-screen boot sequence. */
+export function Loading({ label = "Summoning your hero" }: { label?: string }) {
   return (
-    <div className="grid justify-items-center gap-5 py-32">
-      <svg viewBox="0 0 64 64" aria-hidden className="size-16 text-glow" fill="none" stroke="currentColor">
-        <circle cx="32" cy="32" r="29" strokeWidth="3" strokeDasharray="1 5.072" className="spin-slow" />
-        <circle cx="32" cy="32" r="22" strokeWidth="2" strokeDasharray="46 92.2" className="spin-fast" />
-        <path d="M34 18 23 34h7l-2 12 13-18h-8Z" fill="currentColor" stroke="none" />
+    <div className="boot">
+      <svg viewBox="0 0 320 320" aria-hidden className="w-[min(20rem,80vw)]" fill="none">
+        <defs>
+          <radialGradient id="boot-glow"><stop stopColor="#2f9fe6" stopOpacity=".6" /><stop offset="1" stopColor="#2f9fe6" stopOpacity="0" /></radialGradient>
+          <linearGradient id="boot-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#dff5ff" /><stop offset=".5" stopColor="#4cc3ff" /><stop offset="1" stopColor="#0c3858" /></linearGradient>
+          <linearGradient id="boot-face" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#12365c" /><stop offset="1" stopColor="#050b16" /></linearGradient>
+        </defs>
+        <circle cx="160" cy="160" r="158" fill="url(#boot-glow)" className="boot-pulse" />
+        <circle cx="160" cy="160" r="138" stroke="#4cc3ff" strokeOpacity=".5" strokeWidth="7" strokeDasharray="1.5 10.542" className="spin-slow" />
+        <g className="boot-orbit">
+          <circle cx="160" cy="160" r="122" stroke="#1d3a5f" strokeWidth="2" />
+          <circle cx="160" cy="160" r="122" stroke="#4cc3ff" strokeWidth="4" pathLength="100" strokeDasharray="22 28" />
+          <path d="M160 30 167 38 160 46 153 38ZM160 274 167 282 160 290 153 282Z" fill="#effaff" />
+        </g>
+        <g className="boot-orbit boot-reverse">
+          <path d="M160 58 248 109V211L160 262 72 211V109Z" stroke="#4cc3ff" strokeOpacity=".45" strokeDasharray="34 12" strokeWidth="2" />
+        </g>
+        <path d="M160 86 220 114V176L160 240 100 176V114Z" fill="url(#boot-metal)" />
+        <path d="M160 97 210 121V172L160 226 110 172V121Z" fill="url(#boot-face)" />
+        <path d="M160 97V134L110 121Z M110 172 160 226V206Z" fill="#dff5ff" fillOpacity=".12" /><path d="M160 97 210 121 160 134Z" fill="#dff5ff" fillOpacity=".2" />
+        <path d="M168 122 132 168H155L149 204 190 153H165Z" fill="url(#boot-metal)" className="boot-bolt" />
       </svg>
-      <p role="status" className="font-display text-mist">{label}…</p>
+      <div className="w-60 text-center">
+        <p className="font-display text-4xl font-bold tracking-tight">Fit<span className="text-glow">Quest</span></p>
+        <div aria-hidden className="xp-bar boot-bar mt-4"><div /></div>
+        <p role="status" className="mt-3 font-display text-mist">{label}…</p>
+      </div>
     </div>
   );
 }

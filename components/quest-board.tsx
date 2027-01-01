@@ -1,73 +1,40 @@
 "use client";
 
-import { doc, onSnapshot } from "firebase/firestore";
-import { useEffect, useRef, useState } from "react";
-import { api, firebase } from "@/lib/client";
-import { today } from "@/lib/date";
-import { rankFor, STATS } from "@/lib/game";
+import { useState } from "react";
+import { STATS } from "@/lib/game";
 import type { Hero } from "@/lib/hero";
 import { CLEAR_BONUS, questsFor, type Quest, type QuestDay } from "@/lib/quests";
-import { RankCrest } from "./art/rank-crest";
 import { Icon } from "./icons";
 import { ErrorText, Panel, PanelTitle } from "./ui";
 
-/** Today's date in the Philippines, kept current while the app stays open. */
-function useToday() {
-  const [day, setDay] = useState(() => today());
-  useEffect(() => {
-    const check = () => setDay(today());
-    const timer = setInterval(check, 30_000);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, []);
-  return day;
-}
-
-export function QuestBoard({ uid, hero }: { uid: string; hero: Hero }) {
-  const day = useToday();
-  const [saved, setSaved] = useState<{ day: string; data: QuestDay | null }>();
-  const [pending, setPending] = useState<Record<string, boolean>>({});
+export function QuestBoard({
+  day, saved, hero, isDone, onToggle,
+}: {
+  day: string;
+  saved: QuestDay | null;
+  hero: Hero;
+  isDone: (id: string) => boolean;
+  onToggle: (id: string, done: boolean) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
-  const [newLevel, setNewLevel] = useState<number>();
 
-  useEffect(
-    () =>
-      onSnapshot(
-        doc(firebase().db, "users", uid, "days", day),
-        (snap) => setSaved({ day, data: (snap.data() as QuestDay | undefined) ?? null }),
-        () => setError("Today's quests couldn't be loaded. Reopen the app to try again."),
-      ),
-    [uid, day],
-  );
-
-  if (saved?.day !== day) {
-    return <Panel><p role="status" className="text-mist">{error || "Loading today's quests…"}</p></Panel>;
-  }
-
-  const quests = saved.data?.quests ?? questsFor(hero, day);
-  const isDone = (id: string) => pending[id] ?? saved.data?.done.includes(id) ?? false;
+  const quests = saved?.quests ?? questsFor(hero, day);
   const cleared = quests.filter((q) => isDone(q.id)).length;
 
   async function toggle(quest: Quest) {
     const done = !isDone(quest.id);
-    setPending((p) => ({ ...p, [quest.id]: done }));
+    setBusy((b) => [...b, quest.id]);
     setError("");
     setNews("");
     try {
-      const result = await api<{ level: number; leveledUp: boolean }>("/api/quests", {
-        method: "POST",
-        body: { day, id: quest.id, done },
-      });
+      await onToggle(quest.id, done);
       if (done) setNews(`${quest.title}: cleared, +${quest.xp} XP.`);
-      if (result.leveledUp) setNewLevel(result.level);
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setPending(({ [quest.id]: _, ...rest }) => rest);
+      setBusy((b) => b.filter((id) => id !== quest.id));
     }
   }
 
@@ -87,7 +54,7 @@ export function QuestBoard({ uid, hero }: { uid: string; hero: Hero }) {
                   type="checkbox"
                   className="sr-only"
                   checked={done}
-                  disabled={q.id in pending}
+                  disabled={busy.includes(q.id)}
                   onChange={() => toggle(q)}
                 />
                 <span className="quest-icon"><Icon name={q.id} className="size-7" /></span>
@@ -118,42 +85,6 @@ export function QuestBoard({ uid, hero }: { uid: string; hero: Hero }) {
       <p className="text-base text-mist">Tapped by mistake? Tap again to undo. New quests arrive at midnight, Philippine time.</p>
       <p role="status" className="sr-only">{news}</p>
       <ErrorText>{error}</ErrorText>
-
-      {newLevel && <LevelUp level={newLevel} onClose={() => setNewLevel(undefined)} />}
     </Panel>
-  );
-}
-
-function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
-  const rank = rankFor(level);
-  return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="level-up" className="level-up">
-      <div className="panel panel-lit p-8 text-center">
-        <h2 id="level-up" className="font-display text-2xl font-semibold text-glow">Level up!</h2>
-        <div className="relative my-2 grid place-items-center">
-          <svg viewBox="0 0 300 220" aria-hidden className="w-full">
-            <defs><radialGradient id="burst"><stop offset=".25" stopColor="#4cc3ff" stopOpacity=".55" /><stop offset="1" stopColor="#4cc3ff" stopOpacity="0" /></radialGradient></defs>
-            <g className="spin-slow">
-              {Array.from({ length: 16 }, (_, i) => (
-                <path key={i} d={i % 2 ? "M150 110 145 14H155Z" : "M150 110 140 2H160Z"} transform={`rotate(${i * 22.5} 150 110)`} fill="url(#burst)" />
-              ))}
-            </g>
-            <path d="M150 28 218 62V134L150 196 82 134V62Z" fill="#071325" stroke="#4cc3ff" strokeWidth="3" />
-            <path d="M150 38 209 68V130L150 184 91 130V68Z" fill="none" stroke="#4cc3ff" strokeOpacity=".4" />
-            <path d="M136 22 150 8 164 22 150 17ZM136 33 150 19 164 33 150 28Z" fill="#effaff" />
-          </svg>
-          <p className="absolute font-display text-7xl leading-none font-bold tabular-nums">{level}</p>
-        </div>
-        {rank !== rankFor(level - 1) && <RankCrest rank={rank} className="mx-auto mb-3 w-32" />}
-        <p>
-          {rank !== rankFor(level - 1)
-            ? `You are now a Rank ${rank} hunter.`
-            : "You kept your word today. Your hero is stronger for it."}
-        </p>
-        <button className="btn btn-primary mt-6 w-full" onClick={() => ref.current?.close()}>Keep going</button>
-      </div>
-    </dialog>
   );
 }

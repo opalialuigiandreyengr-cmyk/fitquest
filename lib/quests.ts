@@ -1,6 +1,7 @@
 import { xpToNext, type Progress, type Stat } from "./game";
 import type { Hero } from "./hero";
 import type { Profile } from "./profile";
+import type { Drink } from "./water";
 
 export type Quest = {
   id: "train" | "recover" | "steps" | "water" | "protein" | "sleep";
@@ -9,10 +10,12 @@ export type Quest = {
   stat: Stat;
   xp: number;
   gold: number;
+  /** The number to reach, for quests that a tracker can clear. */
+  goal?: number;
 };
 
 /** The document at users/{uid}/days/{YYYY-MM-DD}. Quests are fixed once the first one is cleared. */
-export type QuestDay = { quests: Quest[]; done: string[] };
+export type QuestDay = { quests: Quest[]; done: string[]; drinks?: Drink[] };
 
 export const CLEAR_BONUS = { xp: 20, gold: 10 };
 /** Clearing this many quests of one stat raises that stat by 1. */
@@ -56,7 +59,7 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
     movement,
     { id: "steps", title: `Walk ${number.format(t.steps)} steps`, hint: "Short walks count too.", stat: "end", xp: 25, gold: 5 },
     { id: "protein", title: `Eat ${t.proteinG} g of protein`, hint: "Spread it across your meals.", stat: "str", xp: 20, gold: 5 },
-    { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Sip through the day.", stat: "vit", xp: 15, gold: 5 },
+    { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Log it below and this clears itself.", stat: "vit", xp: 15, gold: 5, goal: t.waterMl },
     { id: "sleep", title: "Sleep 7 hours or more", hint: "Count last night's sleep.", stat: "wis", xp: 20, gold: 5 },
   ];
 }
