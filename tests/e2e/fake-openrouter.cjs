@@ -8,8 +8,8 @@ exports.start = (state = {}) =>
       const key = req.headers.authorization ?? "";
       const send = (status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
       if (req.url === "/api/v1/models") {
-        const model = (id, name) => ({ id, name, created: 1, architecture: { input_modalities: ["text"], output_modalities: ["text"] }, supported_parameters: ["structured_outputs"] });
-        return send(200, { data: [model("pretend/chef:free", "Pretend: Chef (free)"), model("pretend/cook:free", "Pretend: Cook (free)"), model("pretend/pricey", "Pretend: Pricey")] });
+        const model = (id, name, inputs = ["text"]) => ({ id, name, created: 1, architecture: { input_modalities: inputs, output_modalities: ["text"] }, supported_parameters: ["structured_outputs"] });
+        return send(200, { data: [model("pretend/chef:free", "Pretend: Chef (free)", ["text", "image"]), model("pretend/cook:free", "Pretend: Cook (free)"), model("pretend/pricey", "Pretend: Pricey")] });
       }
       if (req.url === "/api/v1/chat/completions") {
         let body = "";

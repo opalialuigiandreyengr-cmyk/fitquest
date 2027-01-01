@@ -63,13 +63,13 @@ export function AiModel() {
       {open && (
         <Choices
           label="Free models today"
-          hint="Automatic is the best start. If answers are slow or odd, try another."
+          hint="Automatic is the best start. If answers are slow or odd, try another. For photos, a model that can't see them is swapped for Automatic."
           columns="grid-cols-1"
           value={model}
           onChange={(v) => choose(v as string)}
           options={Object.fromEntries([
             [AUTO_MODEL, { label: "Automatic", hint: "OpenRouter picks a free model each time" }],
-            ...models.map((m) => [m.id, { label: m.name }]),
+            ...models.map((m) => [m.id, { label: m.name, hint: m.photos ? "Reads photos too" : undefined }]),
           ])}
         />
       )}

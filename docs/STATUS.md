@@ -25,11 +25,13 @@ Update this file whenever a step is finished.
   The owner's real key works on their iPhone.
 - AI meal estimate: type a meal in Add food, AI lists the foods, the owner checks and fixes them, then
   logs them. Foods it matches to the list use our numbers. Settings has a picker of today's free
-  models. Tested against a pretend OpenRouter only, so real answers and speed are still unconfirmed.
+  models. The owner says it works with real AI.
+- Food photos: same screen, with an optional note. The phone shrinks the photo and drops its hidden
+  location first, and it is never stored. A chosen model that can't see photos is swapped for
+  Automatic. Real photo answers and the iPhone camera are still unconfirmed.
 
 ## Next, in small steps
-1. AI, details in PLAN.md. Suggested order: food photos (reuse `lib/estimate.ts`, and only offer models
-   that accept images), then the coach chat in its own tab.
+1. AI, details in PLAN.md. Suggested order: the coach chat in its own tab.
 2. Streaks: minimum quest for bad days, earned shields, comeback quest.
 3. Workouts with timers and personal records, weekly bosses, rewards shop.
 4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.

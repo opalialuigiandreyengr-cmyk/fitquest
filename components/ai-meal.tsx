@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { MEAL_TEXT, type Estimated } from "@/lib/estimate";
 import { foodSchema, parseAmount, type Food } from "@/lib/foods";
+import { shrinkPhoto } from "@/lib/photo";
 import { mealOf, QTY, totalsOf } from "@/lib/meals";
 import { AiCore } from "./art/ai-core";
 import { useGame } from "./game";
@@ -30,11 +31,13 @@ const rowOf = ({ food, qty, listed }: Estimated): Row => ({
 const check = (r: Row) =>
   foodSchema.safeParse({ id: r.id, name: r.name, portion: r.portion, kcal: parseAmount(r.kcal), proteinG: parseAmount(r.proteinG) });
 
-/** Type a meal, let AI estimate it, check it, then log it. Nothing is saved before the last step. */
+/** Photograph or type a meal, let AI estimate it, check it, then log it. Nothing is saved before the last step. */
 export function AiMeal({ startText, onDone }: { startText: string; onDone: () => void }) {
   const { addMeal } = useGame();
   const [ready, setReady] = useState<boolean>();
   const [text, setText] = useState(startText);
+  const [photo, setPhoto] = useState<string>();
+  const [opening, setOpening] = useState(false);
   const [rows, setRows] = useState<Row[]>();
   const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState<"asking" | "saving">();
@@ -51,16 +54,34 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
     };
   }, []);
 
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Lets the same picture be chosen again later.
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setOpening(true);
+    try {
+      setPhoto(await shrinkPhoto(file));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setOpening(false);
+    }
+  }
+
   async function ask(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
-    if (text.trim().length < MEAL_TEXT.min) return setError("Type what you ate first.");
+    if (busy || opening) return;
+    if (!photo && text.trim().length < MEAL_TEXT.min) return setError("Add a photo or type what you ate first.");
     setBusy("asking");
     setError("");
     try {
-      const { items } = await api<{ items: Estimated[] }>("/api/ai/meal", { method: "POST", body: { text: text.trim() } });
+      const { items } = await api<{ items: Estimated[] }>("/api/ai/meal", { method: "POST", body: { text: text.trim(), photo }, large: !!photo });
       if (items.length) setRows(items.map(rowOf));
-      else setError("The AI found no food in that. Try naming the dishes and how much you ate.");
+      else setError(photo
+        ? "The AI saw no food in that photo. Try a clearer one, or type what you ate."
+        : "The AI found no food in that. Try naming the dishes and how much you ate.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -117,12 +138,25 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
   if (!rows) {
     return (
       <form onSubmit={ask} noValidate className="space-y-4">
+        {photo ? (
+          <div className="relative">
+            <img src={photo} alt="Your meal" className="max-h-72 w-full border border-glow object-cover" />
+            <button type="button" className="sheet-nav absolute! top-2 right-2 bg-deep" aria-label="Remove photo" onClick={() => setPhoto(undefined)}><Icon name="close" /></button>
+          </div>
+        ) : (
+          <label className="photo-pick">
+            <input type="file" accept="image/*" className="sr-only" disabled={opening} onChange={pick} />
+            <Icon name="camera" className="size-12 text-glow" />
+            <span className="font-display text-lg font-semibold">{opening ? "Opening photo…" : "Take or choose a photo"}</span>
+            <span className="text-base text-mist">From above, with the whole plate showing</span>
+          </label>
+        )}
         <label className="block">
-          <span className="mb-1.5 block font-medium">What did you eat?</span>
+          <span className="mb-1.5 block font-medium">{photo ? "Anything the photo can't show? (optional)" : "Or type what you ate"}</span>
           <textarea
-            className="field min-h-32!"
+            className="field min-h-24!"
             maxLength={MEAL_TEXT.max}
-            placeholder="Like: 2 cups rice, 1 fried tilapia and half a cup of monggo"
+            placeholder={photo ? "Like: 2 cups rice, ate only half, cooked with gata" : "Like: 2 cups rice, 1 fried tilapia and half a cup of monggo"}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -130,10 +164,10 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
             }}
           />
         </label>
-        <p className="text-base text-mist">English or Filipino is fine. Amounts make it more accurate.</p>
+        <p className="text-base text-mist">English or Filipino is fine. Amounts make it more accurate{photo ? ", because a photo can't show oil or how deep a bowl is" : ""}.</p>
         <ErrorText>{error}</ErrorText>
         <button className="btn btn-primary w-full"><Icon name="ai" className="size-5" />Estimate with AI</button>
-        <p className="text-base text-mist">What you type goes to OpenRouter and a free AI model, which may keep it. Your name, email and health data aren't sent. Leave out anything private.</p>
+        <p className="text-base text-mist">Your photo and text go to OpenRouter and a free AI model, which may keep them. FitQuest doesn't keep the photo, and removes its location first. Your name, email and health data aren't sent. Keep faces and anything private out of the picture.</p>
       </form>
     );
   }
@@ -145,6 +179,7 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
   const total = totalsOf(good);
   return (
     <div className="space-y-4">
+      {photo && <img src={photo} alt="Your meal" className="max-h-44 w-full border border-line object-cover" />}
       <p>Check this before you add it. AI can be wrong, so fix anything that looks off.</p>
       <ul className="space-y-2">
         {rows.map((r) => {
@@ -214,7 +249,7 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
       <button type="button" className="btn btn-primary w-full" disabled={!!busy} onClick={save}>
         {busy === "saving" ? "Saving…" : `Add ${rows.length} ${rows.length === 1 ? "food" : "foods"} to today`}
       </button>
-      <button type="button" className="text-link" disabled={!!busy} onClick={() => { setRows(undefined); setError(""); }}><Icon name="undo" className="size-5" />Change what I typed</button>
+      <button type="button" className="text-link" disabled={!!busy} onClick={() => { setRows(undefined); setError(""); }}><Icon name="undo" className="size-5" />Go back and change it</button>
     </div>
   );
 }

@@ -341,6 +341,19 @@ html:has(.sheet[open]) { overflow: hidden; }
 
 .ai-btn { border-color: var(--color-glow); background: linear-gradient(100deg, rgb(76 195 255 / 0.22), rgb(143 123 255 / 0.22)); }
 
+.photo-pick {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  border: 1px dashed var(--color-glow);
+  background: radial-gradient(60% 90% at 50% 30%, rgb(76 195 255 / 0.2), rgb(4 7 15 / 0.5));
+}
+.photo-pick:active { background: rgb(76 195 255 / 0.25); }
+.photo-pick:has(:focus-visible) { outline: 2px solid var(--color-glow); outline-offset: 2px; }
+
 .quick-add {
   display: grid;
   flex: none;

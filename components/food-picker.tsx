@@ -21,7 +21,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
   const { hero, saved } = useGame();
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<FoodGroup>();
-  // "new" is the form for a food that isn't on the list yet. "ai" is typing a whole meal for AI.
+  // "new" is the form for a food that isn't on the list yet. "ai" is a photo or description for AI.
   const [chosen, setChosen] = useState<ListedFood | "new" | "ai">();
   const [startQty, setStartQty] = useState(1);
   const foods = useMemo(() => foodList(hero.foods), [hero.foods]);
@@ -58,7 +58,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
             </button>
           )}
           <h2 id="picker-title" className="min-w-0 flex-1 font-display text-2xl leading-tight font-semibold break-words">
-            {chosen === "ai" ? "Describe my meal" : chosen === "new" ? "Add my own food" : chosen ? chosen.name : group && !text ? FOOD_GROUPS[group] : "Add food"}
+            {chosen === "ai" ? "Log with AI" : chosen === "new" ? "Add my own food" : chosen ? chosen.name : group && !text ? FOOD_GROUPS[group] : "Add food"}
           </h2>
           <button type="button" className="sheet-nav" aria-label="Close" onClick={close}><Icon name="close" /></button>
         </div>
@@ -85,7 +85,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
 
             {!group && (
               <button type="button" className="btn ai-btn w-full" onClick={() => choose("ai")}>
-                <Icon name="ai" className="size-6 text-glow" />Describe my meal to AI
+                <Icon name="ai" className="size-6 text-glow" />Photo or describe with AI
               </button>
             )}
 

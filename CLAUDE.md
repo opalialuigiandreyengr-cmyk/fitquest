@@ -23,7 +23,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
 - `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `meals.cjs`, `favorites.cjs`,
-  `settings.cjs`, `ai-meal.cjs` drive Chrome while `dev:local` runs.
+  `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
 ## How it fits together
@@ -42,7 +42,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - AI calls go through `ask` in `lib/openrouter.ts`, which refuses any model that isn't free. Send only what
   the feature needs, never the name, email or profile. AI answers are untrusted: check every field in
   code (`lib/estimate.ts`), and save nothing until the owner confirms.
-- `settings.cjs` and `ai-meal.cjs` share one pretend OpenRouter port, so run them one after the other.
+- Photos go through `shrinkPhoto` in `lib/photo.ts`, which also removes their location. Never store them.
+- `settings.cjs`, `ai-meal.cjs` and `ai-photo.cjs` share one pretend OpenRouter port, so run them one
+  after the other.
 - Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
 
 ## Rules to keep

@@ -59,7 +59,12 @@ export const AUTO_MODEL = "openrouter/free";
 /** Checked on every request, so the owner's key can never be used for a paid model. */
 export const isFreeModel = (id: string) => id === AUTO_MODEL || /^[\w./-]+:free$/.test(id);
 
-export type FreeModel = { id: string; name: string };
+export type FreeModel = { id: string; name: string; photos: boolean };
+
+export type Message = {
+  role: "system" | "user";
+  content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
+};
 
 const modelsSchema = z.object({
   data: z.array(
@@ -91,7 +96,7 @@ export function readFreeModels(body: unknown, day: string): FreeModel[] | null {
         !(m.expiration_date && m.expiration_date.slice(0, 10) < day),
     )
     .sort((a, b) => structured(b) - structured(a) || (b.created ?? 0) - (a.created ?? 0))
-    .map((m) => ({ id: m.id, name: m.name.replace(/\s*\(free\)\s*$/i, "") }));
+    .map((m) => ({ id: m.id, name: m.name.replace(/\s*\(free\)\s*$/i, ""), photos: m.architecture.input_modalities.includes("image") }));
 }
 
 const chatSchema = z.object({
@@ -117,7 +122,7 @@ function explain(code: number, message: string): { status: number; error: string
 /** One chat request. An empty answer means the model ran out of room or said nothing. */
 export async function ask(
   { key, model, messages, format, baseUrl, timeoutMs }: {
-    key: string; model: string; messages: { role: "system" | "user"; content: string }[]; format: object; baseUrl: string; timeoutMs: number;
+    key: string; model: string; messages: Message[]; format: object; baseUrl: string; timeoutMs: number;
   },
 ): Promise<{ answer: string } | { status: number; error: string }> {
   if (!isFreeModel(model)) return { status: 400, error: "Only free AI models are allowed. Choose one in Settings." };

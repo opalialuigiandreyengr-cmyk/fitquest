@@ -175,7 +175,7 @@ export function AiNotes() {
       <PanelTitle icon="health">Before you use AI</PanelTitle>
       <ul className="list-disc space-y-3 pl-5 marker:text-glow">
         <li>Your key is encrypted on the server. FitQuest never shows it again, not even to you.</li>
-        <li>Only the meal you type for AI is sent, to OpenRouter and the company running the model. Your name, email, weight and history are not.</li>
+        <li>Only the meal you type or photograph for AI is sent, to OpenRouter and the company running the model. Your name, email, weight and history are not.</li>
         <li>FitQuest only uses free models, so it never spends OpenRouter credits.</li>
         <li>Some free models may keep or learn from what you send, so leave out anything private.</li>
         <li>AI can be wrong, and it isn't a doctor. Your calorie and health limits stay in charge.</li>

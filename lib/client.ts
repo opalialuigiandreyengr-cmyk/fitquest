@@ -31,14 +31,15 @@ export function firebase() {
 }
 
 /** Calls our API as the signed-in user. Throws an Error with a readable message. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; large?: boolean } = {}): Promise<T> {
   const token = await firebase().auth.currentUser?.getIdToken();
   let res: Response;
   try {
     res = await fetch(path, {
       method: init.method ?? "GET",
       // Lets a save finish even if the app is closed right after a tap.
-      keepalive: init.method !== undefined,
+      // Browsers refuse that for bodies over 64 KB, such as photos.
+      keepalive: init.method !== undefined && !init.large,
       headers: {
         authorization: `Bearer ${token ?? ""}`,
         ...(init.body === undefined ? {} : { "content-type": "application/json" }),
