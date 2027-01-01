@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { isAllowed } from "./access";
 
-const emulated = !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+export const emulated = !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
 function app() {
   const existing = getApps()[0];
@@ -14,10 +14,24 @@ function app() {
     if (process.env.NODE_ENV === "production") throw new Error("Emulators are for development only.");
     return initializeApp({ projectId: "demo-fitquest" });
   }
+  return initializeApp({ credential: cert(serviceAccount()) });
+}
+
+function serviceAccount() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set. See .env.example.");
-  const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
-  return initializeApp({ credential: cert(JSON.parse(json)) });
+  return JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8"));
+}
+
+/**
+ * Locks users' saved keys. Taken from the service account so there is no extra secret to set up.
+ * After changing the service account key, saved AI keys can't be opened and must be entered again.
+ */
+export function serverSecret(): string {
+  if (emulated) return "local development only";
+  const { private_key } = serviceAccount();
+  if (!private_key) throw new Error("FIREBASE_SERVICE_ACCOUNT has no private_key.");
+  return private_key;
 }
 
 export const db = () => getFirestore(app());

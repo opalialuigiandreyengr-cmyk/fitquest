@@ -40,9 +40,10 @@ export default function HeroPage() {
         {targets.seeDoctor && <DoctorNote />}
       </Panel>
 
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Link href="/hero/edit" className="btn flex-1"><Icon name="edit" className="size-5" />Edit profile</Link>
-        <button className="btn flex-1" onClick={() => signOut(firebase().auth)}><Icon name="exit" className="size-5" />Sign out</button>
+      <div className="grid grid-cols-2 gap-3 pt-2">
+        <Link href="/hero/edit" className="btn px-3!"><Icon name="edit" className="size-5" />Edit profile</Link>
+        <Link href="/settings" className="btn px-3!"><Icon name="settings" className="size-5" />Settings</Link>
+        <button className="btn col-span-2" onClick={() => signOut(firebase().auth)}><Icon name="exit" className="size-5" />Sign out</button>
       </div>
     </>
   );

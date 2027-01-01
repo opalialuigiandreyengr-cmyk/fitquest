@@ -20,10 +20,13 @@ Update this file whenever a step is finished.
   after adding the Home Screen icon again.
 - Favorite and recent foods at the top of the food window. The plus button logs one in a single tap
   with last time's portions. Kept on the hero's document (`favoriteFoods`, `recentFoods`).
+- Settings page (from the Hero tab) for the owner's OpenRouter key. It is checked with OpenRouter, saved
+  encrypted, and can be checked, replaced or deleted. Shows free requests left and the training setting.
+  No AI features use it yet. Tested against a pretend OpenRouter only, not the real one.
 
 ## Next, in small steps
-1. AI, details in PLAN.md. Suggested first step: a Settings page for the OpenRouter key, encrypted on the
-   server. Then food photos, then the coach chat in its own tab. Wait for the owner to say start.
+1. AI, details in PLAN.md. Suggested order: type a meal and let AI estimate it, with a picker of current
+   free models; then food photos; then the coach chat in its own tab.
 2. Streaks: minimum quest for bad days, earned shields, comeback quest.
 3. Workouts with timers and personal records, weekly bosses, rewards shop.
 4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
