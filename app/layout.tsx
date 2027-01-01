@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "FitQuest",
   description: "Real-life fitness quests that level up your hero.",
   applicationName: "FitQuest",
-  appleWebApp: { capable: true, title: "FitQuest", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "FitQuest", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#04070f", viewportFit: "cover" };
@@ -19,8 +19,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
+        <div aria-hidden className="top-rail" />
         <SessionProvider>
-          <main className="mx-auto w-full max-w-xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+          <main className="mx-auto w-full max-w-xl px-4 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
             {children}
           </main>
         </SessionProvider>

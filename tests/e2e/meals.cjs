@@ -40,8 +40,20 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     const sheet = p.getByRole("dialog");
     const fits = (sel) => p.evaluate((s) => { const e = s ? document.querySelector(s) : document.documentElement; return e.scrollWidth <= e.clientWidth; }, sel);
     const questDone = async () => { await tab("Quests"); const v = await p.getByRole("checkbox", { name: /of protein/ }).isChecked(); await tab("Log"); await panel.getByText("of 95 g").waitFor(); return v; };
+    // iOS 26+ blurs the top of the app unless a box like this is there. See .top-rail in globals.css.
+    const solidTop = () => p.evaluate(() => {
+      let e = document.elementFromPoint(innerWidth / 2, 4);
+      while (e && !["fixed", "sticky"].includes(getComputedStyle(e).position)) e = e.parentElement;
+      if (!e) return false;
+      const box = e.getBoundingClientRect();
+      return box.width >= innerWidth * 0.9 && box.height > 10 && box.height < innerHeight && getComputedStyle(e).backgroundColor === "rgb(12, 26, 49)";
+    });
     await tab("Log");
     await panel.getByText("95 g of protein to go.").waitFor();
+    const atTop = await solidTop();
+    await p.evaluate(() => scrollTo(0, 400));
+    ok("solid top edge on the page, also when scrolled", atTop && await solidTop());
+    ok("no see-through iPhone status bar", await p.locator('meta[name="apple-mobile-web-app-status-bar-style"][content="black-translucent"]').count() === 0);
     await p.waitForTimeout(500);
     await panel.screenshot({ path: S + "/m1-empty.png" });
 
@@ -49,6 +61,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     await sheet.getByRole("heading", { name: "Add food" }).waitFor();
     await p.waitForTimeout(500);
     await p.screenshot({ path: S + "/m2-groups.png" });
+    ok("solid top edge in the food window", await solidTop());
     await btn("Silog").click();
     await p.waitForTimeout(300);
     await p.screenshot({ path: S + "/m3-silog.png" });

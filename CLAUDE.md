@@ -54,6 +54,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   do it. Without Firebase access, ask the owner to paste the file into Firestore > Rules and Publish.
 - Put braces around `scrollTo` and similar in effects. New browsers return a promise, which crashes React.
 - API saves use `keepalive`, so a tap survives closing the app.
+- iOS 26+ blurs the top of installed apps. Never go back to `black-translucent`, and keep an opaque,
+  full-width fixed or sticky box at the top of every screen and full-screen window (`.top-rail`,
+  `.sheet-head`). iOS reads the status bar style only when the icon is added to the Home Screen.
 - The `box-shadow` and reduced inset on `.tab-bar` are deliberate, for the iPhone home bar.
 
 ## Shipping

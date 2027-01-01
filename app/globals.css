@@ -347,6 +347,20 @@ html:has(.sheet[open]) { overflow: hidden; }
   @keyframes steam { 50% { opacity: 0.25; transform: translateY(-4px); } }
 }
 
+/*
+ * iOS 26 and later blur the top of Home Screen apps unless a fixed or sticky box sits there that is
+ * full width, opaque and over 10px tall. iOS then paints the status bar in its background colour.
+ * .sheet-head does the same job inside the food window, so keep the two colours equal.
+ */
+.top-rail {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  height: calc(12px + env(safe-area-inset-top));
+  background: #0c1a31;
+  border-bottom: 1px solid #2c5582;
+}
+
 /* Bottom tab bar */
 .tab-bar {
   position: fixed;

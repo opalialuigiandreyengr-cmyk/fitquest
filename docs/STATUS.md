@@ -10,14 +10,14 @@ Update this file whenever a step is finished.
 - Weight log and a 7-day average trend chart. The main-quest mountain follows real weight.
 - Four tabs (Quests, Log, Progress, Hero), custom SVG art and icons, loading screen.
 - Installed from Safari on the owner's iPhone, where sign-in works.
-
-## Built on the `claude/meal-log` branch, live once merged to `main`
 - Meal log in the Log tab: about 80 Filipino and everyday foods in local portions, search in English
   or Filipino, half portions, and calories and protein for the day against the targets.
 - Own foods, and corrected numbers for starter foods, are remembered on the hero's document
   (`foods`), so no new security rules need publishing.
 - Reaching the protein target clears the protein quest by itself. Removing a food undoes it.
 - Food numbers are estimates, compared with published ranges for only some dishes.
+- Solid top edge, so iOS 26 and later stop blurring the top of the app. Needs the Home Screen icon
+  removed and added again once. Not yet confirmed on the owner's iPhone.
 
 ## Next: a small follow-up to suggest
 - Recents and favorites in the food window, so everyday meals take one tap. Each logged meal already
