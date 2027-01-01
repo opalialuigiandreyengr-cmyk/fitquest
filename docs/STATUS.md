@@ -11,13 +11,17 @@ Update this file whenever a step is finished.
 - Four tabs (Quests, Log, Progress, Hero), custom SVG art and icons, loading screen.
 - Installed from Safari on the owner's iPhone, where sign-in works.
 
-## Next: meal log (suggested to the owner, not started)
-- Goes in the Log tab: starter list of Filipino foods (adobo, sinigang, pancit, silog meals, rice)
-  in local portions such as 1 cup rice, plus adding your own food, favorites and recents.
-- Show calories and protein for the day against the targets.
-- Reaching the protein target clears the protein quest, the way water does. That needs a `goal`
-  on the protein quest in `lib/quests.ts`; copy the pattern in `lib/water.ts`.
-- Food values are estimates: say so, and let the owner edit them.
+## Built on the `claude/meal-log` branch, live once merged to `main`
+- Meal log in the Log tab: about 80 Filipino and everyday foods in local portions, search in English
+  or Filipino, half portions, and calories and protein for the day against the targets.
+- Own foods, and corrected numbers for starter foods, are remembered on the hero's document
+  (`foods`), so no new security rules need publishing.
+- Reaching the protein target clears the protein quest by itself. Removing a food undoes it.
+- Food numbers are estimates, compared with published ranges for only some dishes.
+
+## Next: a small follow-up to suggest
+- Recents and favorites in the food window, so everyday meals take one tap. Each logged meal already
+  stores its `foodId` for this.
 
 ## After that, in small steps
 1. AI food photos and the coach chat through OpenRouter, in its own tab (details in PLAN.md).
