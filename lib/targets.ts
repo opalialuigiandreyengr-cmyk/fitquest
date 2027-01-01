@@ -37,7 +37,9 @@ export function computeTargets(p: Profile, day: string): Targets {
   const holdCalories =
     p.healthFlags.includes("pregnant") || p.healthFlags.includes("eatingDisorder");
   const gap = p.goalWeightKg - p.weightKg;
-  const mode = holdCalories || Math.abs(gap) < 0.5 ? "maintain" : gap < 0 ? "lose" : "gain";
+  // Dipping a little below the goal after reaching it means "hold", not "gain it back".
+  const mode =
+    holdCalories || (gap > -0.5 && gap <= p.goalWeightKg * 0.03) ? "maintain" : gap < 0 ? "lose" : "gain";
 
   let kcal = maintenance;
   if (mode === "lose") {

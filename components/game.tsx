@@ -26,6 +26,7 @@ function useToday() {
 }
 
 type Game = {
+  uid: string;
   hero: Hero;
   day: string;
   /** Today's saved document, null if nothing is saved yet, undefined while loading. */
@@ -113,6 +114,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
   }
 
   const game: Game = {
+    uid,
     hero,
     day,
     saved,

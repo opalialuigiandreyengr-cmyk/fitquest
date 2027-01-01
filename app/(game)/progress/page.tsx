@@ -5,6 +5,7 @@ import { useGame } from "@/components/game";
 import { StatRadar } from "@/components/stat-radar";
 import { paceText } from "@/components/targets";
 import { Panel, PanelTitle } from "@/components/ui";
+import { WeightChart } from "@/components/weight-chart";
 import { QUESTS_PER_STAT } from "@/lib/quests";
 
 export default function ProgressPage() {
@@ -25,6 +26,8 @@ export default function ProgressPage() {
         {change !== 0 && <p>{Math.abs(change)} kg {change < 0 ? "down" : "up"} since you started.</p>}
         <p className="text-mist">{paceText(targets)}</p>
       </Panel>
+
+      <WeightChart />
 
       <Panel className="space-y-4">
         <PanelTitle icon="stats">Stats</PanelTitle>

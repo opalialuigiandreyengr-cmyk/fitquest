@@ -24,7 +24,13 @@ export function PUT(req: Request) {
       const existing = (await tx.get(userRef)).data() as Hero | undefined;
       const updatedAt = FieldValue.serverTimestamp();
       if (existing) {
-        tx.update(userRef, { profile, targets, updatedAt });
+        tx.update(userRef, {
+          profile,
+          targets,
+          // On the first day this is a correction of the starting weight.
+          ...(existing.startedOn === day && { startWeightKg: profile.weightKg }),
+          updatedAt,
+        });
       } else {
         const hero: Hero = {
           profile,

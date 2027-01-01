@@ -51,6 +51,11 @@ describe("targets", () => {
       expect(t.kcal).toBe(t.maintenanceKcal);
     }
   });
+  it("holds steady at the goal instead of gaining back a small dip", () => {
+    const mode = (weightKg: number) => computeTargets({ ...base, weightKg, goalWeightKg: 70 }, DAY).mode;
+    expect([71, 70.4, 70, 69, 68].map(mode)).toEqual(["lose", "maintain", "maintain", "maintain", "maintain"]);
+    expect(mode(60)).toBe("gain");
+  });
   it("keeps water moderate for heart and kidney conditions", () => {
     for (const flag of ["heart", "kidney"] as const)
       expect(computeTargets({ ...base, healthFlags: [flag] }, DAY).waterMl).toBe(2000);
