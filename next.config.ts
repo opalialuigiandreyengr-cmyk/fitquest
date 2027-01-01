@@ -4,6 +4,9 @@ const usingEmulators =
   process.env.NODE_ENV !== "production" && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
 const config: NextConfig = {
+  // firebase-admin's `jose` dependency is ESM-only, and Vercel's runtime fails to require() it.
+  // Bundling firebase-admin avoids that (it is left external by default).
+  transpilePackages: ["firebase-admin"],
   env: { NEXT_PUBLIC_USE_EMULATORS: usingEmulators ? "1" : "" },
   async headers() {
     return [

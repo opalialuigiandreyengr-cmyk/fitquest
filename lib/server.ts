@@ -36,7 +36,8 @@ export async function withCaller(
     let user;
     try {
       user = await auth.verifyIdToken(token);
-    } catch {
+    } catch (error) {
+      console.warn("ID token rejected:", (error as Error).message);
       return fail(401, "Your sign-in expired. Sign in again.");
     }
     const list = process.env.ALLOWED_EMAILS ?? (emulated ? "*" : "");
