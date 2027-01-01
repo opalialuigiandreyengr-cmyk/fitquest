@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { keySchema, type KeyInfo } from "@/lib/openrouter";
+import { AiModel } from "./ai-model";
 import { AiCore } from "./art/ai-core";
 import { Icon } from "./icons";
 import { ErrorText, Field, Panel, PanelTitle } from "./ui";
@@ -155,6 +156,7 @@ export function AiKey() {
 
       {saved && !replacing && (
         <>
+          <AiModel />
           <button type="button" className="btn btn-primary w-full" disabled={!!busy} onClick={check}>{busy === "check" ? "Checking…" : "Check my key"}</button>
           <div className="flex flex-wrap gap-x-6">
             <button type="button" className="text-link" disabled={!!busy} onClick={() => { setReplacing(true); setNews(""); setError(""); }}><Icon name="edit" className="size-5" />Replace key</button>
@@ -173,7 +175,8 @@ export function AiNotes() {
       <PanelTitle icon="health">Before you use AI</PanelTitle>
       <ul className="list-disc space-y-3 pl-5 marker:text-glow">
         <li>Your key is encrypted on the server. FitQuest never shows it again, not even to you.</li>
-        <li>AI features aren't built yet, so nothing is sent for now. Later, what you type or photograph for AI goes to OpenRouter and the company running the model. Your name and email won't be added.</li>
+        <li>Only the meal you type for AI is sent, to OpenRouter and the company running the model. Your name, email, weight and history are not.</li>
+        <li>FitQuest only uses free models, so it never spends OpenRouter credits.</li>
         <li>Some free models may keep or learn from what you send, so leave out anything private.</li>
         <li>AI can be wrong, and it isn't a doctor. Your calorie and health limits stay in charge.</li>
       </ul>

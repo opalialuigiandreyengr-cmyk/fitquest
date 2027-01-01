@@ -22,11 +22,14 @@ Update this file whenever a step is finished.
   with last time's portions. Kept on the hero's document (`favoriteFoods`, `recentFoods`).
 - Settings page (from the Hero tab) for the owner's OpenRouter key. It is checked with OpenRouter, saved
   encrypted, and can be checked, replaced or deleted. Shows free requests left and the training setting.
-  No AI features use it yet. Tested against a pretend OpenRouter only, not the real one.
+  The owner's real key works on their iPhone.
+- AI meal estimate: type a meal in Add food, AI lists the foods, the owner checks and fixes them, then
+  logs them. Foods it matches to the list use our numbers. Settings has a picker of today's free
+  models. Tested against a pretend OpenRouter only, so real answers and speed are still unconfirmed.
 
 ## Next, in small steps
-1. AI, details in PLAN.md. Suggested order: type a meal and let AI estimate it, with a picker of current
-   free models; then food photos; then the coach chat in its own tab.
+1. AI, details in PLAN.md. Suggested order: food photos (reuse `lib/estimate.ts`, and only offer models
+   that accept images), then the coach chat in its own tab.
 2. Streaks: minimum quest for bad days, earned shields, comeback quest.
 3. Workouts with timers and personal records, weekly bosses, rewards shop.
 4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.

@@ -23,7 +23,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
 - `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `meals.cjs`, `favorites.cjs`,
-  `settings.cjs` drive Chrome while `dev:local` runs.
+  `settings.cjs`, `ai-meal.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
 ## How it fits together
@@ -37,8 +37,12 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `lib/day-server.ts` changes today and the hero together. Use it for anything that can clear a quest.
 - `components/game.tsx` shares live state across tabs, shows changes at once and rolls back on failure.
 - AI keys: `users/{uid}/private/ai`, sealed by `lib/secret.ts` with a key derived from the Firebase service
-  account, so changing that account's key means entering AI keys again. Use `loadKey` in
+  account, so changing that account's key means entering AI keys again. Use `loadAi` in
   `lib/ai-server.ts` on the server only. Local runs use `tests/e2e/fake-openrouter.cjs`.
+- AI calls go through `ask` in `lib/openrouter.ts`, which refuses any model that isn't free. Send only what
+  the feature needs, never the name, email or profile. AI answers are untrusted: check every field in
+  code (`lib/estimate.ts`), and save nothing until the owner confirms.
+- `settings.cjs` and `ai-meal.cjs` share one pretend OpenRouter port, so run them one after the other.
 - Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
 
 ## Rules to keep

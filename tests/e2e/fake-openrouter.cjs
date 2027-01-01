@@ -4,9 +4,23 @@ const http = require("node:http");
 
 exports.start = (state = {}) =>
   new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
+    const server = http.createServer(async (req, res) => {
       const key = req.headers.authorization ?? "";
       const send = (status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+      if (req.url === "/api/v1/models") {
+        const model = (id, name) => ({ id, name, created: 1, architecture: { input_modalities: ["text"], output_modalities: ["text"] }, supported_parameters: ["structured_outputs"] });
+        return send(200, { data: [model("pretend/chef:free", "Pretend: Chef (free)"), model("pretend/cook:free", "Pretend: Cook (free)"), model("pretend/pricey", "Pretend: Pricey")] });
+      }
+      if (req.url === "/api/v1/chat/completions") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        (state.asked ??= []).push(body);
+        await new Promise((r) => setTimeout(r, state.delay ?? 300));
+        // Each test queues the answers it wants: text, or { status, error }.
+        const next = state.answers?.shift() ?? '{"items":[]}';
+        if (typeof next !== "string") return send(next.status, { error: next.error });
+        return send(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: next } }] });
+      }
       if (req.url !== "/api/v1/key") return send(404, { error: { message: "Not found" } });
       if (state.down) return send(500, {});
       if (key.includes("bad")) return send(401, { error: { code: 401, message: "User not found." } });

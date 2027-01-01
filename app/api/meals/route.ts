@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { changeToday } from "@/lib/day-server";
-import { addRecent, foodSchema } from "@/lib/foods";
+import { addRecent, foodSchema, isStarter } from "@/lib/foods";
 import { addMeal, MAX_MEALS, mealOf, proteinGoal, QTY, removeMeal } from "@/lib/meals";
 import { fail, withCaller } from "@/lib/server";
 
@@ -32,7 +32,9 @@ export function POST(req: Request) {
       if (result && result.day.meals!.length > MAX_MEALS) {
         return fail(400, `Today's log is full at ${MAX_MEALS} foods. Remove one to add another.`);
       }
-      return result && { ...result, hero: { recentFoods: addRecent(hero.recentFoods, food.id, qty) } };
+      // One-off foods from an AI estimate can't be looked up again, so they don't become recents.
+      const known = isStarter(food.id) || hero.foods?.some((f) => f.id === food.id);
+      return result && known ? { ...result, hero: { recentFoods: addRecent(hero.recentFoods, food.id, qty) } } : result;
     });
   });
 }

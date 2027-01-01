@@ -64,3 +64,9 @@ export async function withCaller(
 }
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+/** Like withCaller, but only for accounts on the guest list. */
+export const withGuest = (req: Request, handler: (uid: string) => Promise<Response>) =>
+  withCaller(req, async ({ uid, allowed }) =>
+    allowed ? handler(uid) : fail(403, "This account isn't on the guest list yet."),
+  );
