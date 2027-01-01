@@ -2,6 +2,7 @@
 
 import { signOut } from "firebase/auth";
 import Link from "next/link";
+import { QuestBoard } from "@/components/quest-board";
 import { useHomeRedirect, useSession } from "@/components/session";
 import { StatRadar } from "@/components/stat-radar";
 import { DoctorNote, paceText, TargetList } from "@/components/targets";
@@ -9,6 +10,7 @@ import { Loading, Panel } from "@/components/ui";
 import { firebase } from "@/lib/client";
 import { nextRank, rankFor, xpToNext } from "@/lib/game";
 import { PATHS } from "@/lib/profile";
+import { QUESTS_PER_STAT } from "@/lib/quests";
 
 export default function HeroPage() {
   const session = useSession();
@@ -44,8 +46,14 @@ export default function HeroPage() {
           </div>
           {upcoming && <p className="mt-1.5 text-base text-mist">Rank {upcoming.rank} opens at level {upcoming.from}.</p>}
         </div>
+      </Panel>
 
-        <div className="mt-6"><StatRadar stats={progress.stats} /></div>
+      <QuestBoard uid={session.user.uid} hero={session.hero} />
+
+      <Panel className="space-y-4">
+        <h2 className="font-display text-xl font-semibold">Stats</h2>
+        <StatRadar stats={progress.stats} />
+        <p className="text-base text-mist">Every {QUESTS_PER_STAT} quests cleared for a stat raises it by 1.</p>
       </Panel>
 
       <Panel className="space-y-5">
@@ -61,11 +69,6 @@ export default function HeroPage() {
         </p>
         {change !== 0 && <p>{Math.abs(change)} kg {change < 0 ? "down" : "up"} since you started.</p>}
         <p className="text-mist">{paceText(targets)}</p>
-      </Panel>
-
-      <Panel className="space-y-2">
-        <h2 className="font-display text-xl font-semibold">Daily quests are locked</h2>
-        <p className="text-mist">Quests, XP, and meal, water and weight logging arrive in the next update.</p>
       </Panel>
 
       <div className="flex flex-wrap gap-3 pt-2">

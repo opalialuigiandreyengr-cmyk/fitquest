@@ -1,0 +1,96 @@
+import { xpToNext, type Progress, type Stat } from "./game";
+import type { Hero } from "./hero";
+import type { Profile } from "./profile";
+
+export type Quest = {
+  id: "train" | "recover" | "steps" | "water" | "protein" | "sleep";
+  title: string;
+  hint: string;
+  stat: Stat;
+  xp: number;
+  gold: number;
+};
+
+/** The document at users/{uid}/days/{YYYY-MM-DD}. Quests are fixed once the first one is cleared. */
+export type QuestDay = { quests: Quest[]; done: string[] };
+
+export const CLEAR_BONUS = { xp: 20, gold: 10 };
+/** Clearing this many quests of one stat raises that stat by 1. */
+export const QUESTS_PER_STAT = 5;
+
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const number = new Intl.NumberFormat("en-PH");
+
+const TRAINING: Record<Profile["path"], { title: string; hint: string; stat: Stat }> = {
+  vanguard: { title: "Strength training", hint: "Squats, pushes and pulls.", stat: "str" },
+  ranger: { title: "Endurance training", hint: "Brisk walk, jog, bike or dance.", stat: "end" },
+  sentinel: { title: "Full-body training", hint: "Mix strength moves with cardio.", stat: "str" },
+};
+
+export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "targets">, day: string): Quest[] {
+  const weekday = WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+  const training = TRAINING[p.path];
+  const gentle = p.healthFlags.length > 0;
+
+  const movement: Quest = p.trainingDays.includes(weekday)
+    ? {
+        id: "train",
+        title: `${gentle ? "Gentle movement" : training.title}, ${p.sessionMinutes} min`,
+        hint: gentle
+          ? "Easy pace, using only moves your doctor is happy with."
+          : `${training.hint} Skip anything that hurts.`,
+        stat: training.stat,
+        xp: 40,
+        gold: 10,
+      }
+    : {
+        id: "recover",
+        title: "Stretch for 10 minutes",
+        hint: "Rest day. Keep it slow and easy.",
+        stat: "agi",
+        xp: 20,
+        gold: 5,
+      };
+
+  return [
+    movement,
+    { id: "steps", title: `Walk ${number.format(t.steps)} steps`, hint: "Short walks count too.", stat: "end", xp: 25, gold: 5 },
+    { id: "protein", title: `Eat ${t.proteinG} g of protein`, hint: "Spread it across your meals.", stat: "str", xp: 20, gold: 5 },
+    { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Sip through the day.", stat: "vit", xp: 15, gold: 5 },
+    { id: "sleep", title: "Sleep 7 hours or more", hint: "Count last night's sleep.", stat: "wis", xp: 20, gold: 5 },
+  ];
+}
+
+type Reward = { xp: number; gold: number; stat?: Stat };
+
+/** Adds a reward, or with sign -1 takes the same reward back exactly. */
+export function applyReward(progress: Progress, reward: Reward, sign: 1 | -1): Progress {
+  let { level } = progress;
+  let xp = progress.xp + sign * reward.xp;
+  while (xp >= xpToNext(level)) xp -= xpToNext(level++);
+  while (xp < 0 && level > 1) xp += xpToNext(--level);
+
+  const stats = { ...progress.stats };
+  const training = { ...progress.training };
+  if (reward.stat) {
+    const count = (training[reward.stat] ?? 0) + sign;
+    if (count >= QUESTS_PER_STAT) stats[reward.stat]++;
+    if (count < 0) stats[reward.stat]--;
+    training[reward.stat] = (count + QUESTS_PER_STAT) % QUESTS_PER_STAT;
+  }
+  return { level, xp: Math.max(0, xp), gold: Math.max(0, progress.gold + sign * reward.gold), stats, training };
+}
+
+/** Marks a quest cleared or not. Returns null when nothing would change. */
+export function setQuest(progress: Progress, day: QuestDay, id: string, done: boolean) {
+  const quest = day.quests.find((q) => q.id === id);
+  if (!quest || day.done.includes(id) === done) return null;
+
+  const sign = done ? 1 : -1;
+  const next: QuestDay = { ...day, done: done ? [...day.done, id] : day.done.filter((d) => d !== id) };
+  const isFull = (d: QuestDay) => d.done.length === d.quests.length;
+
+  let result = applyReward(progress, quest, sign);
+  if (isFull(next) !== isFull(day)) result = applyReward(result, CLEAR_BONUS, sign);
+  return { progress: result, day: next };
+}

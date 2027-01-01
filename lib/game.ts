@@ -15,6 +15,8 @@ export type Progress = {
   xp: number;
   gold: number;
   stats: Record<Stat, number>;
+  /** Quests cleared toward the next point of each stat. */
+  training?: Partial<Record<Stat, number>>;
 };
 
 const RANKS = [
