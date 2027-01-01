@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { changeToday } from "@/lib/day-server";
-import { foodSchema } from "@/lib/foods";
+import { addRecent, foodSchema } from "@/lib/foods";
 import { addMeal, MAX_MEALS, mealOf, proteinGoal, QTY, removeMeal } from "@/lib/meals";
 import { fail, withCaller } from "@/lib/server";
 
@@ -32,7 +32,7 @@ export function POST(req: Request) {
       if (result && result.day.meals!.length > MAX_MEALS) {
         return fail(400, `Today's log is full at ${MAX_MEALS} foods. Remove one to add another.`);
       }
-      return result;
+      return result && { ...result, hero: { recentFoods: addRecent(hero.recentFoods, food.id, qty) } };
     });
   });
 }

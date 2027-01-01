@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { findFoods, foodList, foodSchema, MAX_OWN_FOODS, parseAmount, saveFood, STARTER_FOODS, type Food } from "@/lib/foods";
+import {
+  addRecent, findFoods, foodList, foodSchema, MAX_FAVORITES, MAX_OWN_FOODS, parseAmount, saveFood, setFavorite, STARTER_FOODS, usualFoods, type Food,
+} from "@/lib/foods";
 import type { Progress } from "@/lib/game";
 import { addMeal, mealOf, proteinGoal, removeMeal, totalsOf } from "@/lib/meals";
 import { setQuest, type Quest, type QuestDay } from "@/lib/quests";
@@ -76,5 +78,31 @@ describe("foods", () => {
     expect(bad({})).toBe(false);
     expect(parseAmount("2,5")).toBe(2.5);
     expect(parseAmount("")).toBeNaN();
+  });
+});
+
+describe("usual foods", () => {
+  const ids = (list: { food: Food }[]) => list.map((u) => u.food.id);
+  it("keeps recents newest first, once each, with the last portions", () => {
+    let recent = addRecent(undefined, "rice", 1);
+    recent = addRecent(recent, "fried-egg", 2);
+    recent = addRecent(recent, "rice", 1.5);
+    expect(recent).toEqual([{ id: "rice", qty: 1.5 }, { id: "fried-egg", qty: 2 }]);
+    for (let i = 0; i < 50; i++) recent = addRecent(recent, `f-${i}`, 1);
+    expect(recent).toHaveLength(30);
+  });
+  it("stars and unstars without repeats, up to the limit", () => {
+    expect(setFavorite(["rice"], "rice", true)).toEqual(["rice"]);
+    expect(setFavorite(["rice"], "taho", true)).toEqual(["rice", "taho"]);
+    expect(setFavorite(["rice"], "rice", false)).toEqual([]);
+    const full = Array.from({ length: MAX_FAVORITES }, (_, i) => `f-${i}`);
+    expect(setFavorite(full, "rice", true)).toBeNull();
+    expect(setFavorite(full, "f-1", true)).toEqual(full);
+  });
+  it("shows favorites once, with usual portions, and drops deleted foods", () => {
+    const usual = usualFoods(foodList(), ["rice", "deleted"], [{ id: "gone", qty: 1 }, { id: "taho", qty: 1 }, { id: "rice", qty: 2 }]);
+    expect(ids(usual.favorites)).toEqual(["rice"]);
+    expect(usual.favorites[0].qty).toBe(2);
+    expect(ids(usual.recent)).toEqual(["taho"]);
   });
 });

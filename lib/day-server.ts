@@ -6,7 +6,7 @@ import type { Hero } from "./hero";
 import { questsFor, type QuestDay } from "./quests";
 import { db, fail } from "./server";
 
-type Change = { progress: Progress; day: QuestDay } | null | Response;
+type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods"> } | null | Response;
 
 /** Applies a change to today and the hero together. Null means nothing to save. */
 export async function changeToday(
@@ -31,7 +31,7 @@ export async function changeToday(
     if (result instanceof Response) return result;
     if (result) {
       const updatedAt = FieldValue.serverTimestamp();
-      tx.update(heroRef, { progress: result.progress, updatedAt });
+      tx.update(heroRef, { ...result.hero, progress: result.progress, updatedAt });
       tx.set(dayRef, { ...result.day, updatedAt });
     }
     const level = result?.progress.level ?? hero.progress.level;

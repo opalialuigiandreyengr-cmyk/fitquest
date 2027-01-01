@@ -16,15 +16,14 @@ Update this file whenever a step is finished.
   (`foods`), so no new security rules need publishing.
 - Reaching the protein target clears the protein quest by itself. Removing a food undoes it.
 - Food numbers are estimates, compared with published ranges for only some dishes.
-- Solid top edge, so iOS 26 and later stop blurring the top of the app. Needs the Home Screen icon
-  removed and added again once. Not yet confirmed on the owner's iPhone.
+- Solid top edge, so iOS 26 and later stop blurring the top of the app. Confirmed on the owner's iPhone
+  after adding the Home Screen icon again.
+- Favorite and recent foods at the top of the food window. The plus button logs one in a single tap
+  with last time's portions. Kept on the hero's document (`favoriteFoods`, `recentFoods`).
 
-## Next: a small follow-up to suggest
-- Recents and favorites in the food window, so everyday meals take one tap. Each logged meal already
-  stores its `foodId` for this.
-
-## After that, in small steps
-1. AI food photos and the coach chat through OpenRouter, in its own tab (details in PLAN.md).
+## Next, in small steps
+1. AI, details in PLAN.md. Suggested first step: a Settings page for the OpenRouter key, encrypted on the
+   server. Then food photos, then the coach chat in its own tab. Wait for the owner to say start.
 2. Streaks: minimum quest for bad days, earned shields, comeback quest.
 3. Workouts with timers and personal records, weekly bosses, rewards shop.
 4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.

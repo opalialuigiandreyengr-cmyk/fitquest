@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import {
-  findFoods, FOOD_GROUPS, foodList, foodSchema, isStarter, parseAmount, type Food, type FoodGroup, type ListedFood,
+  addRecent, findFoods, FOOD_GROUPS, foodList, foodSchema, isStarter, parseAmount, usualFoods,
+  type Food, type FoodGroup, type ListedFood, type UsualFood,
 } from "@/lib/foods";
 import { mealOf, QTY } from "@/lib/meals";
 import { useGame } from "./game";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { ErrorText, Field } from "./ui";
 
 const number = new Intl.NumberFormat("en-PH");
@@ -16,12 +17,19 @@ const saveFood = (save: Food) => api("/api/foods", { method: "POST", body: { sav
 /** Full-screen window for choosing a food, then its portions. */
 export function FoodPicker({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { hero } = useGame();
+  const { hero, saved } = useGame();
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<FoodGroup>();
   // "new" is the form for a food that isn't on the list yet.
   const [chosen, setChosen] = useState<ListedFood | "new">();
+  const [startQty, setStartQty] = useState(1);
   const foods = useMemo(() => foodList(hero.foods), [hero.foods]);
+  const usual = useMemo(() => {
+    // Today's log fills in foods eaten before recents were kept.
+    const older = (saved?.meals ?? []).filter((m) => !hero.recentFoods?.some((r) => r.id === m.foodId));
+    const recent = older.reduce((list, m) => addRecent(list, m.foodId, m.qty), [] as { id: string; qty: number }[]);
+    return usualFoods(foods, hero.favoriteFoods, [...(hero.recentFoods ?? []), ...recent]);
+  }, [foods, hero.favoriteFoods, hero.recentFoods, saved?.meals]);
 
   useEffect(() => ref.current?.showModal(), []);
   // Each step starts at the top.
@@ -33,6 +41,11 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
   const text = search.trim();
   // Typing searches everything. Otherwise show one group at a time.
   const shown = text ? findFoods(foods, text) : foods.filter((f) => f.group === group);
+
+  function choose(food: ListedFood | "new", qty = 1) {
+    setStartQty(qty);
+    setChosen(food);
+  }
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="picker-title" className="sheet">
@@ -50,7 +63,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
         </div>
 
         {chosen ? (
-          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} onDone={close} onBack={() => setChosen(undefined)} />
+          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} startQty={startQty} onDone={close} onBack={() => setChosen(undefined)} />
         ) : (
           <>
             <label className="relative block">
@@ -67,6 +80,8 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
               />
             </label>
 
+            {!text && !group && <QuickFoods {...usual} onChoose={choose} />}
+
             {!text && !group && (
               <div className="grid grid-cols-2 gap-2">
                 {(Object.keys(FOOD_GROUPS) as FoodGroup[]).map((g) => (
@@ -82,7 +97,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
               <ul className="space-y-2">
                 {shown.map((f) => (
                   <li key={f.id}>
-                    <button type="button" className="food-row" onClick={() => setChosen(f)}>
+                    <button type="button" className="food-row" onClick={() => choose(f)}>
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium break-words">{f.name}</span>
                         <span className="block text-base leading-snug text-mist">{f.portion}</span>
@@ -101,7 +116,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
               <p className="text-mist">{text ? `No food here matches "${text}". You can add it yourself.` : "Foods you add are kept here, ready for next time."}</p>
             )}
 
-            <button type="button" className="btn w-full" onClick={() => setChosen("new")}>
+            <button type="button" className="btn w-full" onClick={() => choose("new")}>
               <Icon name="plus" className="size-6 text-glow" />Add my own food
             </button>
             <p className="text-base text-mist">Numbers are estimates for a typical serving. Recipes and oil change them, and you can correct any food after you tap it.</p>
@@ -112,9 +127,76 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Favorites and recents. The plus button logs one right away, and the window stays open for more. */
+function QuickFoods({ favorites, recent, onChoose }: { favorites: UsualFood[]; recent: UsualFood[]; onChoose: (food: ListedFood, qty: number) => void }) {
+  const { addMeal } = useGame();
+  // A failed food keeps its id, so trying again can't log it twice.
+  const pending = useRef<Record<string, string>>({});
+  const [busy, setBusy] = useState<string>();
+  const [added, setAdded] = useState<{ id: string; text: string }>();
+  const [error, setError] = useState("");
+
+  async function quickAdd({ food, qty }: UsualFood) {
+    const key = `${food.id} ${qty}`;
+    const mealId = (pending.current[key] ??= crypto.randomUUID());
+    setBusy(food.id);
+    setAdded(undefined);
+    setError("");
+    try {
+      await addMeal(mealId, food, qty);
+      delete pending.current[key];
+      const { kcal, proteinG } = mealOf(mealId, food, qty);
+      setAdded({ id: food.id, text: `Added ${food.name}: ${number.format(kcal)} kcal, ${number.format(proteinG)} g protein.` });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  const section = (title: string, icon: IconName, items: UsualFood[]) =>
+    items.length > 0 && (
+      <section>
+        <h3 className="mb-2 flex items-center gap-2 font-display font-semibold">
+          <Icon name={icon} className={`size-5 ${icon === "starred" ? "text-gold" : "text-glow"}`} />{title}
+        </h3>
+        <ul className="space-y-2">
+          {items.map((item) => {
+            const { food, qty } = item;
+            const { kcal, proteinG } = mealOf("", food, qty);
+            return (
+              <li key={food.id} className="flex">
+                <button type="button" className="food-row min-w-0 flex-1" onClick={() => onChoose(food, qty)}>
+                  <span className="min-w-0">
+                    <span className="block font-medium break-words">{food.name}{qty !== 1 && <span className="text-mist"> × {qty}</span>}</span>
+                    <span className="block text-base leading-snug text-mist tabular-nums">{number.format(kcal)} kcal, {number.format(proteinG)} g protein</span>
+                  </span>
+                </button>
+                <button type="button" className="quick-add" aria-label={`Log ${food.name} now`} disabled={busy !== undefined} onClick={() => quickAdd(item)}>
+                  <Icon name={added?.id === food.id ? "check" : "add"} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+
+  if (!favorites.length && !recent.length) return null;
+  return (
+    <div className="space-y-4">
+      {section("Favorites", "starred", favorites)}
+      {section("Recent", "recent", recent)}
+      <div role="status" className={added ? "quick-news" : ""}>{added?.text}</div>
+      <ErrorText>{error}</ErrorText>
+      <h3 className="font-display font-semibold">All foods</h3>
+    </div>
+  );
+}
+
 type Errors = Partial<Record<keyof Food, string>>;
 
-function FoodForm({ food, startName, onDone, onBack }: { food?: ListedFood; startName: string; onDone: () => void; onBack: () => void }) {
+function FoodForm({ food, startName, startQty, onDone, onBack }: { food?: ListedFood; startName: string; startQty: number; onDone: () => void; onBack: () => void }) {
   const { hero, addMeal } = useGame();
   // Kept for the life of the form, so trying again can't log or save anything twice.
   const [ids] = useState(() => ({ meal: crypto.randomUUID(), food: food?.id ?? crypto.randomUUID() }));
@@ -124,7 +206,7 @@ function FoodForm({ food, startName, onDone, onBack }: { food?: ListedFood; star
     kcal: food ? String(food.kcal) : "",
     proteinG: food ? String(food.proteinG) : "",
   });
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(startQty);
   const [editing, setEditing] = useState(!food);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -134,6 +216,7 @@ function FoodForm({ food, startName, onDone, onBack }: { food?: ListedFood; star
   const parsed = foodSchema.safeParse({ ...typed, id: ids.food, kcal: parseAmount(typed.kcal), proteinG: parseAmount(typed.proteinG) });
   const preview = parsed.success ? mealOf(ids.meal, parsed.data, qty) : null;
   const starter = !!food && isStarter(food.id);
+  const starred = !!food && !!hero.favoriteFoods?.includes(food.id);
   const kept = !!food && !!hero.foods?.some((f) => f.id === food.id);
 
   const field = (key: keyof typeof typed) => ({
@@ -173,6 +256,13 @@ function FoodForm({ food, startName, onDone, onBack }: { food?: ListedFood; star
       if (changed) await saveFood(next);
       await addMeal(ids.meal, next, qty);
       onDone();
+    });
+  }
+
+  function star() {
+    run(async () => {
+      await api("/api/foods", { method: "POST", body: { favorite: ids.food, on: !starred } });
+      setBusy(false);
     });
   }
 
@@ -224,8 +314,11 @@ function FoodForm({ food, startName, onDone, onBack }: { food?: ListedFood; star
       <ErrorText>{error}</ErrorText>
       <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Saving…" : "Add to today"}</button>
 
-      {food && (!editing || kept) && (
+      {food && (
         <div className="flex flex-wrap gap-x-6">
+          <button type="button" className="text-link" aria-pressed={starred} disabled={busy} onClick={star}>
+            <Icon name={starred ? "starred" : "star"} className={`size-5 ${starred ? "text-gold" : ""}`} />Favorite
+          </button>
           {!editing && (
             <button type="button" className="text-link" onClick={() => setEditing(true)}>
               <Icon name="edit" className="size-5" />{starter ? "Correct the numbers" : "Edit this food"}

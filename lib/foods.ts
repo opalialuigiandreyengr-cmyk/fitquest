@@ -181,3 +181,36 @@ export function saveFood(own: Food[] = [], food: Food): Food[] | null {
   if (own.some((f) => f.id === food.id)) return own.map((f) => (f.id === food.id ? food : f));
   return own.length < MAX_OWN_FOODS ? [food, ...own] : null;
 }
+
+/** A food eaten lately, with the portions used last time. */
+export type RecentFood = { id: string; qty: number };
+const RECENTS_KEPT = 30;
+export const RECENTS_SHOWN = 6;
+export const MAX_FAVORITES = 20;
+
+/** Newest first, each food once. */
+export const addRecent = (recent: RecentFood[] = [], id: string, qty: number): RecentFood[] =>
+  [{ id, qty }, ...recent.filter((r) => r.id !== id)].slice(0, RECENTS_KEPT);
+
+/** Null when favorites are full. */
+export function setFavorite(favorites: string[] = [], id: string, on: boolean): string[] | null {
+  const others = favorites.filter((f) => f !== id);
+  if (!on) return others;
+  if (others.length < favorites.length) return favorites;
+  return favorites.length < MAX_FAVORITES ? [...favorites, id] : null;
+}
+
+export type UsualFood = { food: ListedFood; qty: number };
+
+/** The shortcuts at the top of the food window. Deleted foods drop out, and favorites aren't repeated. */
+export function usualFoods(foods: ListedFood[], favorites: string[] = [], recent: RecentFood[] = []) {
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const usual = (id: string): UsualFood[] => {
+    const food = byId.get(id);
+    return food ? [{ food, qty: recent.find((r) => r.id === id)?.qty ?? 1 }] : [];
+  };
+  return {
+    favorites: favorites.flatMap(usual),
+    recent: recent.filter((r) => !favorites.includes(r.id)).flatMap((r) => usual(r.id)).slice(0, RECENTS_SHOWN),
+  };
+}
