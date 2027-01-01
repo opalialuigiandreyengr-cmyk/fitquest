@@ -4,6 +4,8 @@ const usingEmulators =
   process.env.NODE_ENV !== "production" && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
 const config: NextConfig = {
+  // The development badge would sit on top of the tab bar. Errors still show.
+  devIndicators: false,
   // firebase-admin's `jose` dependency is ESM-only, and Vercel's runtime fails to require() it.
   // Bundling firebase-admin avoids that (it is left external by default).
   transpilePackages: ["firebase-admin"],

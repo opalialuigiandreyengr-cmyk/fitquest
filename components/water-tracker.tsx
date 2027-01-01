@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Hero } from "@/lib/hero";
-import type { QuestDay } from "@/lib/quests";
-import { DRINK_LIMITS, totalMl, waterGoal, type Drink } from "@/lib/water";
+import { DRINK_LIMITS, totalMl, waterGoal } from "@/lib/water";
 import { Potion } from "./art/potion";
+import { DayLoading, useGame } from "./game";
 import { Icon, type IconName } from "./icons";
 import { ErrorText, Panel, PanelTitle } from "./ui";
 
@@ -14,18 +13,13 @@ const SIZES: { icon: IconName; label: string; ml: number }[] = [
 ];
 const number = new Intl.NumberFormat("en-PH");
 
-export function WaterTracker({
-  saved, hero, pours, onPour, onRemove,
-}: {
-  saved: QuestDay | null;
-  hero: Hero;
-  pours: Drink[];
-  onPour: (ml: number) => Promise<void>;
-  onRemove: (id: string) => Promise<void>;
-}) {
+export function WaterTracker() {
+  const { hero, saved, pours, pour, removeDrink } = useGame();
   const [custom, setCustom] = useState<string>();
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
+
+  if (saved === undefined) return <DayLoading />;
 
   const goal = waterGoal(saved, hero);
   const total = totalMl(saved?.drinks) + totalMl(pours);
@@ -48,7 +42,7 @@ export function WaterTracker({
       return setError(`Enter an amount from ${DRINK_LIMITS.min} to ${number.format(DRINK_LIMITS.max)} ml.`);
     }
     setCustom(undefined);
-    attempt(() => onPour(ml));
+    attempt(() => pour(ml));
   }
 
   return (
@@ -71,7 +65,7 @@ export function WaterTracker({
 
       <div className="grid grid-cols-3 gap-2">
         {SIZES.map((s) => (
-          <button key={s.ml} type="button" className="pour" onClick={() => attempt(() => onPour(s.ml))}>
+          <button key={s.ml} type="button" className="pour" onClick={() => attempt(() => pour(s.ml))}>
             <Icon name={s.icon} className="size-7 text-glow" />
             <span className="font-medium">{s.label}</span>
             <span className="text-base text-mist">+{s.ml} ml</span>
@@ -108,7 +102,7 @@ export function WaterTracker({
           disabled={removing || pours.length > 0}
           onClick={async () => {
             setRemoving(true);
-            await attempt(() => onRemove(last.id));
+            await attempt(() => removeDrink(last.id));
             setRemoving(false);
           }}
         >

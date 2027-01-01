@@ -2,23 +2,18 @@
 
 import { useState } from "react";
 import { STATS } from "@/lib/game";
-import type { Hero } from "@/lib/hero";
-import { CLEAR_BONUS, questsFor, type Quest, type QuestDay } from "@/lib/quests";
+import { CLEAR_BONUS, questsFor, type Quest } from "@/lib/quests";
+import { DayLoading, useGame } from "./game";
 import { Icon } from "./icons";
 import { ErrorText, Panel, PanelTitle } from "./ui";
 
-export function QuestBoard({
-  day, saved, hero, isDone, onToggle,
-}: {
-  day: string;
-  saved: QuestDay | null;
-  hero: Hero;
-  isDone: (id: string) => boolean;
-  onToggle: (id: string, done: boolean) => Promise<void>;
-}) {
+export function QuestBoard() {
+  const { day, hero, saved, isDone, toggleQuest } = useGame();
   const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
+
+  if (saved === undefined) return <DayLoading />;
 
   const quests = saved?.quests ?? questsFor(hero, day);
   const cleared = quests.filter((q) => isDone(q.id)).length;
@@ -29,7 +24,7 @@ export function QuestBoard({
     setError("");
     setNews("");
     try {
-      await onToggle(quest.id, done);
+      await toggleQuest(quest.id, done);
       if (done) setNews(`${quest.title}: cleared, +${quest.xp} XP.`);
     } catch (e) {
       setError((e as Error).message);

@@ -37,6 +37,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   try {
     res = await fetch(path, {
       method: init.method ?? "GET",
+      // Lets a save finish even if the app is closed right after a tap.
+      keepalive: init.method !== undefined,
       headers: {
         authorization: `Bearer ${token ?? ""}`,
         ...(init.body === undefined ? {} : { "content-type": "application/json" }),

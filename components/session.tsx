@@ -74,6 +74,6 @@ export function useHomeRedirect(allowed: Session["status"]) {
   const router = useRouter();
   useEffect(() => {
     if (status === "loading" || status === allowed) return;
-    router.replace(status === "ready" ? "/hero" : status === "needsHero" ? "/awaken" : "/");
+    router.replace(status === "ready" ? "/quests" : status === "needsHero" ? "/awaken" : "/");
   }, [status, allowed, router]);
 }

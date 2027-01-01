@@ -59,7 +59,7 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
     movement,
     { id: "steps", title: `Walk ${number.format(t.steps)} steps`, hint: "Short walks count too.", stat: "end", xp: 25, gold: 5 },
     { id: "protein", title: `Eat ${t.proteinG} g of protein`, hint: "Spread it across your meals.", stat: "str", xp: 20, gold: 5 },
-    { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Log it below and this clears itself.", stat: "vit", xp: 15, gold: 5, goal: t.waterMl },
+    { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Add it in the Log tab and this clears itself.", stat: "vit", xp: 15, gold: 5, goal: t.waterMl },
     { id: "sleep", title: "Sleep 7 hours or more", hint: "Count last night's sleep.", stat: "wis", xp: 20, gold: 5 },
   ];
 }

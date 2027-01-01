@@ -1,16 +1,14 @@
 "use client";
 
 import { doc, onSnapshot } from "firebase/firestore";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { api, firebase } from "@/lib/client";
 import { today } from "@/lib/date";
 import type { Hero } from "@/lib/hero";
 import type { QuestDay } from "@/lib/quests";
 import type { Drink } from "@/lib/water";
 import { LevelUp } from "./level-up";
-import { QuestBoard } from "./quest-board";
 import { Panel } from "./ui";
-import { WaterTracker } from "./water-tracker";
 
 /** Today's date in the Philippines, kept current while the app stays open. */
 function useToday() {
@@ -27,15 +25,38 @@ function useToday() {
   return day;
 }
 
-export function Today({ uid, hero }: { uid: string; hero: Hero }) {
+type Game = {
+  hero: Hero;
+  day: string;
+  /** Today's saved document, null if nothing is saved yet, undefined while loading. */
+  saved: QuestDay | null | undefined;
+  failed: boolean;
+  isDone: (questId: string) => boolean;
+  toggleQuest: (questId: string, done: boolean) => Promise<void>;
+  /** Drinks still on their way to the server. */
+  pours: Drink[];
+  pour: (ml: number) => Promise<void>;
+  removeDrink: (id: string) => Promise<void>;
+};
+
+const Context = createContext<Game | null>(null);
+
+export function useGame(): Game {
+  const game = useContext(Context);
+  if (!game) throw new Error("useGame needs a GameProvider above it.");
+  return game;
+}
+
+/** Shares the hero and today's progress across every tab. */
+export function GameProvider({ uid, hero, children }: { uid: string; hero: Hero; children: React.ReactNode }) {
   const day = useToday();
   // Remounting at midnight drops anything left over from yesterday.
-  return <Day key={day} day={day} uid={uid} hero={hero} />;
+  return <Day key={day} day={day} uid={uid} hero={hero}>{children}</Day>;
 }
 
 const matches = (data: QuestDay | null, id: string, done: boolean) => (data?.done.includes(id) ?? false) === done;
 
-function Day({ day, uid, hero }: { day: string; uid: string; hero: Hero }) {
+function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Hero; children: React.ReactNode }) {
   const [saved, setSaved] = useState<QuestDay | null>();
   const latest = useRef<QuestDay | null>(null);
   const [failed, setFailed] = useState(false);
@@ -91,28 +112,34 @@ function Day({ day, uid, hero }: { day: string; uid: string; hero: Hero }) {
     }
   }
 
-  if (saved === undefined) {
-    return (
-      <Panel>
-        <p role="status" className="text-mist">
-          {failed ? "Today couldn't be loaded. Reopen the app to try again." : "Loading today's quests…"}
-        </p>
-      </Panel>
-    );
-  }
+  const game: Game = {
+    hero,
+    day,
+    saved,
+    failed,
+    isDone: (id) => ticks[id] ?? !matches(saved ?? null, id, false),
+    toggleQuest,
+    pours: pours.filter((d) => !saved?.drinks?.some((s) => s.id === d.id)),
+    pour,
+    removeDrink: (id) => send("/api/water", { remove: id }),
+  };
 
-  const done = (id: string) => ticks[id] ?? !matches(saved, id, false);
   return (
-    <>
-      <QuestBoard day={day} saved={saved} hero={hero} isDone={done} onToggle={toggleQuest} />
-      <WaterTracker
-        saved={saved}
-        hero={hero}
-        pours={pours.filter((d) => !saved?.drinks?.some((s) => s.id === d.id))}
-        onPour={pour}
-        onRemove={(id) => send("/api/water", { remove: id })}
-      />
+    <Context.Provider value={game}>
+      {children}
       {newLevel && <LevelUp level={newLevel} onClose={() => setNewLevel(undefined)} />}
-    </>
+    </Context.Provider>
+  );
+}
+
+/** Stands in for a panel until today's data arrives. */
+export function DayLoading() {
+  const { failed } = useGame();
+  return (
+    <Panel>
+      <p role="status" className="text-mist">
+        {failed ? "Today couldn't be loaded. Reopen the app to try again." : "Loading today…"}
+      </p>
+    </Panel>
   );
 }
