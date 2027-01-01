@@ -32,8 +32,9 @@ Update this file whenever a step is finished.
 
 - App feel: an opening scene where the gate splits open, screens that slide, windows that slide up and
   away, press feedback, and pull down on a tab to refresh, which also loads a newer version if there is
-  one. Settings is a phone-style list, with AI on its own screen and sign out moved there. Animations
-  and the pull are still unconfirmed on the owner's iPhone.
+  one. Settings is a phone-style list, with AI on its own screen and sign out moved there. The
+  owner reported delay and a stuck loading bar, so the app now opens from a copy on the phone, tabs
+  switch without loading a page, and the bar follows real steps. That fix is unconfirmed on the iPhone.
 
 ## Next, in small steps
 1. AI, details in PLAN.md. Suggested order: the coach chat in its own tab.

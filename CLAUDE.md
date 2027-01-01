@@ -47,9 +47,11 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `settings.cjs`, `ai-meal.cjs` and `ai-photo.cjs` share one pretend OpenRouter port, so run them one
   after the other.
 - `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
-- Every page is wrapped in `TabScreen` or `SubScreen`, and its links carry `transitionTypes`: `push`,
-  `pop`, `tab-next` or `tab-prev`. Motion is in `globals.css`. Put `:hover` styles inside
+- Every page is wrapped in `SubScreen`, and its links carry `transitionTypes`: `push` or
+  `pop`. The four tabs live in `components/tabs` and switch with `openTab`, without loading a page. Motion is in `globals.css`. Put `:hover` styles inside
   `@media (hover: hover)`, or they stick after a tap on a phone.
+- Firestore keeps a copy on the phone so the app opens at once. Always sign out with `leave` in
+  `lib/client.ts`, which removes it.
 - Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
 
 ## Rules to keep
@@ -77,6 +79,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 
 - The top of a window must touch the top of the screen. A margin on a `.sheet` leaves a gap, and the blur
   comes back. `meals.cjs` checks this.
+
+- Anything that shows progress must still move with Reduce Motion on, and must follow real steps.
 
 ## Shipping
 - Vercel deploys `main` automatically. A branch or pull request is not live until merged to `main`.

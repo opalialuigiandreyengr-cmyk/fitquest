@@ -30,5 +30,5 @@ await p.goBack();await p.waitForURL("**/progress");ok("back button works",true);
 await p.goto(B+"/log");await p.getByText("of 2,100 ml").waitFor();ok("opening a tab directly works",true);
 await tab("Hero");await p.getByText("Edit profile").click();await p.waitForURL("**/edit");ok("no tab bar while editing",await p.getByRole("navigation").count()===0);await p.getByLabel("Cancel and go back").click();await p.waitForURL("**/hero");
 await p.getByRole("link",{name:"Settings"}).waitFor();
-await p.route("**/api/session",async r=>{await new Promise(z=>setTimeout(z,3000));r.continue()});await p.goto(B+"/hero",{waitUntil:"commit"});await p.getByText("Summoning your hero").waitFor();await p.waitForTimeout(1300);await p.screenshot({path:S+"/load.png"});
+await p.route("**/*accounts:lookup*",async r=>{await new Promise(z=>setTimeout(z,3000));r.continue()});await p.goto(B+"/hero",{waitUntil:"commit"});await p.getByText("Summoning your hero").waitFor();await p.waitForTimeout(1300);await p.screenshot({path:S+"/load.png"});
 }catch(e){ok("flow: "+e.message.slice(0,400),false);await p.screenshot({path:S+"/wfail.png",fullPage:true})}console.log("console errors:",errs);await b.close()})()

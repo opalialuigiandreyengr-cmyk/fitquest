@@ -1,12 +1,12 @@
 "use client";
 
-import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { useState } from "react";
 import { GateScene } from "@/components/art/gate-scene";
 import { GoogleMark, Icon } from "@/components/icons";
 import { useSession } from "@/components/session";
 import { ErrorText, Panel } from "@/components/ui";
-import { firebase } from "@/lib/client";
+import { firebase, leave } from "@/lib/client";
 
 export default function Home() {
   const session = useSession();
@@ -63,7 +63,7 @@ export default function Home() {
           <>
             <h1 className="flex items-center gap-3 font-display text-xl font-semibold"><Icon name="lock" className="size-7 text-glow" />This gate is locked</h1>
             <p>FitQuest is invite-only for now, and {session.user.email} isn't on the guest list.</p>
-            <button className="btn w-full" onClick={() => signOut(firebase().auth)}>Use another account</button>
+            <button className="btn w-full" onClick={leave}>Use another account</button>
           </>
         )}
         {session.status === "error" && (
@@ -71,7 +71,7 @@ export default function Home() {
             <h1 className="flex items-center gap-3 font-display text-xl font-semibold"><Icon name="warning" className="size-7 text-gold" />Connection lost</h1>
             <p>{session.message}</p>
             <button className="btn btn-primary w-full" onClick={session.retry}>Try again</button>
-            <button className="btn w-full" onClick={() => signOut(firebase().auth)}>Sign out</button>
+            <button className="btn w-full" onClick={leave}>Sign out</button>
           </>
         )}
       </Panel>

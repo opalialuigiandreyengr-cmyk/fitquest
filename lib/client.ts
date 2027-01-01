@@ -1,8 +1,11 @@
 "use client";
 
 import { getApps, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth, signOut } from "firebase/auth";
+import {
+  clearIndexedDbPersistence, connectFirestoreEmulator, getFirestore, initializeFirestore,
+  persistentLocalCache, persistentMultipleTabManager, terminate,
+} from "firebase/firestore";
 
 const emulated = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
 
@@ -22,12 +25,25 @@ export function firebase() {
   const fresh = getApps().length === 0;
   const app = fresh ? initializeApp(config) : getApps()[0];
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  // Keeps a copy on the phone, so the app opens with the last known data and updates it right after.
+  const db = fresh
+    ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+    : getFirestore(app);
   if (fresh && emulated) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
   }
   return { auth, db };
+}
+
+/** Signs out and removes this phone's copy of the data. */
+export async function leave() {
+  const { auth, db } = firebase();
+  await signOut(auth);
+  await terminate(db);
+  // Another open tab can hold on to the copy. Signing out must still finish.
+  await clearIndexedDbPersistence(db).catch(() => {});
+  location.replace("/");
 }
 
 /** Calls our API as the signed-in user. Throws an Error with a readable message. */

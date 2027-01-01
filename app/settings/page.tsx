@@ -1,13 +1,12 @@
 "use client";
 
-import { signOut } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { HunterPortrait } from "@/components/art/hunter-portrait";
 import { RowButton, RowLink, Rows } from "@/components/rows";
 import { SubScreen } from "@/components/screen";
 import { useSession } from "@/components/session";
 import { ErrorText } from "@/components/ui";
-import { api, firebase } from "@/lib/client";
+import { api, leave } from "@/lib/client";
 import { xpToNext } from "@/lib/game";
 import { hasUpdate, VERSION } from "@/lib/version";
 
@@ -61,7 +60,7 @@ export default function Settings() {
           <ErrorText>{error}</ErrorText>
         </div>
         <Rows title="Account">
-          <RowButton icon="exit" danger label={sure ? "Tap again to sign out" : "Sign out"} onClick={() => (sure ? signOut(firebase().auth) : setSure(true))} />
+          <RowButton icon="exit" danger label={sure ? "Tap again to sign out" : "Sign out"} onClick={() => (sure ? leave() : setSure(true))} />
         </Rows>
       </div>
     </SubScreen>

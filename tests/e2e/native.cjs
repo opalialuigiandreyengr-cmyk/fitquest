@@ -52,24 +52,58 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await p.getByText("0 of 5 cleared").waitFor().catch(() => {});
 
     // Opening scene, slowed down so it can be seen.
-    await p.route("**/api/session", async (r) => { await new Promise((z) => setTimeout(z, 2200)); await r.continue(); });
+    const slow = (page) => page.route("**/*accounts:lookup*", async (r) => { await new Promise((z) => setTimeout(z, 2200)); await r.continue().catch(() => {}); });
+    const barMoves = (page) => page.evaluate(async () => {
+      const seen = [];
+      for (let i = 0; i < 6; i++) { seen.push(document.querySelector(".boot-bar > div").offsetWidth); await new Promise((z) => setTimeout(z, 180)); }
+      return seen.every((w, i) => !i || w > seen[i - 1]);
+    });
+    await slow(p);
     await p.goto(B + "/quests", { waitUntil: "commit" });
     await p.getByText("Summoning your hero").waitFor();
-    await p.waitForTimeout(1300);
+    await p.waitForTimeout(600);
+    ok("loading bar keeps moving", await barMoves(p));
     await p.screenshot({ path: S + "/n1-splash.png" });
     await p.evaluate(() => new MutationObserver(() => { if (document.querySelector(".splash[data-open]")) document.documentElement.dataset.opened = "1"; }).observe(document.body, { subtree: true, attributes: true, childList: true }));
     await p.locator(".splash[data-open]").waitFor({ state: "attached" });
-    await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect.pseudoElement?.startsWith("::")) { a.pause(); a.currentTime = 330; } }));
+    await p.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect.pseudoElement?.startsWith("::")) { a.pause(); a.currentTime = 90; } }));
     await p.screenshot({ path: S + "/n2-open.png" });
     await p.locator(".splash").waitFor({ state: "detached" });
     ok("opening scene plays, opens and is removed", await p.evaluate(() => document.documentElement.dataset.opened === "1"));
-    await p.unroute("**/api/session");
+    await p.unroute("**/*accounts:lookup*");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await slow(p);
+    await p.goto(B + "/quests", { waitUntil: "commit" });
+    await p.getByText("Summoning your hero").waitFor();
+    await p.waitForTimeout(600);
+    ok("loading bar also moves with Reduce Motion on", await barMoves(p));
+    await p.unroute("**/*accounts:lookup*");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await p.locator(".splash").waitFor({ state: "detached" });
 
+    await p.route("**/api/session", async (r) => { await new Promise((z) => setTimeout(z, 4000)); await r.continue().catch(() => {}); });
+    await p.route("**/Listen/**", (r) => r.abort());
+    await p.goto(B + "/quests", { waitUntil: "commit" });
+    await p.getByText("Ryu Test").waitFor({ timeout: 3500 });
+    ok("opens from the phone's own copy without waiting for the server", true);
+    await p.unroute("**/api/session");
+    await p.unroute("**/Listen/**");
+    await p.route("**/api/session", (r) => r.fulfill({ json: { allowed: false } }));
+    await p.goto(B + "/quests");
+    await p.getByRole("heading", { name: "This gate is locked" }).waitFor();
+    ok("someone off the guest list is still shut out", await p.getByText("Ryu Test").count() === 0);
+    await p.unroute("**/api/session");
+    await p.goto(B + "/quests");
+    await p.getByText("Ryu Test").waitFor();
+    await p.locator(".splash").waitFor({ state: "detached" });
+    await p.waitForTimeout(500);
+
+    let pages = 0;
+    p.on("request", (r) => r.url().includes("_rsc=") && pages++);
     await speed(0.1);
     await tab("Log");
-    await p.waitForFunction(() => document.getAnimations().some((a) => a.effect.pseudoElement?.startsWith("::view-transition-new")));
-    const forward = await moving();
-    ok("tabs slide, and the tab bar stays still", forward.some((n) => n.includes("slide-in")) && !forward.some((n) => /(tab-bar|top-rail)\) \S/.test(n)));
+    await p.waitForFunction(() => document.getAnimations().some((a) => a.animationName === "tab-in"));
+    ok("tabs slide at once, without asking the server", pages === 0 && (await moving()).length === 0);
     await p.waitForTimeout(500);
     await p.screenshot({ path: S + "/n3-tab.png" });
     await speed(1);
@@ -155,6 +189,25 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     if (await p.getByRole("dialog").count() && await p.getByLabel("Search foods").inputValue() === "") await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "detached" });
     ok("window slides away and closes", true);
+    await p.goBack();
+    await p.waitForURL("**/hero");
+    await p.getByText("Daily targets").waitFor();
+    ok("phone back gesture returns to the last tab", true);
+    await p.getByRole("link", { name: "Settings" }).click();
+    await btn("Sign out").click();
+    await btn("Tap again to sign out").click();
+    await btn("Continue with Google").waitFor();
+    await p.waitForTimeout(500);
+    const left = await p.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n.startsWith("firestore")));
+    ok("signing out removes the copy on this phone", (await p.evaluate(async (names) => {
+      for (const n of names) {
+        const db = await new Promise((r) => { const q = indexedDB.open(n); q.onsuccess = () => r(q.result); });
+        const has = db.objectStoreNames.contains("remoteDocumentsV14") && await new Promise((r) => { const q = db.transaction("remoteDocumentsV14").objectStore("remoteDocumentsV14").count(); q.onsuccess = () => r(q.result); });
+        db.close();
+        if (has) return false;
+      }
+      return true;
+    }, left)));
 
     const calm = await b.newPage({ reducedMotion: "reduce", viewport: { width: 320, height: 568 } });
     await calm.goto(B);

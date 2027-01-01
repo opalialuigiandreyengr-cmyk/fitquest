@@ -3,7 +3,7 @@ import { ViewTransition } from "react";
 import { Icon } from "./icons";
 
 /** Which way a screen moves. Links choose one with `transitionTypes`. Anything else swaps without motion. */
-const MOVES = { push: "push", pop: "pop", "tab-next": "tab-next", "tab-prev": "tab-prev", default: "none" };
+const MOVES = { push: "push", pop: "pop", default: "none" };
 
 /** Wrap every page in this, in page.tsx, so it can slide in and out. */
 export function Screen({ className = "space-y-4", children }: { className?: string; children: React.ReactNode }) {

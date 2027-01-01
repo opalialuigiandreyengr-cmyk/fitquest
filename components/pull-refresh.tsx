@@ -113,7 +113,7 @@ export function PullRefresh({ onRefresh, children }: { onRefresh: () => Promise<
         </svg>
       </div>
       <p role="status" className={`pull-text ${state === "failed" ? "text-alert" : "text-mist"}`}>{message}</p>
-      <div ref={page} className="pull-page space-y-4">{children}</div>
+      <div ref={page} className="pull-page">{children}</div>
     </div>
   );
 }

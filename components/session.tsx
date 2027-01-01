@@ -30,6 +30,8 @@ function rightPlace(status: Session["status"], path: string): string | null {
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session>({ status: isConfigured ? "loading" : "unconfigured" });
   const [attempt, setAttempt] = useState(0);
+  // How far the opening has really got, in percent: 20 code loaded, 55 signed in, 100 hero ready.
+  const [step, setStep] = useState(0);
   const router = useRouter();
   const moveTo = rightPlace(session.status, usePathname());
 
@@ -39,35 +41,51 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isConfigured) return;
+    setStep(20);
     const { auth, db } = firebase();
     let stopHero = () => {};
     let run = 0;
 
-    const stopAuth = onAuthStateChanged(auth, async (user) => {
+    const stopAuth = onAuthStateChanged(auth, (user) => {
       const mine = ++run;
       stopHero();
       if (!user) return setSession({ status: "signedOut" });
       setSession({ status: "loading" });
-      try {
-        const { allowed } = await api<{ allowed: boolean }>("/api/session");
-        if (mine !== run) return;
-        if (!allowed) return setSession({ status: "denied", user });
-        stopHero = onSnapshot(
-          doc(db, "users", user.uid),
-          (snap) => {
-            // An empty result from the local cache doesn't prove the hero is missing.
-            if (!snap.exists() && snap.metadata.fromCache) return;
-            setSession(
-              snap.exists()
-                ? { status: "ready", user, hero: snap.data() as Hero }
-                : { status: "needsHero", user },
-            );
-          },
-          () => setSession({ status: "error", user, message: "Your hero data couldn't be loaded." }),
-        );
-      } catch (error) {
-        if (mine === run) setSession({ status: "error", user, message: (error as Error).message });
-      }
+      setStep(55);
+
+      // The guest check and the hero load at the same time. The hero can show first, because every
+      // save checks the guest list on the server anyway.
+      let allowed: boolean | undefined;
+      let hero: Hero | null | undefined;
+      const decide = () => {
+        if (allowed === false) {
+          stopHero();
+          setSession({ status: "denied", user });
+        } else if (hero) setSession({ status: "ready", user, hero });
+        else if (hero === null && allowed) setSession({ status: "needsHero", user });
+      };
+      const fail = (message: string) => {
+        if (mine === run && !hero) setSession({ status: "error", user, message });
+      };
+
+      stopHero = onSnapshot(
+        doc(db, "users", user.uid),
+        (snap) => {
+          // An empty result from the local cache doesn't prove the hero is missing.
+          if (!snap.exists() && snap.metadata.fromCache) return;
+          hero = snap.exists() ? (snap.data() as Hero) : null;
+          decide();
+        },
+        () => fail("Your hero data couldn't be loaded."),
+      );
+      api<{ allowed: boolean }>("/api/session").then(
+        (r) => {
+          if (mine !== run) return;
+          allowed = r.allowed;
+          decide();
+        },
+        (e: Error) => fail(e.message),
+      );
     });
 
     return () => {
@@ -80,7 +98,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   return (
     <Context.Provider value={{ ...session, retry: () => setAttempt((n) => n + 1) }}>
       {children}
-      <Splash done={session.status !== "loading" && !moveTo} />
+      <Splash done={session.status !== "loading" && !moveTo} step={step} />
     </Context.Provider>
   );
 }

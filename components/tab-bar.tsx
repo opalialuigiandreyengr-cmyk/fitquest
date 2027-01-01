@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
+import { openTab } from "./tabs";
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/quests", label: "Quests", icon: "quest" },
@@ -22,13 +23,14 @@ export function TabBar() {
           <Link
             key={t.href}
             href={t.href}
-            transitionTypes={[i > now ? "tab-next" : "tab-prev"]}
+            prefetch={false}
             className="tab"
             aria-current={i === now ? "page" : undefined}
             onClick={(e) => {
-              if (i !== now) return;
-              // Like other phone apps: tapping the open tab goes back to its top.
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
               e.preventDefault();
+              if (i !== now) return openTab(t.href);
+              // Like other phone apps: tapping the open tab goes back to its top.
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >

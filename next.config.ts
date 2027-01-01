@@ -6,6 +6,8 @@ const usingEmulators =
 const config: NextConfig = {
   // The development badge would sit on top of the tab bar. Errors still show.
   devIndicators: false,
+  // Keeps screens like Settings ready for an hour, not five minutes. They hold no data of their own.
+  experimental: { staleTimes: { static: 3600 } },
   // firebase-admin's `jose` dependency is ESM-only, and Vercel's runtime fails to require() it.
   // Bundling firebase-admin avoids that (it is left external by default).
   transpilePackages: ["firebase-admin"],

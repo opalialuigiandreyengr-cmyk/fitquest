@@ -1,13 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Fills toward the next real step while waiting for it, so it always moves but never claims to be done.
+ * It sets the width itself instead of using an animation, so it also works with Reduce Motion on.
+ */
+function LoadingBar({ step }: { step: number }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const filled = useRef(0);
+  useEffect(() => {
+    const fill = bar.current!;
+    // Carry on from wherever the bar got to before the app's code had loaded.
+    filled.current ||= (fill.offsetWidth / fill.parentElement!.offsetWidth) * 100;
+    fill.style.animation = "none";
+    const move = (to: number) => {
+      filled.current = to;
+      fill.style.width = `${to}%`;
+    };
+    move(Math.max(filled.current, step));
+    if (step >= 100) return;
+    const timer = setInterval(() => move(filled.current + (Math.min(96, step + 32) - filled.current) * 0.07), 120);
+    return () => clearInterval(timer);
+  }, [step]);
+  return <div aria-hidden className="boot-bar"><div ref={bar} /></div>;
+}
 
 /** Opening scene. The crest draws itself once, then the gate splits open onto the app. */
-export function Splash({ done }: { done: boolean }) {
+export function Splash({ done, step }: { done: boolean; step: number }) {
   const [gone, setGone] = useState(false);
   useEffect(() => {
     if (!done) return setGone(false);
-    const timer = setTimeout(() => setGone(true), 650);
+    const timer = setTimeout(() => setGone(true), 480);
     return () => clearTimeout(timer);
   }, [done]);
   if (done && gone) return null;
@@ -33,7 +57,7 @@ export function Splash({ done }: { done: boolean }) {
         </svg>
         <div className="splash-name w-56 text-center">
           <p className="font-display text-4xl font-bold tracking-tight">Fit<span className="text-glow">Quest</span></p>
-          <div aria-hidden className="xp-bar boot-bar mt-4"><div /></div>
+          <LoadingBar step={done ? 100 : step} />
           <p role="status" className="mt-3 font-display text-mist">{done ? "" : "Summoning your hero…"}</p>
         </div>
       </div>
