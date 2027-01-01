@@ -1,5 +1,6 @@
 import { xpToNext, type Progress, type Stat } from "./game";
 import type { Hero } from "./hero";
+import type { Meal } from "./meals";
 import type { Profile } from "./profile";
 import type { Drink } from "./water";
 
@@ -15,7 +16,7 @@ export type Quest = {
 };
 
 /** The document at users/{uid}/days/{YYYY-MM-DD}. Quests are fixed once the first one is cleared. */
-export type QuestDay = { quests: Quest[]; done: string[]; drinks?: Drink[] };
+export type QuestDay = { quests: Quest[]; done: string[]; drinks?: Drink[]; meals?: Meal[] };
 
 export const CLEAR_BONUS = { xp: 20, gold: 10 };
 /** Clearing this many quests of one stat raises that stat by 1. */
@@ -58,7 +59,7 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
   return [
     movement,
     { id: "steps", title: `Walk ${number.format(t.steps)} steps`, hint: "Short walks count too.", stat: "end", xp: 25, gold: 5 },
-    { id: "protein", title: `Eat ${t.proteinG} g of protein`, hint: "Spread it across your meals.", stat: "str", xp: 20, gold: 5 },
+    { id: "protein", title: `Eat ${t.proteinG} g of protein`, hint: "Log your meals in the Log tab and this clears itself.", stat: "str", xp: 20, gold: 5, goal: t.proteinG },
     { id: "water", title: `Drink ${t.waterMl / 1000} L of water`, hint: "Add it in the Log tab and this clears itself.", stat: "vit", xp: 15, gold: 5, goal: t.waterMl },
     { id: "sleep", title: "Sleep 7 hours or more", hint: "Count last night's sleep.", stat: "wis", xp: 20, gold: 5 },
   ];
@@ -96,4 +97,15 @@ export function setQuest(progress: Progress, day: QuestDay, id: string, done: bo
   let result = applyReward(progress, quest, sign);
   if (isFull(next) !== isFull(day)) result = applyReward(result, CLEAR_BONUS, sign);
   return { progress: result, day: next };
+}
+
+/**
+ * Saves a tracker's change, clearing or un-clearing its quest when the total crosses the target.
+ * Only crossing changes the quest, so one ticked by hand stays ticked.
+ */
+export function crossTarget(
+  progress: Progress, next: QuestDay, id: Quest["id"], goal: number, before: number, after: number,
+): { progress: Progress; day: QuestDay } {
+  const done = after >= goal ? true : before >= goal ? false : null;
+  return (done !== null && setQuest(progress, next, id, done)) || { progress, day: next };
 }

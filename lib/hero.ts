@@ -1,3 +1,4 @@
+import type { Food } from "./foods";
 import type { Progress } from "./game";
 import type { Profile } from "./profile";
 import type { Targets } from "./targets";
@@ -9,4 +10,6 @@ export type Hero = {
   progress: Progress;
   startWeightKg: number;
   startedOn: string;
+  /** Foods the owner added, and starter foods whose numbers they corrected. */
+  foods?: Food[];
 };

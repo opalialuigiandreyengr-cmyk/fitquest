@@ -4,6 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { api, firebase } from "@/lib/client";
 import { today } from "@/lib/date";
+import type { Food } from "@/lib/foods";
 import type { Hero } from "@/lib/hero";
 import type { QuestDay } from "@/lib/quests";
 import type { Drink } from "@/lib/water";
@@ -38,6 +39,9 @@ type Game = {
   pours: Drink[];
   pour: (ml: number) => Promise<void>;
   removeDrink: (id: string) => Promise<void>;
+  /** Reusing the same id makes a retry safe. */
+  addMeal: (id: string, food: Food, qty: number) => Promise<void>;
+  removeMeal: (id: string) => Promise<void>;
 };
 
 const Context = createContext<Game | null>(null);
@@ -124,6 +128,8 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     pours: pours.filter((d) => !saved?.drinks?.some((s) => s.id === d.id)),
     pour,
     removeDrink: (id) => send("/api/water", { remove: id }),
+    addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
+    removeMeal: (id) => send("/api/meals", { remove: id }),
   };
 
   return (

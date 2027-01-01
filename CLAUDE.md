@@ -19,18 +19,19 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 
 ## Commands
 - `npm run dev:local` runs the app with Firebase emulators and a pretend Google login. No keys needed.
-  Needs Java 21+ and `npm i -g firebase-tools`.
+  Needs Java 21+ and `npm i -g firebase-tools`. Newer firebase-tools want Java 25; version 14 runs on 21.
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
-- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs` drive Chrome while `dev:local` runs.
+- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `meals.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
 ## How it fits together
 - The browser only reads its own Firestore data. Every write goes through `app/api/*`, which checks
   the ID token and guest list (`withCaller` in `lib/server.ts`) and uses a transaction.
-- `users/{uid}`: profile, targets, progress, startWeightKg, startedOn. `users/{uid}/days/{YYYY-MM-DD}`:
-  that day's quests, done list and drinks. `users/{uid}/weights/{YYYY-MM-DD}`: kg.
-- Rules in `lib/` are pure functions with unit tests: `targets.ts`, `quests.ts`, `water.ts`, `weight.ts`.
+- `users/{uid}`: profile, targets, progress, startWeightKg, startedOn, foods (own and corrected). `users/{uid}/days/{YYYY-MM-DD}`:
+  that day's quests, done list, drinks and meals. `users/{uid}/weights/{YYYY-MM-DD}`: kg.
+- Rules in `lib/` are pure functions with unit tests: `targets.ts`, `quests.ts`, `water.ts`, `weight.ts`,
+  `meals.ts`, `foods.ts` (starter food list). `crossTarget` in `quests.ts` lets a tracker clear its quest.
 - `lib/day-server.ts` changes today and the hero together. Use it for anything that can clear a quest.
 - `components/game.tsx` shares live state across tabs, shows changes at once and rolls back on failure.
 - Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
@@ -51,6 +52,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - New subcollections need a read rule in `firestore.rules`, and the rules must be published
   separately: `firebase deploy --only firestore:rules --project fitquest-c142f`. A Git push does not
   do it. Without Firebase access, ask the owner to paste the file into Firestore > Rules and Publish.
+- Put braces around `scrollTo` and similar in effects. New browsers return a promise, which crashes React.
 - API saves use `keepalive`, so a tap survives closing the app.
 - The `box-shadow` and reduced inset on `.tab-bar` are deliberate, for the iPhone home bar.
 
