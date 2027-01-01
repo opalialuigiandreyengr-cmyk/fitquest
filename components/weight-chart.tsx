@@ -4,7 +4,7 @@ import { useState } from "react";
 import { dayNumber, losingTooFast, roundKg, trendOf, type WeighIn } from "@/lib/weight";
 import { useGame } from "./game";
 import { Icon } from "./icons";
-import { Panel, PanelTitle } from "./ui";
+import { Panel, PanelTitle, Skeleton } from "./ui";
 import { useWeights } from "./use-weights";
 
 const RANGES = { "30": "30 days", "90": "90 days", "366": "1 year" };
@@ -35,7 +35,7 @@ export function WeightChart() {
       <PanelTitle icon="scale">Weight trend</PanelTitle>
 
       {!entries ? (
-        <p role="status" className="text-mist">{failed ? "Your weigh-ins couldn't be loaded. Reopen the app to try again." : "Loading your weigh-ins…"}</p>
+        failed ? <p role="status" className="text-mist">Your weigh-ins couldn't be loaded. Reopen the app to try again.</p> : <Skeleton label="Loading your weigh-ins" />
       ) : (
         <>
           {entries.length > 1 && (

@@ -9,7 +9,8 @@ Live at https://fitquest-ebon.vercel.app. Read `docs/STATUS.md` (built, next) an
 ## Working with the owner
 - Not a developer. Use plain English, and give exact clicks for anything they must do.
 - Baby steps: build one small feature, test it, ship it, say what to check, then suggest the next.
-- Main device is an iPhone with the app on the Home Screen. Tell them to close and reopen it to update.
+- Main device is an iPhone with the app on the Home Screen. To update, they pull
+  down on a tab, or close and reopen it.
 - Based in the Philippines: English, metric units, local food, days that roll over in Asia/Manila.
 - Wants high-quality custom SVG art and a dark "hunter system" HUD look. Keep all art original.
 - Be honest about what was tested and what wasn't.
@@ -23,7 +24,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
 - `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `meals.cjs`, `favorites.cjs`,
-  `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs` drive Chrome while `dev:local` runs.
+  `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `native.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
 ## How it fits together
@@ -45,6 +46,10 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Photos go through `shrinkPhoto` in `lib/photo.ts`, which also removes their location. Never store them.
 - `settings.cjs`, `ai-meal.cjs` and `ai-photo.cjs` share one pretend OpenRouter port, so run them one
   after the other.
+- `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
+- Every page is wrapped in `TabScreen` or `SubScreen`, and its links carry `transitionTypes`: `push`,
+  `pop`, `tab-next` or `tab-prev`. Motion is in `globals.css`. Put `:hover` styles inside
+  `@media (hover: hover)`, or they stick after a tap on a phone.
 - Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
 
 ## Rules to keep
@@ -69,6 +74,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   full-width fixed or sticky box at the top of every screen and full-screen window (`.top-rail`,
   `.sheet-head`). iOS reads the status bar style only when the icon is added to the Home Screen.
 - The `box-shadow` and reduced inset on `.tab-bar` are deliberate, for the iPhone home bar.
+
+- The top of a window must touch the top of the screen. A margin on a `.sheet` leaves a gap, and the blur
+  comes back. `meals.cjs` checks this.
 
 ## Shipping
 - Vercel deploys `main` automatically. A branch or pull request is not live until merged to `main`.

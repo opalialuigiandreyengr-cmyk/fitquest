@@ -2,10 +2,11 @@
 
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
+import { Splash } from "./splash";
 
 type Session =
   | { status: "unconfigured" | "loading" | "signedOut" }
@@ -17,9 +18,24 @@ type Session =
 const Context = createContext<Session & { retry: () => void }>({ status: "loading", retry: () => {} });
 export const useSession = () => useContext(Context);
 
+/** Where someone may be. Null means wherever they are is fine. */
+function rightPlace(status: Session["status"], path: string): string | null {
+  const lobby = path === "/" || path === "/awaken";
+  if (status === "loading") return null;
+  if (status === "ready") return lobby ? "/quests" : null;
+  const only = status === "needsHero" ? "/awaken" : "/";
+  return path === only ? null : only;
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session>({ status: isConfigured ? "loading" : "unconfigured" });
   const [attempt, setAttempt] = useState(0);
+  const router = useRouter();
+  const moveTo = rightPlace(session.status, usePathname());
+
+  useEffect(() => {
+    if (moveTo) router.replace(moveTo);
+  }, [moveTo, router]);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -64,16 +80,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   return (
     <Context.Provider value={{ ...session, retry: () => setAttempt((n) => n + 1) }}>
       {children}
+      <Splash done={session.status !== "loading" && !moveTo} />
     </Context.Provider>
   );
-}
-
-/** Sends the visitor to the right page whenever they can't be on this one. */
-export function useHomeRedirect(allowed: Session["status"]) {
-  const { status } = useSession();
-  const router = useRouter();
-  useEffect(() => {
-    if (status === "loading" || status === allowed) return;
-    router.replace(status === "ready" ? "/quests" : status === "needsHero" ? "/awaken" : "/");
-  }, [status, allowed, router]);
 }

@@ -10,7 +10,7 @@ import { mealOf, QTY, totalsOf } from "@/lib/meals";
 import { AiCore } from "./art/ai-core";
 import { useGame } from "./game";
 import { Icon } from "./icons";
-import { ErrorText, Field } from "./ui";
+import { ErrorText, Field, Skeleton } from "./ui";
 
 const number = new Intl.NumberFormat("en-PH");
 
@@ -114,13 +114,13 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
     }
   }
 
-  if (ready === undefined) return error ? <ErrorText>{error}</ErrorText> : <p role="status" className="text-mist">Loading…</p>;
+  if (ready === undefined) return error ? <ErrorText>{error}</ErrorText> : <Skeleton label="Loading" />;
   if (!ready) {
     return (
       <div className="space-y-4 text-center">
         <AiCore awake={false} className="mx-auto w-40" />
         <p>AI needs your OpenRouter key first. You can still log food by hand.</p>
-        <Link href="/settings" className="btn btn-primary w-full">Open Settings</Link>
+        <Link href="/settings/ai" className="btn btn-primary w-full">Open Settings</Link>
       </div>
     );
   }

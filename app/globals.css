@@ -17,7 +17,28 @@ html {
   background: var(--color-void);
   color: var(--color-ice);
   color-scheme: dark;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  /* Our own pull to refresh replaces Android's. iPhone keeps its bounce. */
+  overscroll-behavior-y: contain;
 }
+
+/* Controls answer the finger at once, and holding one doesn't select its text. */
+button, label, .btn, .tab, .row, .sheet-nav {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.btn, .quest, .choice, .pour, .food-group, .food-row, .quick-add, .sheet-nav, .tab svg, .range {
+  transition: transform 140ms var(--ease-out-strong), background-color 140ms, border-color 140ms;
+}
+.btn:active, .pour:active, .food-group:active, .quick-add:active, .sheet-nav:active, .range:active { transform: scale(0.96); }
+.quest:active, .choice:active, .food-row:active { transform: scale(0.985); }
+.tab:active svg { transform: scale(0.88); }
+.btn:disabled { transform: none; }
 
 body {
   min-height: 100dvh;
@@ -124,15 +145,14 @@ body {
   cursor: pointer;
   border: 1px solid var(--color-line);
   color: var(--color-ice);
-  transition: background-color 150ms, border-color 150ms;
 }
-.btn:hover { border-color: var(--color-glow); }
+@media (hover: hover) { .btn:hover { border-color: var(--color-glow); } }
 .btn-primary {
   border-color: var(--color-glow);
   background: var(--color-glow);
   color: #03101d;
 }
-.btn-primary:hover { background: #86d8ff; }
+@media (hover: hover) { .btn-primary:hover { background: #86d8ff; } }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 
 .field {
@@ -143,7 +163,7 @@ body {
   border: 1px solid var(--color-line);
   color: var(--color-ice);
 }
-.field:hover { border-color: #33629a; }
+@media (hover: hover) { .field:hover { border-color: #33629a; } }
 .field[aria-invalid="true"] { border-color: var(--color-alert); }
 
 .choice {
@@ -156,7 +176,7 @@ body {
   border: 1px solid var(--color-line);
   background: rgb(4 7 15 / 0.5);
 }
-.choice:hover { border-color: #33629a; }
+@media (hover: hover) { .choice:hover { border-color: #33629a; } }
 .choice:has(:checked) {
   border-color: var(--color-glow);
   background: rgb(76 195 255 / 0.14);
@@ -166,12 +186,7 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .open-window { animation: open-window 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  @keyframes open-window {
-    from { opacity: 0; transform: scaleY(0.92); }
-  }
-}
+@keyframes open-window { from { opacity: 0; transform: scale(0.95); } }
 
 .quest {
   display: flex;
@@ -182,7 +197,7 @@ body {
   border: 1px solid var(--color-line);
   background: rgb(4 7 15 / 0.5);
 }
-.quest:hover { border-color: #33629a; }
+@media (hover: hover) { .quest:hover { border-color: #33629a; } }
 .quest:has(:checked) {
   border-color: rgb(76 195 255 / 0.55);
   background: rgb(76 195 255 / 0.1);
@@ -221,7 +236,7 @@ body {
 }
 .level-up::backdrop { background: rgb(2 4 9 / 0.85); }
 @media (prefers-reduced-motion: no-preference) {
-  .level-up[open] { animation: open-window 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .level-up[open] { animation: open-window 420ms var(--ease-out-strong); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -240,18 +255,10 @@ body {
   cursor: pointer;
   border: 1px solid var(--color-line);
   background: rgb(4 7 15 / 0.5);
-  transition: background-color 150ms, border-color 150ms;
 }
-.pour:hover { border-color: var(--color-glow); }
+@media (hover: hover) { .pour:hover { border-color: var(--color-glow); } }
 .pour:active { background: rgb(76 195 255 / 0.25); }
 
-.boot {
-  display: grid;
-  min-height: 85dvh;
-  place-content: center;
-  justify-items: center;
-  gap: 0.5rem;
-}
 .boot-bar > div { width: 45%; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -263,13 +270,7 @@ body {
   @keyframes wave { to { transform: translateX(-140px); } }
   @keyframes bubble { 70% { opacity: 0.7; } to { transform: translateY(-38px); opacity: 0; } }
 
-  .boot-orbit { transform-origin: 160px 160px; animation: spin-art 7s linear infinite; }
-  .boot-reverse { animation: spin-art 11s linear infinite reverse; }
-  .boot-pulse { transform-origin: center; animation: boot-pulse 2.2s ease-in-out infinite; }
-  .boot-bolt { animation: boot-bolt 2.2s ease-in-out infinite; }
   .boot-bar > div { animation: boot-bar 1.5s ease-in-out infinite; }
-  @keyframes boot-pulse { 50% { opacity: 0.45; transform: scale(0.94); } }
-  @keyframes boot-bolt { 50% { opacity: 0.6; } }
   @keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
 }
 
@@ -320,7 +321,7 @@ html:has(.sheet[open]) { overflow: hidden; }
   border: 1px solid var(--color-line);
   color: var(--color-glow);
 }
-.sheet-nav:hover { border-color: var(--color-glow); }
+@media (hover: hover) { .sheet-nav:hover { border-color: var(--color-glow); } }
 
 .food-group, .food-row {
   display: flex;
@@ -336,7 +337,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 }
 .food-group { gap: 0.6rem; padding-inline: 0.5rem; }
 .food-group .quest-icon { width: 2.65rem; height: 3rem; }
-.food-group:hover, .food-row:hover { border-color: var(--color-glow); }
+@media (hover: hover) { .food-group:hover, .food-row:hover { border-color: var(--color-glow); } }
 .food-group:active, .food-row:active { background: rgb(76 195 255 / 0.2); }
 
 .ai-btn { border-color: var(--color-glow); background: linear-gradient(100deg, rgb(76 195 255 / 0.22), rgb(143 123 255 / 0.22)); }
@@ -378,7 +379,13 @@ html:has(.sheet[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sheet[open] { animation: open-window 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .sheet[open] { animation: sheet-up 420ms var(--ease-drawer); }
+  .sheet-leaving[open] { animation: sheet-down 240ms var(--ease-drawer) forwards; }
+  .step-on { animation: step 260ms var(--ease-out-strong); }
+  .step-back { --from: -2.5rem; animation: step 260ms var(--ease-out-strong); }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-down { to { transform: translateY(100%); } }
+  @keyframes step { from { opacity: 0; transform: translateX(var(--from, 2.5rem)); } }
   .steam { animation: steam 3s ease-in-out infinite; }
   .steam-2 { animation-delay: 0.8s; }
   .steam-3 { animation-delay: 1.6s; }
@@ -393,7 +400,8 @@ html:has(.sheet[open]) { overflow: hidden; }
 .top-rail {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 10;
+  /* Above the opening scene, so the status bar never changes colour. */
+  z-index: 30;
   height: calc(12px + env(safe-area-inset-top));
   background: #0c1a31;
   border-bottom: 1px solid #2c5582;
@@ -423,24 +431,23 @@ html:has(.sheet[open]) { overflow: hidden; }
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--color-mist);
-  -webkit-tap-highlight-color: transparent;
 }
-.tab:hover { color: var(--color-ice); }
+@media (hover: hover) { .tab:hover { color: var(--color-ice); } }
 .tab[aria-current="page"] { color: var(--color-glow); }
-.tab[aria-current="page"]::before {
+/* One light that slides to the open tab. */
+.tab-light {
+  position: absolute;
+  inset: 0 75% 0 0;
+  background: radial-gradient(60% 90% at 50% 0, rgb(76 195 255 / 0.28), transparent);
+  transition: transform 320ms var(--ease-drawer);
+}
+.tab-light::before {
   content: "";
   position: absolute;
   inset: -1px 18% auto;
   height: 3px;
   background: var(--color-glow);
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%);
-}
-.tab[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(60% 90% at 50% 0, rgb(76 195 255 / 0.28), transparent);
 }
 
 .range {
@@ -449,9 +456,147 @@ html:has(.sheet[open]) { overflow: hidden; }
   border: 1px solid var(--color-line);
   color: var(--color-mist);
 }
-.range:hover { border-color: #33629a; }
+@media (hover: hover) { .range:hover { border-color: #33629a; } }
 .range[aria-pressed="true"] {
   border-color: var(--color-glow);
   background: rgb(76 195 255 / 0.14);
   color: var(--color-ice);
+}
+
+/* Rows of settings and actions */
+.rows {
+  border: 1px solid var(--color-line);
+  background: linear-gradient(160deg, #0c1a31, var(--color-deep) 70%);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms;
+}
+.row + .row { border-top: 1px solid var(--color-line); }
+@media (hover: hover) { .row:hover { background: rgb(76 195 255 / 0.08); } }
+.row:active { background: rgb(76 195 255 / 0.2); transition-duration: 0ms; }
+.row:disabled { cursor: progress; }
+.row:focus-visible { outline-offset: -2px; }
+
+/* Title bar of a screen opened from another. Same colour as .top-rail, which sits on top of it. */
+.sub-head {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: calc(-1.75rem - env(safe-area-inset-top)) -1rem 1rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
+  background: #0c1a31;
+  border-bottom: 1px solid #2c5582;
+}
+.sub-head .sheet-nav { position: relative; z-index: 1; }
+/* The rail would draw a line across the title bar. */
+body:has(.sub-head) .top-rail { height: max(11px, env(safe-area-inset-top)); border: 0; pointer-events: none; }
+
+.bone { background: rgb(76 195 255 / 0.1); }
+@media (prefers-reduced-motion: no-preference) {
+  .bone { animation: bone 1.1s ease-in-out infinite alternate; }
+  @keyframes bone { to { opacity: 0.45; } }
+}
+
+/* Pull to refresh */
+.pull-gem {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--color-mist);
+}
+.pull-gem[data-ready], .pull-gem[data-state="busy"], .pull-gem[data-state="done"] { color: var(--color-glow); }
+.pull-gem[data-state="done"] svg { rotate: 180deg; }
+.pull-gem[data-state="failed"] { color: var(--color-alert); }
+.pull-orbit { opacity: 0; transform-origin: 20px 20px; }
+.pull-gem[data-state="busy"] .pull-orbit { opacity: 1; animation: orbit 800ms linear infinite; }
+@keyframes orbit { to { stroke-dashoffset: -100; } }
+.pull-text { position: absolute; inset: 2.9rem 0 auto; text-align: center; font-size: 1rem; }
+
+/* Opening scene: two halves of a gate that part once the hero has loaded. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+}
+.splash::before, .splash::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 50%;
+  background: radial-gradient(90% 90% at 50% 100%, #0b2340, #04070f 75%);
+}
+.splash::after { inset: 50% 0 0; background: radial-gradient(90% 90% at 50% 0, #0b2340, #04070f 75%); }
+.splash-scene {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+}
+.splash[data-open] { pointer-events: none; }
+.splash[data-open]::before { box-shadow: 0 2px 0 var(--color-glow), 0 4px 28px var(--color-glow); }
+.splash[data-open]::after { box-shadow: 0 -2px 0 var(--color-glow), 0 -4px 28px var(--color-glow); }
+.splash, .splash-scene { transition: opacity 200ms ease-out; }
+.splash[data-open] .splash-scene { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .splash[data-open] { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .splash::before, .splash::after { transition: transform 560ms cubic-bezier(0.77, 0, 0.175, 1) 60ms; }
+  .splash[data-open]::before { transform: translateY(calc(-100% - 2rem)); }
+  .splash[data-open]::after { transform: translateY(calc(100% + 2rem)); }
+  .splash-scene { transition: opacity 200ms ease-out, transform 300ms var(--ease-out-strong); }
+  .splash[data-open] .splash-scene { transform: scale(1.12); }
+
+  .splash-draw { stroke-dasharray: 100; animation: splash-draw 700ms var(--ease-out-strong) backwards; }
+  .splash-draw-2 { animation-delay: 120ms; }
+  .splash-crest { transform-origin: 160px 160px; animation: splash-crest 480ms var(--ease-out-strong) 260ms backwards; }
+  .splash-bolt { transform-origin: 160px 160px; animation: splash-bolt 420ms var(--ease-out-strong) 560ms backwards; }
+  .splash-glow { transform-origin: 160px 160px; animation: splash-glow 2.4s ease-in-out 1s infinite; }
+  .splash-name { animation: splash-name 420ms var(--ease-out-strong) 380ms backwards; }
+  @keyframes splash-draw { from { stroke-dashoffset: 100; } }
+  @keyframes splash-crest { from { opacity: 0; transform: scale(0.9); } }
+  @keyframes splash-bolt { from { opacity: 0; transform: translateY(-34px) scale(1.15); } }
+  @keyframes splash-glow { 50% { opacity: 0.5; } }
+  @keyframes splash-name { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* Moving between screens. The status bar and tabs stay put while the page slides. */
+.top-rail { view-transition-name: top-rail; }
+.tab-bar { view-transition-name: tab-bar; }
+::view-transition { pointer-events: none; }
+::view-transition-group(top-rail), ::view-transition-group(tab-bar) { z-index: 10; animation: none; }
+::view-transition-old(top-rail):not(:only-child), ::view-transition-old(tab-bar):not(:only-child) { display: none; }
+::view-transition-new(top-rail):not(:only-child), ::view-transition-new(tab-bar):not(:only-child) { animation: none; }
+/* Opening a screen slides a whole page over, and back reverses it. */
+::view-transition-old(.push), ::view-transition-new(.pop) { --x: -100%; }
+::view-transition-new(.push), ::view-transition-old(.pop) { --x: 100%; }
+::view-transition-old(.push), ::view-transition-old(.pop) { animation: slide-out 380ms var(--ease-drawer) both; }
+::view-transition-new(.push), ::view-transition-new(.pop) { animation: slide-in 380ms var(--ease-drawer) both; }
+/* Tabs are switched often, so they move less and finish sooner. */
+::view-transition-new(.tab-next) { --x: 2rem; }
+::view-transition-new(.tab-prev) { --x: -2rem; }
+::view-transition-old(.tab-next), ::view-transition-old(.tab-prev) { animation: fade-out 80ms ease-out both; }
+::view-transition-new(.tab-next), ::view-transition-new(.tab-prev) { animation: slide-in 220ms var(--ease-out-strong) both, fade-in 140ms ease-out 60ms both; }
+@keyframes slide-out { to { transform: translateX(var(--x)); } }
+@keyframes slide-in { from { transform: translateX(var(--x)); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*) { animation: fade-out 80ms both !important; }
+  ::view-transition-new(*) { animation: fade-in 160ms both !important; }
+  .tab-light { transition: none; }
 }

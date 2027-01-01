@@ -6,7 +6,8 @@ import { keySchema, type KeyInfo } from "@/lib/openrouter";
 import { AiModel } from "./ai-model";
 import { AiCore } from "./art/ai-core";
 import { Icon } from "./icons";
-import { ErrorText, Field, Panel, PanelTitle } from "./ui";
+import { RowButton, Rows } from "./rows";
+import { ErrorText, Field, Panel, PanelTitle, Skeleton } from "./ui";
 
 const PATH = "/api/ai/key";
 const number = new Intl.NumberFormat("en-PH");
@@ -92,7 +93,7 @@ export function AiKey() {
             <button type="button" className="btn w-full" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
           </>
         ) : (
-          <p role="status" className="text-mist">Loading…</p>
+          <Skeleton label="Loading" />
         )}
       </Panel>
     );
@@ -157,11 +158,11 @@ export function AiKey() {
       {saved && !replacing && (
         <>
           <AiModel />
-          <button type="button" className="btn btn-primary w-full" disabled={!!busy} onClick={check}>{busy === "check" ? "Checking…" : "Check my key"}</button>
-          <div className="flex flex-wrap gap-x-6">
-            <button type="button" className="text-link" disabled={!!busy} onClick={() => { setReplacing(true); setNews(""); setError(""); }}><Icon name="edit" className="size-5" />Replace key</button>
-            <button type="button" className="text-link" disabled={!!busy} onClick={remove}><Icon name="close" className="size-5" />{sure ? "Tap again to delete" : "Delete key"}</button>
-          </div>
+          <Rows>
+            <RowButton icon="check" label={busy === "check" ? "Checking…" : "Check my key"} disabled={!!busy} onClick={check} />
+            <RowButton icon="edit" label="Replace key" disabled={!!busy} onClick={() => { setReplacing(true); setNews(""); setError(""); }} />
+            <RowButton icon="close" danger label={sure ? "Tap again to delete" : "Delete key"} disabled={!!busy} onClick={remove} />
+          </Rows>
         </>
       )}
       {replacing && <button type="button" className="text-link" disabled={!!busy} onClick={() => { setReplacing(false); setTyped(""); setError(""); }}>Keep the key I have</button>}

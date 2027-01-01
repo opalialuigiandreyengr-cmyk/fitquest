@@ -4,6 +4,7 @@ import { JourneyMap } from "@/components/art/journey-map";
 import { useGame } from "@/components/game";
 import { StatRadar } from "@/components/stat-radar";
 import { paceText } from "@/components/targets";
+import { TabScreen } from "@/components/tab-screen";
 import { Panel, PanelTitle } from "@/components/ui";
 import { WeightChart } from "@/components/weight-chart";
 import { QUESTS_PER_STAT } from "@/lib/quests";
@@ -15,7 +16,7 @@ export default function ProgressPage() {
   const change = Math.round((profile.weightKg - startWeightKg) * 10) / 10;
 
   return (
-    <>
+    <TabScreen>
       <h1 className="sr-only">Progress</h1>
       <Panel lit className="space-y-3">
         <PanelTitle icon="flag">Main quest</PanelTitle>
@@ -34,6 +35,6 @@ export default function ProgressPage() {
         <StatRadar stats={progress.stats} />
         <p className="text-base text-mist">Every {QUESTS_PER_STAT} quests cleared for a stat raises it by 1.</p>
       </Panel>
-    </>
+    </TabScreen>
   );
 }

@@ -40,6 +40,8 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     const sheet = p.getByRole("dialog");
     const fits = (sel) => p.evaluate((s) => { const e = s ? document.querySelector(s) : document.documentElement; return e.scrollWidth <= e.clientWidth; }, sel);
     const questDone = async () => { await tab("Quests"); const v = await p.getByRole("checkbox", { name: /of protein/ }).isChecked(); await tab("Log"); await panel.getByText("of 95 g").waitFor(); return v; };
+    // Waits until screens and windows have stopped moving.
+    const still = () => p.waitForFunction(() => !document.getAnimations().some((a) => a.effect.getTiming().iterations !== Infinity && a.playState === "running"));
     // iOS 26+ blurs the top of the app unless a box like this is there. See .top-rail in globals.css.
     const solidTop = () => p.evaluate(() => {
       let e = document.elementFromPoint(innerWidth / 2, 4);
@@ -50,6 +52,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     });
     await tab("Log");
     await panel.getByText("95 g of protein to go.").waitFor();
+    await still();
     const atTop = await solidTop();
     await p.evaluate(() => scrollTo(0, 400));
     ok("solid top edge on the page, also when scrolled", atTop && await solidTop());
@@ -59,7 +62,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
 
     await btn("Add food").click();
     await sheet.getByRole("heading", { name: "Add food" }).waitFor();
-    await p.waitForTimeout(500);
+    await still();
     await p.screenshot({ path: S + "/m2-groups.png" });
     ok("solid top edge in the food window", await solidTop());
     await btn("Silog").click();
@@ -180,7 +183,8 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     ok("small phone: picker fits", await fits(".sheet"));
     await p.screenshot({ path: S + "/m10-small.png" });
     await p.keyboard.press("Escape");
-    ok("window closes", await sheet.count() === 0);
+    await sheet.waitFor({ state: "detached" });
+    ok("window closes", true);
   } catch (e) {
     ok("flow: " + e.message.slice(0, 400), false);
     await p.screenshot({ path: S + "/mfail.png" });

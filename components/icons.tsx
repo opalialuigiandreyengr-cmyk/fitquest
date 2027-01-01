@@ -65,6 +65,7 @@ const ICONS = {
   check: <path d="m4.5 12.5 5 5 10-11" />,
   search: <><circle {...soft} cx="10.5" cy="10.5" r="7" /><path d="m15.8 15.8 5.2 5.2" /></>,
   back: <path d="M21 12H3.5M10 5.5 3.5 12l6.5 6.5" />,
+  chevron: <path d="m9 5 7 7-7 7" />,
   next: <path d="M3 12h17.5M14 5.5l6.5 6.5-6.5 6.5" />,
 };
 

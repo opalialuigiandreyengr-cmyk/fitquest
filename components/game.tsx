@@ -1,6 +1,6 @@
 "use client";
 
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, getDocFromServer, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { api, firebase } from "@/lib/client";
 import { today } from "@/lib/date";
@@ -9,7 +9,8 @@ import type { Hero } from "@/lib/hero";
 import type { QuestDay } from "@/lib/quests";
 import type { Drink } from "@/lib/water";
 import { LevelUp } from "./level-up";
-import { Panel } from "./ui";
+import { hasUpdate } from "@/lib/version";
+import { Panel, Skeleton } from "./ui";
 
 /** Today's date in the Philippines, kept current while the app stays open. */
 function useToday() {
@@ -42,6 +43,8 @@ type Game = {
   /** Reusing the same id makes a retry safe. */
   addMeal: (id: string, food: Food, qty: number) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
+  /** Gets the newest app if there is one, otherwise the newest data. */
+  refresh: () => Promise<void>;
 };
 
 const Context = createContext<Game | null>(null);
@@ -117,6 +120,21 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     }
   }
 
+  async function refresh() {
+    if (await hasUpdate()) {
+      location.reload();
+      // Keep the spinner until the page goes.
+      return new Promise<void>(() => {});
+    }
+    const { db } = firebase();
+    try {
+      // The live listeners above pick up whatever these bring in.
+      await Promise.all([getDocFromServer(doc(db, "users", uid)), getDocFromServer(doc(db, "users", uid, "days", day))]);
+    } catch {
+      throw new Error("Your data couldn't be refreshed. Check your connection.");
+    }
+  }
+
   const game: Game = {
     uid,
     hero,
@@ -130,6 +148,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     removeDrink: (id) => send("/api/water", { remove: id }),
     addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
     removeMeal: (id) => send("/api/meals", { remove: id }),
+    refresh,
   };
 
   return (
@@ -145,9 +164,7 @@ export function DayLoading() {
   const { failed } = useGame();
   return (
     <Panel>
-      <p role="status" className="text-mist">
-        {failed ? "Today couldn't be loaded. Reopen the app to try again." : "Loading today…"}
-      </p>
+      {failed ? <p role="status" className="text-mist">Today couldn't be loaded. Reopen the app to try again.</p> : <Skeleton label="Loading today" />}
     </Panel>
   );
 }

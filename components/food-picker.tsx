@@ -24,6 +24,8 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
   // "new" is the form for a food that isn't on the list yet. "ai" is a photo or description for AI.
   const [chosen, setChosen] = useState<ListedFood | "new" | "ai">();
   const [startQty, setStartQty] = useState(1);
+  const [goingBack, setGoingBack] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const foods = useMemo(() => foodList(hero.foods), [hero.foods]);
   const usual = useMemo(() => {
     // Today's log fills in foods eaten before recents were kept.
@@ -38,22 +40,43 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
     ref.current?.scrollTo(0, 0);
   }, [chosen]);
 
-  const close = () => ref.current?.close();
+  function close() {
+    // Lets the window slide away first.
+    setLeaving(true);
+    setTimeout(() => ref.current?.close(), 240);
+  }
+  function back() {
+    setGoingBack(true);
+    if (chosen) setChosen(undefined);
+    else setGroup(undefined);
+  }
   const text = search.trim();
   // Typing searches everything. Otherwise show one group at a time.
   const shown = text ? findFoods(foods, text) : foods.filter((f) => f.group === group);
 
   function choose(food: ListedFood | "new" | "ai", qty = 1) {
+    setGoingBack(false);
     setStartQty(qty);
     setChosen(food);
   }
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="picker-title" className="sheet">
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onCancel={(e) => {
+        // The photo button fires this too when no photo is chosen.
+        if (e.target !== ref.current) return;
+        e.preventDefault();
+        close();
+      }}
+      aria-labelledby="picker-title"
+      className={`sheet ${leaving ? "sheet-leaving" : ""}`}
+    >
       <div className="mx-auto max-w-xl space-y-4 px-4">
         <div className="sheet-head">
           {(chosen || (group && !text)) && (
-            <button type="button" className="sheet-nav" aria-label="Back" onClick={() => (chosen ? setChosen(undefined) : setGroup(undefined))}>
+            <button type="button" className="sheet-nav" aria-label="Back" onClick={back}>
               <Icon name="back" />
             </button>
           )}
@@ -63,10 +86,12 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
           <button type="button" className="sheet-nav" aria-label="Close" onClick={close}><Icon name="close" /></button>
         </div>
 
+        {/* A new key per step makes it slide in. Typing must not change it, or the search box loses focus. */}
+        <div key={typeof chosen === "object" ? chosen.id : chosen ?? `list ${group}`} className={`space-y-4 ${goingBack ? "step-back" : "step-on"}`}>
         {chosen === "ai" ? (
           <AiMeal startText={text} onDone={close} />
         ) : chosen ? (
-          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} startQty={startQty} onDone={close} onBack={() => setChosen(undefined)} />
+          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} startQty={startQty} onDone={close} onBack={back} />
         ) : (
           <>
             <label className="relative block">
@@ -94,7 +119,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
             {!text && !group && (
               <div className="grid grid-cols-2 gap-2">
                 {(Object.keys(FOOD_GROUPS) as FoodGroup[]).map((g) => (
-                  <button key={g} type="button" className="food-group" onClick={() => setGroup(g)}>
+                  <button key={g} type="button" className="food-group" onClick={() => { setGoingBack(false); setGroup(g); }}>
                     <span className="quest-icon"><Icon name={g} className="size-7" /></span>
                     <span className="font-medium">{FOOD_GROUPS[g]}</span>
                   </button>
@@ -131,6 +156,7 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
             <p className="text-base text-mist">Numbers are estimates for a typical serving. Recipes and oil change them, and you can correct any food after you tap it.</p>
           </>
         )}
+        </div>
       </div>
     </dialog>
   );

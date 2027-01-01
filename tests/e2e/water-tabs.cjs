@@ -28,7 +28,7 @@ for(const [n,u] of [["Quests","quests"],["Log","log"],["Progress","progress"],["
 const cur=await p.locator('[aria-current="page"]').innerText();await p.evaluate(()=>scrollTo(0,1e6));const clear=await p.evaluate(()=>{const e=document.querySelector("nav").previousElementSibling.lastElementChild.getBoundingClientRect();return e.bottom<=document.querySelector("nav").getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth});ok(n+" tab: highlighted, nothing hidden behind the bar",cur.trim()===n&&clear)}
 await p.goBack();await p.waitForURL("**/progress");ok("back button works",true);
 await p.goto(B+"/log");await p.getByText("of 2,100 ml").waitFor();ok("opening a tab directly works",true);
-await tab("Hero");await p.getByText("Edit profile").click();await p.waitForURL("**/edit");ok("no tab bar while editing",await p.getByRole("navigation").count()===0);await p.getByText("Cancel and go back").click();await p.waitForURL("**/hero");
-await p.getByRole("button",{name:"Sign out"}).waitFor();
+await tab("Hero");await p.getByText("Edit profile").click();await p.waitForURL("**/edit");ok("no tab bar while editing",await p.getByRole("navigation").count()===0);await p.getByLabel("Cancel and go back").click();await p.waitForURL("**/hero");
+await p.getByRole("link",{name:"Settings"}).waitFor();
 await p.route("**/api/session",async r=>{await new Promise(z=>setTimeout(z,3000));r.continue()});await p.goto(B+"/hero",{waitUntil:"commit"});await p.getByText("Summoning your hero").waitFor();await p.waitForTimeout(1300);await p.screenshot({path:S+"/load.png"});
 }catch(e){ok("flow: "+e.message.slice(0,400),false);await p.screenshot({path:S+"/wfail.png",fullPage:true})}console.log("console errors:",errs);await b.close()})()

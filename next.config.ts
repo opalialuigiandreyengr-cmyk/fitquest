@@ -9,7 +9,10 @@ const config: NextConfig = {
   // firebase-admin's `jose` dependency is ESM-only, and Vercel's runtime fails to require() it.
   // Bundling firebase-admin avoids that (it is left external by default).
   transpilePackages: ["firebase-admin"],
-  env: { NEXT_PUBLIC_USE_EMULATORS: usingEmulators ? "1" : "" },
+  env: {
+    NEXT_PUBLIC_USE_EMULATORS: usingEmulators ? "1" : "",
+    NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+  },
   async headers() {
     return [
       {

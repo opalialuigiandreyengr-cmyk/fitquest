@@ -1,15 +1,14 @@
 "use client";
 
-import { signOut } from "firebase/auth";
-import Link from "next/link";
 import { HunterPortrait } from "@/components/art/hunter-portrait";
 import { RankCrest } from "@/components/art/rank-crest";
 import { useGame } from "@/components/game";
 import { Icon } from "@/components/icons";
+import { RowLink, Rows } from "@/components/rows";
+import { TabScreen } from "@/components/tab-screen";
 import { DoctorNote, TargetList } from "@/components/targets";
 import { Panel, PanelTitle } from "@/components/ui";
 import { XpMeter } from "@/components/xp-meter";
-import { firebase } from "@/lib/client";
 import { nextRank, rankFor, xpToNext } from "@/lib/game";
 import { PATHS } from "@/lib/profile";
 
@@ -18,7 +17,7 @@ export default function HeroPage() {
   const upcoming = nextRank(progress.level);
 
   return (
-    <>
+    <TabScreen>
       <Panel lit>
         <HunterPortrait path={profile.path} progress={progress.xp / xpToNext(progress.level)} className="mx-auto w-60" />
         <div className="mt-2 mb-5 flex items-center justify-between gap-4">
@@ -40,11 +39,10 @@ export default function HeroPage() {
         {targets.seeDoctor && <DoctorNote />}
       </Panel>
 
-      <div className="grid grid-cols-2 gap-3 pt-2">
-        <Link href="/hero/edit" className="btn px-3!"><Icon name="edit" className="size-5" />Edit profile</Link>
-        <Link href="/settings" className="btn px-3!"><Icon name="settings" className="size-5" />Settings</Link>
-        <button className="btn col-span-2" onClick={() => signOut(firebase().auth)}><Icon name="exit" className="size-5" />Sign out</button>
-      </div>
-    </>
+      <Rows>
+        <RowLink href="/hero/edit" icon="edit" label="Edit profile" />
+        <RowLink href="/settings" icon="settings" label="Settings" />
+      </Rows>
+    </TabScreen>
   );
 }

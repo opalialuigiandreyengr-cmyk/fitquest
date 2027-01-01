@@ -8,7 +8,7 @@ Update this file whenever a step is finished.
 - Five daily quests, XP, gold, levels, ranks E to S, stats, exact undo, all-clear bonus.
 - Water log: a potion that fills and clears the water quest by itself.
 - Weight log and a 7-day average trend chart. The main-quest mountain follows real weight.
-- Four tabs (Quests, Log, Progress, Hero), custom SVG art and icons, loading screen.
+- Four tabs (Quests, Log, Progress, Hero), custom SVG art and icons, opening scene.
 - Installed from Safari on the owner's iPhone, where sign-in works.
 - Meal log in the Log tab: about 80 Filipino and everyday foods in local portions, search in English
   or Filipino, half portions, and calories and protein for the day against the targets.
@@ -28,7 +28,12 @@ Update this file whenever a step is finished.
   models. The owner says it works with real AI.
 - Food photos: same screen, with an optional note. The phone shrinks the photo and drops its hidden
   location first, and it is never stored. A chosen model that can't see photos is swapped for
-  Automatic. Real photo answers and the iPhone camera are still unconfirmed.
+  Automatic. The owner says it works on their iPhone.
+
+- App feel: an opening scene where the gate splits open, screens that slide, windows that slide up and
+  away, press feedback, and pull down on a tab to refresh, which also loads a newer version if there is
+  one. Settings is a phone-style list, with AI on its own screen and sign out moved there. Animations
+  and the pull are still unconfirmed on the owner's iPhone.
 
 ## Next, in small steps
 1. AI, details in PLAN.md. Suggested order: the coach chat in its own tab.

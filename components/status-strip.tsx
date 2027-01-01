@@ -12,7 +12,7 @@ export function StatusStrip() {
   const { profile, progress } = useGame().hero;
   return (
     <header className="flex items-center gap-3">
-      <Link href="/hero" aria-label="Open hero" className="shrink-0">
+      <Link href="/hero" transitionTypes={["tab-next"]} aria-label="Open hero" className="shrink-0">
         <HunterPortrait path={profile.path} progress={progress.xp / xpToNext(progress.level)} className="w-22" />
       </Link>
       <div className="min-w-0 flex-1">

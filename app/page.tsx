@@ -4,17 +4,17 @@ import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
 import { GateScene } from "@/components/art/gate-scene";
 import { GoogleMark, Icon } from "@/components/icons";
-import { useHomeRedirect, useSession } from "@/components/session";
-import { ErrorText, Loading, Panel } from "@/components/ui";
+import { useSession } from "@/components/session";
+import { ErrorText, Panel } from "@/components/ui";
 import { firebase } from "@/lib/client";
 
 export default function Home() {
   const session = useSession();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useHomeRedirect(session.status === "ready" || session.status === "needsHero" ? "signedOut" : session.status);
 
-  if (["loading", "ready", "needsHero"].includes(session.status)) return <Loading />;
+  // The opening scene covers these.
+  if (["loading", "ready", "needsHero"].includes(session.status)) return null;
 
   async function signIn() {
     setBusy(true);
