@@ -1,0 +1,60 @@
+@AGENTS.md
+
+# FitQuest
+
+A fitness app that plays like an RPG, for losing weight by building discipline. Real habits give XP.
+Live at https://fitquest-ebon.vercel.app. Read `docs/STATUS.md` (built, next) and `docs/PLAN.md`
+(full approved plan) before starting work.
+
+## Working with the owner
+- Not a developer. Use plain English, and give exact clicks for anything they must do.
+- Baby steps: build one small feature, test it, ship it, say what to check, then suggest the next.
+- Main device is an iPhone with the app on the Home Screen. Tell them to close and reopen it to update.
+- Based in the Philippines: English, metric units, local food, days that roll over in Asia/Manila.
+- Wants high-quality custom SVG art and a dark "hunter system" HUD look. Keep all art original.
+- Be honest about what was tested and what wasn't.
+
+## Stack
+Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Firestore, Vercel (sin1).
+
+## Commands
+- `npm run dev:local` runs the app with Firebase emulators and a pretend Google login. No keys needed.
+  Needs Java 21+ and `npm i -g firebase-tools`.
+- `npm test`, `npm run typecheck`, `npm run build`
+- `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
+- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs` drive Chrome while `dev:local` runs.
+- `npm run dev` uses the REAL database. Never run tests against it.
+
+## How it fits together
+- The browser only reads its own Firestore data. Every write goes through `app/api/*`, which checks
+  the ID token and guest list (`withCaller` in `lib/server.ts`) and uses a transaction.
+- `users/{uid}`: profile, targets, progress, startWeightKg, startedOn. `users/{uid}/days/{YYYY-MM-DD}`:
+  that day's quests, done list and drinks. `users/{uid}/weights/{YYYY-MM-DD}`: kg.
+- Rules in `lib/` are pure functions with unit tests: `targets.ts`, `quests.ts`, `water.ts`, `weight.ts`.
+- `lib/day-server.ts` changes today and the hero together. Use it for anything that can clear a quest.
+- `components/game.tsx` shares live state across tabs, shows changes at once and rolls back on failure.
+- Art is in `components/art`, icons in `components/icons.tsx`, HUD styles in `app/globals.css`.
+
+## Rules to keep
+- Safety limits live in code: calorie floor, maximum deficit, healthy goal weight, 6 L water stop, and
+  special handling for pregnancy, eating disorders, heart, kidney and diabetes. The AI coach must
+  never be able to bypass them.
+- XP rewards actions, never the number on the scale. Rewards must be idempotent and exactly undoable.
+- AI will use OpenRouter free models with the user's own key, encrypted on the server and never sent
+  back to the browser. Quests and manual logging must keep working without AI.
+- The repository is PUBLIC. Never commit keys, `.env.local`, emails or health data.
+
+## Lessons already learned
+- `firebase-admin` must stay in `transpilePackages`. Without it, API routes fail on Vercel with an
+  empty 500, because its `jose` dependency is ESM-only.
+- Ordering by document ID newest-first needs a Firestore index. Filter by date, oldest first.
+- New subcollections need a read rule in `firestore.rules`, and the rules must be published
+  separately: `firebase deploy --only firestore:rules --project fitquest-c142f`. A Git push does not
+  do it. Without Firebase access, ask the owner to paste the file into Firestore > Rules and Publish.
+- API saves use `keepalive`, so a tap survives closing the app.
+- The `box-shadow` and reduced inset on `.tab-bar` are deliberate, for the iPhone home bar.
+
+## Shipping
+- Vercel deploys `main` automatically. A branch or pull request is not live until merged to `main`.
+- Google sign-in only works on approved domains, so it fails on Vercel preview links.
+- Before shipping: unit tests, typecheck, build, the matching browser test, and a look at screenshots.
