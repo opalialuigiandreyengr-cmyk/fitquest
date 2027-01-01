@@ -1,0 +1,52 @@
+"use client";
+
+import { getApps, initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+
+const emulated = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
+
+const config = emulated
+  ? { apiKey: "demo", authDomain: "localhost", projectId: "demo-fitquest" }
+  : {
+      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    };
+
+export const isConfigured = !!config.apiKey && !!config.projectId;
+
+/** Call only when isConfigured is true. */
+export function firebase() {
+  const fresh = getApps().length === 0;
+  const app = fresh ? initializeApp(config) : getApps()[0];
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  if (fresh && emulated) {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  }
+  return { auth, db };
+}
+
+/** Calls our API as the signed-in user. Throws an Error with a readable message. */
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const token = await firebase().auth.currentUser?.getIdToken();
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: init.method ?? "GET",
+      headers: {
+        authorization: `Bearer ${token ?? ""}`,
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  } catch {
+    throw new Error("Can't reach FitQuest. Check your connection and try again.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Try again.");
+  return data as T;
+}

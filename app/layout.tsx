@@ -1,0 +1,30 @@
+import type { Metadata, Viewport } from "next";
+import { Barlow, Chakra_Petch } from "next/font/google";
+import { SessionProvider } from "@/components/session";
+import "./globals.css";
+
+const display = Chakra_Petch({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-chakra" });
+const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-barlow" });
+
+export const metadata: Metadata = {
+  title: "FitQuest",
+  description: "Real-life fitness quests that level up your hero.",
+  applicationName: "FitQuest",
+  appleWebApp: { capable: true, title: "FitQuest", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = { themeColor: "#04070f", viewportFit: "cover" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body>
+        <SessionProvider>
+          <main className="mx-auto w-full max-w-xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+            {children}
+          </main>
+        </SessionProvider>
+      </body>
+    </html>
+  );
+}
