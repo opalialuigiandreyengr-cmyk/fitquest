@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured, isErasing } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
 import type { AuraId, BladeId, OutfitId } from "@/lib/shop";
+import { bodyOf, showTheme, type BodyId } from "@/lib/look";
 import { keepOffline } from "@/lib/offline";
 import { openOutbox } from "@/lib/outbox";
 import { refreshPhone } from "@/lib/push";
@@ -30,6 +31,7 @@ export function useGear(look: { aura?: string | null; blade?: string | null; out
   return {
     aura: (look.aura === undefined ? wearing : look.aura) as AuraId | null | undefined,
     blade: (look.blade === undefined ? blade : look.blade) as BladeId | null | undefined,
+    body: session.status === "ready" ? bodyOf(session.hero) : ("man" as BodyId),
     outfit: (look.outfit === undefined ? outfit : look.outfit) as OutfitId | null | undefined,
   };
 }
@@ -135,6 +137,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   // Entries made without internet are sent from any screen.
   const account = session.status === "ready" ? session.user.uid : "";
   useEffect(() => { if (account) openOutbox(account); }, [account]);
+
+  // Another phone may have changed the colours. Before that, the phone's own choice shows.
+  const theme = session.status === "ready" ? session.hero.look?.theme ?? "blue" : session.status === "signedOut" || session.status === "needsHero" ? "blue" : undefined;
+  useEffect(() => { if (theme) showTheme(theme); }, [theme]);
 
   // Once the app is open, so it never slows the start.
   const ready = session.status === "ready";

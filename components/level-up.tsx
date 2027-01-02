@@ -18,15 +18,15 @@ export function LevelUp({ level, onClose }: { level: number; onClose: () => void
         <div className="relative my-2 grid place-items-center">
           <span aria-hidden className="level-ring" /><span aria-hidden className="level-ring level-ring-2" />
           <svg viewBox="0 0 300 220" aria-hidden className="w-full">
-            <defs><radialGradient id="burst"><stop offset=".25" stopColor="#4cc3ff" stopOpacity=".55" /><stop offset="1" stopColor="#4cc3ff" stopOpacity="0" /></radialGradient></defs>
+            <defs><radialGradient id="burst"><stop offset=".25" stopColor="var(--x4cc3ff)" stopOpacity=".55" /><stop offset="1" stopColor="var(--x4cc3ff)" stopOpacity="0" /></radialGradient></defs>
             <g className="spin-slow">
               {Array.from({ length: 16 }, (_, i) => (
                 <path key={i} d={i % 2 ? "M150 110 145 14H155Z" : "M150 110 140 2H160Z"} transform={`rotate(${i * 22.5} 150 110)`} fill="url(#burst)" />
               ))}
             </g>
-            <path d="M150 28 218 62V134L150 196 82 134V62Z" fill="#12295c" stroke="#070a1e" strokeWidth="12" strokeLinejoin="round" /><path d="M150 28 218 62V134L150 112Z" fill="#1a3a80" /><path d="M150 28 218 62V134L150 196 82 134V62Z" fill="none" stroke="#4cc3ff" strokeWidth="5" strokeLinejoin="round" />
-            <path d="M150 38 209 68V130L150 184 91 130V68Z" fill="none" stroke="#4cc3ff" strokeOpacity=".4" />
-            <path d="M136 22 150 8 164 22 150 17ZM136 33 150 19 164 33 150 28Z" fill="#ffb834" stroke="#070a1e" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M150 28 218 62V134L150 196 82 134V62Z" fill="var(--x12295c)" stroke="var(--x070a1e)" strokeWidth="12" strokeLinejoin="round" /><path d="M150 28 218 62V134L150 112Z" fill="var(--x1a3a80)" /><path d="M150 28 218 62V134L150 196 82 134V62Z" fill="none" stroke="var(--x4cc3ff)" strokeWidth="5" strokeLinejoin="round" />
+            <path d="M150 38 209 68V130L150 184 91 130V68Z" fill="none" stroke="var(--x4cc3ff)" strokeOpacity=".4" />
+            <path d="M136 22 150 8 164 22 150 17ZM136 33 150 19 164 33 150 28Z" fill="#ffb834" stroke="var(--x070a1e)" strokeWidth="2.5" strokeLinejoin="round" />
           </svg>
           <p className="level-number absolute font-display text-7xl leading-none font-bold tabular-nums">{level}</p>
         </div>

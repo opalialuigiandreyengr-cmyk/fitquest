@@ -144,7 +144,7 @@ function Plot({ entries, trend, goal }: { entries: WeighIn[]; trend: WeighIn[]; 
         onPointerMove={pick}
         onKeyDown={keys}
       >
-        <defs><linearGradient id="weight-fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#2f93d6" stopOpacity=".22" /><stop offset="1" stopColor="#2f93d6" stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id="weight-fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--x2f93d6)" stopOpacity=".22" /><stop offset="1" stopColor="var(--x2f93d6)" stopOpacity="0" /></linearGradient></defs>
         {ticks.map((t) => (
           <g key={t}>
             <path d={`M${LEFT} ${y(t)}H${W - RIGHT}`} className="stroke-line" strokeOpacity=".6" />
@@ -161,10 +161,10 @@ function Plot({ entries, trend, goal }: { entries: WeighIn[]; trend: WeighIn[]; 
           </>
         )}
         <path d={`${line}V${H - BOTTOM}H${LEFT}Z`} fill="url(#weight-fill)" />
-        <path d={`M${x(now.day)} ${TOP}V${H - BOTTOM}`} stroke="#9db6cf" strokeOpacity=".6" />
-        <path d={line} fill="none" stroke="#2f93d6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {entries.length <= 45 && entries.map((e) => <circle key={e.day} cx={x(e.day)} cy={y(e.kg)} r="2.5" fill="#9db6cf" />)}
-        <circle cx={x(now.day)} cy={y(now.kg)} r="5" fill="#effaff" stroke="#0a1628" strokeWidth="2" />
+        <path d={`M${x(now.day)} ${TOP}V${H - BOTTOM}`} stroke="var(--x9db6cf)" strokeOpacity=".6" />
+        <path d={line} fill="none" stroke="var(--x2f93d6)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {entries.length <= 45 && entries.map((e) => <circle key={e.day} cx={x(e.day)} cy={y(e.kg)} r="2.5" fill="var(--x9db6cf)" />)}
+        <circle cx={x(now.day)} cy={y(now.kg)} r="5" fill="var(--xeffaff)" stroke="var(--x0a1628)" strokeWidth="2" />
       </svg>
       <figcaption className="mt-1 text-base text-mist">
         The line is your 7-day average{entries.length <= 45 ? ", and the dots are single weigh-ins" : ""}. Daily ups and downs are normal.

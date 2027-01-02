@@ -51,10 +51,10 @@ export function SizeChart({ name, series, aim }: { name: string; series: { day: 
         ))}
         <text x={LEFT} y={H - 6} className="fill-mist text-[13px]">{formatDay(series[0].day)}</text>
         <text x={W - RIGHT} y={H - 6} textAnchor="end" className="fill-mist text-[13px]">{formatDay(series.at(-1)!.day)}</text>
-        {showAim && <path d={`M${LEFT} ${y(aim)}H${W - RIGHT}`} stroke="#a9bfe3" strokeWidth="1.5" strokeDasharray="6 4" />}
-        <path d={series.map((s, i) => `${i ? "L" : "M"}${x(s.day)} ${y(s.cm)}`).join("")} fill="none" stroke="#2f93d6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {series.length <= 30 && series.map((s) => <circle key={s.day} cx={x(s.day)} cy={y(s.cm)} r="4" fill="#2f93d6" stroke="#0f1f49" strokeWidth="2" />)}
-        <circle cx={x(now.day)} cy={y(now.cm)} r="6" fill="#effaff" stroke="#0a1628" strokeWidth="2" />
+        {showAim && <path d={`M${LEFT} ${y(aim)}H${W - RIGHT}`} stroke="var(--xa9bfe3)" strokeWidth="1.5" strokeDasharray="6 4" />}
+        <path d={series.map((s, i) => `${i ? "L" : "M"}${x(s.day)} ${y(s.cm)}`).join("")} fill="none" stroke="var(--x2f93d6)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {series.length <= 30 && series.map((s) => <circle key={s.day} cx={x(s.day)} cy={y(s.cm)} r="4" fill="var(--x2f93d6)" stroke="var(--x0f1f49)" strokeWidth="2" />)}
+        <circle cx={x(now.day)} cy={y(now.cm)} r="6" fill="var(--xeffaff)" stroke="var(--x0a1628)" strokeWidth="2" />
       </svg>
       {showAim && <p className="text-base text-mist">Dashed line: {aim} cm, just under half your height.</p>}
     </div>

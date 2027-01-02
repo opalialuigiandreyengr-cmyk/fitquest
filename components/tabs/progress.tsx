@@ -39,7 +39,7 @@ export default function ProgressPage() {
         <RowLink href="/progress/report" icon="record" label="Weekly report" value={weekStart(day) === day && startedOn < day ? "Last week is ready" : "This week so far"} />
         <RowLink href="/progress/activities" icon="run" label="Exercise" value="Walks, runs and more" />
         <RowLink href="/progress/calendar" icon="calendar" label="Calendar" value="Look back at any day" />
-        {showsBmi(profile) && <RowLink href="/progress/body" icon="tape" label="Body measurements" value={hero.measured?.length ? `Last on ${formatDay(hero.measured.at(-1)!.day)}` : "Waist, chest and more"} />}
+        {showsBmi(profile) && <RowLink href="/progress/body" icon="tape" label="Body measurements" value={hero.measured?.length ? `Last on ${formatDay(hero.measured.at(-1)!.day)}` : "Waist and more"} />}
       </Rows>
 
       <BodyStatusPanel />

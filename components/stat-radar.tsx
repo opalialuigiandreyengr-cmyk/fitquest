@@ -20,20 +20,20 @@ export function StatRadar({ stats }: { stats: Record<Stat, number> }) {
     <svg viewBox="0 0 320 292" role="img" aria-label={summary} className="mx-auto w-full max-w-md">
       <defs>
         <radialGradient id="radar-fill" gradientUnits="userSpaceOnUse" cx={CX} cy={CY} r={R}>
-          <stop stopColor="#4cc3ff" stopOpacity=".15" /><stop offset="1" stopColor="#4cc3ff" stopOpacity=".7" />
+          <stop stopColor="var(--x4cc3ff)" stopOpacity=".15" /><stop offset="1" stopColor="var(--x4cc3ff)" stopOpacity=".7" />
         </radialGradient>
       </defs>
-      <polygon points={ring(() => R)} fill="#0b1b32" />
+      <polygon points={ring(() => R)} fill="var(--x0b1b32)" />
       {[0.25, 0.5, 0.75].map((f) => <polygon key={f} points={ring(() => R * f)} className="fill-none stroke-line" />)}
-      <polygon points={ring(() => R)} fill="none" stroke="#3b73a8" strokeWidth="1.5" />
+      <polygon points={ring(() => R)} fill="none" stroke="var(--x3b73a8)" strokeWidth="1.5" />
       {KEYS.map((k, i) => {
         const [x, y] = point(i, R);
         return <path key={k} d={`M${CX} ${CY}L${x} ${y}`} className="stroke-line" />;
       })}
-      <polygon points={ring(size)} fill="url(#radar-fill)" stroke="#4cc3ff" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points={ring(size)} fill="url(#radar-fill)" stroke="var(--x4cc3ff)" strokeWidth="2" strokeLinejoin="round" />
       {KEYS.map((k, i) => {
         const [x, y] = point(i, size(i));
-        return <path key={k} d={`M${x} ${y - 5}l5 5-5 5-5-5Z`} fill="#effaff" stroke="#0a5f9c" />;
+        return <path key={k} d={`M${x} ${y - 5}l5 5-5 5-5-5Z`} fill="var(--xeffaff)" stroke="var(--x0a5f9c)" />;
       })}
       {KEYS.map((k, i) => {
         const [x, y] = point(i, i === 0 ? 112 : i === 1 || i === 4 ? 122 : 116);

@@ -23,20 +23,20 @@ function GateMap({ day, trained, rested }: { day: string; trained: Set<string>; 
   return (
     <div>
       <svg viewBox="0 0 320 190" role="img" aria-label={`${count} gates cleared in the last ${MAP_WEEKS} weeks`} className="w-full">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <text key={i} x="6" y={38 + i * 23.5} textAnchor="middle" fontSize="13" fill="#a9bfe3">{d}</text>)}
+        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <text key={i} x="6" y={38 + i * 23.5} textAnchor="middle" fontSize="13" fill="var(--xa9bfe3)">{d}</text>)}
         {weeks.map((week, w) => {
           const x = 22 + w * 24.6;
           const month = date(week[0], { month: "short" });
           return (
             <g key={week[0]}>
-              {(w === 0 || (month !== date(weeks[w - 1][0], { month: "short" }) && w < MAP_WEEKS - 1)) && <text x={x} y="14" fontSize="13" fill="#a9bfe3">{month}</text>}
+              {(w === 0 || (month !== date(weeks[w - 1][0], { month: "short" }) && w < MAP_WEEKS - 1)) && <text x={x} y="14" fontSize="13" fill="var(--xa9bfe3)">{month}</text>}
               {week.map((d, i) => {
                 const y = 23 + i * 23.5;
-                const fill = trained.has(d) ? "#4cc3ff" : rested.has(d) ? "#ffc348" : "#173068";
+                const fill = trained.has(d) ? "var(--x4cc3ff)" : rested.has(d) ? "#ffc348" : "var(--x173068)";
                 const box = `M${x + 4} ${y}H${x + 22}L${x + 18} ${y + 20}H${x}Z`;
                 return d > day ? null : (
                   <g key={d}>
-                    <path d={box} fill={fill} stroke={d === day ? "#fff" : "#070a1e"} strokeWidth={d === day ? 2 : 1.5} strokeLinejoin="round" />
+                    <path d={box} fill={fill} stroke={d === day ? "#fff" : "var(--x070a1e)"} strokeWidth={d === day ? 2 : 1.5} strokeLinejoin="round" />
                     {(trained.has(d) || rested.has(d)) && <path d={`M${x + 4} ${y}H${x + 22}L${x + 2.5} ${y + 8}Z`} fill="#fff" fillOpacity=".55" />}
                   </g>
                 );

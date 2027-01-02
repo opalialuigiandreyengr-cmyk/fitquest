@@ -3,6 +3,7 @@ import type { BossLog } from "./boss";
 import type { Fasting } from "./fasting";
 import type { Feats } from "./feats";
 import type { Food, RecentFood } from "./foods";
+import type { Look } from "./look";
 import type { Measured } from "./measure";
 import type { Progress } from "./game";
 import type { Profile } from "./profile";
@@ -44,4 +45,6 @@ export type Hero = {
   badges?: Worn;
   /** Chapters finished. Missing until the first one. */
   story?: Story;
+  /** How the hero is drawn and the app's colours. Missing until something is chosen. */
+  look?: Look;
 };

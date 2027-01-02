@@ -25,7 +25,7 @@ function Weeks({ weeks }: { weeks: { start: string; minutes: number }[] }) {
         const x = 8 + i * 39, h = (w.minutes / most) * H, r = Math.min(4, h), y = 20 + H - h;
         return (
           <g key={w.start}>
-            {h > 0 && <path d={`M${x} ${20 + H}V${y + r}q0 ${-r} ${r} ${-r}h${30 - 2 * r}q${r} 0 ${r} ${r}V${20 + H}Z`} fill="#2f93d6" />}
+            {h > 0 && <path d={`M${x} ${20 + H}V${y + r}q0 ${-r} ${r} ${-r}h${30 - 2 * r}q${r} 0 ${r} ${r}V${20 + H}Z`} fill="var(--x2f93d6)" />}
             {w.minutes > 0 && <text x={x + 15} y={y - 5} textAnchor="middle" className="fill-ice text-[13px] font-semibold tabular-nums">{w.minutes}</text>}
             {(i % 2 === 1) && <text x={x + 15} y="134" textAnchor="middle" className="fill-mist text-[13px]">{i === WEEKS - 1 ? "Now" : write(w.start, { month: "short", day: "numeric" })}</text>}
           </g>

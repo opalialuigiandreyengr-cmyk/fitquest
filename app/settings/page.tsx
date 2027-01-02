@@ -10,6 +10,7 @@ import { ErrorText } from "@/components/ui";
 import { api, leave } from "@/lib/client";
 import { setEffects, useEffects } from "@/lib/effects";
 import { xpToNext } from "@/lib/game";
+import { THEMES } from "@/lib/look";
 import { keepOffline, offlineReady } from "@/lib/offline";
 import { finishSending } from "@/lib/outbox";
 import { hasUpdate, VERSION } from "@/lib/version";
@@ -78,6 +79,7 @@ export default function Settings() {
 
       <div className="space-y-6">
         <Rows title="Features">
+          <RowLink href="/settings/look" icon="star" label="Character and colors" value={THEMES[session.hero.look?.theme ?? "blue"].label} />
           <RowLink href="/settings/ai" icon="ai" label="AI assistant" value={ai} />
           <RowLink href="/settings/reminders" icon="bell" label="Reminders" value={session.hero.reminders?.on ? "On" : "Off"} />
         </Rows>

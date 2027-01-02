@@ -134,3 +134,6 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Vercel deploys `main` automatically. A branch or pull request is not live until merged to `main`.
 - Google sign-in only works on approved domains, so it fails on Vercel preview links.
 - Before shipping: unit tests, typecheck, build, the matching browser test, and a look at screenshots.
+- Colours: write a blue as `var(--x0a1738)`, named after its value in the blue theme, then run `node scripts/art/themes.cjs`. A plain hex blue
+  stays blue in the pink theme. Water, gold, danger, stats, ranks and guardians keep their own colours on purpose.
+- The hero is drawn twice, as a man and as a woman (`FORM` in `scripts/art/sculpt.glsl`, files named `her-`). New gear needs both.

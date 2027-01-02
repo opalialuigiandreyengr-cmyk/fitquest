@@ -15,7 +15,7 @@ const hero = {
   foods: [{ id: "my-lugaw", name: "Lugaw", portion: "1 bowl", kcal: 200, proteinG: 5 }], favoriteFoods: ["rice"], recentFoods: [{ id: "rice", qty: 1.5 }],
   feats: { gates: 3, minutes: 60, best: { goblet: { amount: 10, day: "2027-01-02", kg: 8 } }, load: { goblet: 8 }, next: { goblet: { amount: 9, day: "2027-01-02", level: "new", row: 1, was: 8 } } },
   measured: [{ day: "2027-01-03", waist: 88.5 }], fasting: { now: { start: NOW - 3_600_000, hours: 14 }, past: [{ start: NOW - 90_000_000, hours: 12, end: NOW - 46_000_000 }] },
-  tally: { quests: 90, full: 3, steps: 8, water: 20, protein: 11, sleep: 14 }, badges: { title: "water-1", seen: ["water-1", "streak-1"] }, story: { read: 3 },
+  tally: { quests: 90, full: 3, steps: 8, water: 20, protein: 11, sleep: 14 }, badges: { title: "water-1", seen: ["water-1", "streak-1"] }, story: { read: 3 }, look: { body: "woman", theme: "pink" },
   shop: { auras: ["jade"], wearing: "jade", blades: ["kalis"], outfits: [], treats: [{ id: u(1), name: "Movie night", price: 150 }], receipts: [{ id: u(2), name: "Jade aura", price: 150, day: "2027-01-02" }] },
 };
 const day = {

@@ -20,19 +20,19 @@ function Dial({ bmi, goal }: { bmi: number; goal: number }) {
   return (
     <svg viewBox="0 0 280 150" role="img" aria-label={`BMI ${bmi.toFixed(1)}, ${now.label.toLowerCase()}. Your goal weight is BMI ${goal.toFixed(1)}.`} className="mx-auto w-full max-w-xs overflow-visible">
       {BMI_RANGES.map((r, i) => (
-        <path key={r.id} d={wedge(Math.max(LOW, r.from), BMI_RANGES[i + 1]?.from ?? HIGH)} fill={COLORS[r.id]} fillOpacity={r === now ? 1 : 0.42} stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" />
+        <path key={r.id} d={wedge(Math.max(LOW, r.from), BMI_RANGES[i + 1]?.from ?? HIGH)} fill={COLORS[r.id]} fillOpacity={r === now ? 1 : 0.42} stroke="var(--x070a1e)" strokeWidth="3" strokeLinejoin="round" />
       ))}
       {BMI_RANGES.slice(1).map((r) => {
         const [x, y] = at(r.from, R + 27).split(" ");
-        return <text key={r.id} x={x} y={Number(y) + 4} textAnchor="middle" fontSize="13" fill="#a9bfe3">{r.from}</text>;
+        return <text key={r.id} x={x} y={Number(y) + 4} textAnchor="middle" fontSize="13" fill="var(--xa9bfe3)">{r.from}</text>;
       })}
       {/* The goal weight, when it is somewhere else */}
-      {goal !== bmi && <g transform={`rotate(${angle(goal)} ${CX} ${CY})`}><path d={`M${CX - R + 19} ${CY}l13 -8v16Z`} fill="#ffc348" stroke="#070a1e" strokeWidth="2" strokeLinejoin="round" /></g>}
+      {goal !== bmi && <g transform={`rotate(${angle(goal)} ${CX} ${CY})`}><path d={`M${CX - R + 19} ${CY}l13 -8v16Z`} fill="#ffc348" stroke="var(--x070a1e)" strokeWidth="2" strokeLinejoin="round" /></g>}
       <g className="dial-needle" style={{ transform: `rotate(${angle(bmi)}deg)`, transformOrigin: `${CX}px ${CY}px` }}>
-        <path d={`M${CX - R - 21} ${CY}l22 -11 9 11 -9 11Z`} fill="#fff" stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" />
+        <path d={`M${CX - R - 21} ${CY}l22 -11 9 11 -9 11Z`} fill="#fff" stroke="var(--x070a1e)" strokeWidth="3" strokeLinejoin="round" />
       </g>
-      <text x={CX} y={CY - 16} textAnchor="middle" fontSize="46" fontWeight="700" fill="#e3f3ff" className="font-display">{bmi.toFixed(1)}</text>
-      <text x={CX} y={CY + 6} textAnchor="middle" fontSize="15" fill="#a9bfe3">BMI</text>
+      <text x={CX} y={CY - 16} textAnchor="middle" fontSize="46" fontWeight="700" fill="var(--xe3f3ff)" className="font-display">{bmi.toFixed(1)}</text>
+      <text x={CX} y={CY + 6} textAnchor="middle" fontSize="15" fill="var(--xa9bfe3)">BMI</text>
     </svg>
   );
 }

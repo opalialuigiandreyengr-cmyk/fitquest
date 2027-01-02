@@ -8,6 +8,7 @@ import { FAST_IDS, fastingBlock, MAX_FAST, type Fasting } from "./fasting";
 import { foodSchema, MAX_FAVORITES, MAX_OWN_FOODS } from "./foods";
 import { STATS, xpToNext, type Stat } from "./game";
 import type { Hero } from "./hero";
+import { lookSchema } from "./look";
 import { MAX_MEASURED, sizesSchema } from "./measure";
 import { MAX_MEALS } from "./meals";
 import { NOTE_MAX } from "./mood";
@@ -135,6 +136,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
     ...(running.success && running.data.start <= now && now - running.data.start < MAX_FAST && !fastingBlock(profile) && { now: running.data }),
     ...(h.fasting.past && { past: list(z.object({ ...fast, end: whole(8e15) }).refine((f) => f.end > f.start && f.end <= now && f.end - f.start <= MAX_FAST), h.fasting.past, 120) }),
   };
+  const look = lookSchema.safeParse(h.look);
   const measured = list(z.object({ day: date }).and(sizesSchema), h.measured, MAX_MEASURED).filter((m) => m.day <= day);
 
   const hero = {
@@ -154,6 +156,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
     ...(tally.success && { tally: tally.data }),
     ...(h.badges && { badges: { ...(title.success && { title: title.data }), ...(h.badges.seen && { seen: [...new Set(list(badge, h.badges.seen, ALL_BADGES.length))] }) } }),
     ...(h.story && { story: { read: whole(CHAPTERS.length).safeParse(h.story.read).data ?? 0 } }),
+    ...(h.look && look.success && { look: look.data }),
     ...(measured.length && { measured }),
     ...(fasting && { fasting: fasting as Fasting }),
     ...(shop && { shop: { ...shop, ...wears("wearing", gear.auras), ...wears("blade", gear.blades), ...wears("outfit", gear.outfits) } }),

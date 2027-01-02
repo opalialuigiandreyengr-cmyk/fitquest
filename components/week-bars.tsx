@@ -52,12 +52,12 @@ export function WeekBars({ days, name, value, show, tick, goal, color, step }: {
           const n = value(d), top = y(n), base = y(0), r = Math.min(4, base - top);
           return (
             <g key={d.day}>
-              {n > 0 && <path d={`M${x(i) - 11} ${base}V${top + r}q0 ${-r} ${r} ${-r}H${x(i) + 11 - r}q${r} 0 ${r} ${r}V${base}Z`} fill={color} stroke={i === at ? "#effaff" : "none"} strokeWidth="2" />}
+              {n > 0 && <path d={`M${x(i) - 11} ${base}V${top + r}q0 ${-r} ${r} ${-r}H${x(i) + 11 - r}q${r} 0 ${r} ${r}V${base}Z`} fill={color} stroke={i === at ? "var(--xeffaff)" : "none"} strokeWidth="2" />}
               <text x={x(i)} y={H - 7} textAnchor="middle" className={`text-[13px] ${i === at ? "fill-ice font-semibold" : "fill-mist"}`} opacity={live.includes(i) ? 1 : 0.5}>{weekday(d.day, "short")}</text>
             </g>
           );
         })}
-        <path d={`M${LEFT} ${y(goal)}H${W}`} stroke="#a9bfe3" strokeWidth="1.5" strokeDasharray="6 4" />
+        <path d={`M${LEFT} ${y(goal)}H${W}`} stroke="var(--xa9bfe3)" strokeWidth="1.5" strokeDasharray="6 4" />
       </svg>
       <p className="text-base text-mist">Dashed line: your goal, {show(goal)}.</p>
     </div>

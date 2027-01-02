@@ -22,6 +22,7 @@ uniform vec2 uSize; uniform vec2 uShift; uniform vec3 uTone;
 #define HERO (KIND==4||KIND==6)
 // KIND 13 is Tala and 14 the Idle King, both from the main story.
 // Gear from the shop. OUTFIT 0 the coat everyone starts with, 1 wanderer, 2 wolf, 3 eclipse, 4 sun.
+// FORM 0 the man, 1 the woman: a softer face, narrower shoulders and a high ponytail. Same clothes and weapons.
 // BLADE 0 blade of light, 1 kampilan, 2 kalis, 3 frost shard, 4 moon scythe, 5 dawn greatsword.
 
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -274,6 +275,9 @@ vec2 map(vec3 p){vec3 w=p-vec3(1.13,-.52,-.14);
 #endif
  return r;}
 #else
+#if FORM==1
+float lock4(vec3 p,vec3 a,vec3 b,float w){return cap(p,a,b,w,.004);}
+#endif
 // The hero from behind. What the right hand holds is drawn apart, under BLADE.
 vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
  float low=smoothstep(.45,-1.4,o.y);
@@ -281,15 +285,38 @@ vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
  float sh=ell(o-vec3(0,.38,0),vec3(.62,.27,.34));
  // Head and swept hair
  float h=ell(o-vec3(0,1.,.02),vec3(.27,.33,.3));
+#if FORM==0
  for(int i=0;i<15;i++){float k=float(i),a=k*2.399,y=1.-k/9.;vec3 dir=normalize(vec3(cos(a)*1.,y*.9+.25,sin(a)*.9-.25));
   vec3 st=vec3(0,1.02,0)+dir*vec3(.2,.24,.22);h=smin(h,cap(o,st,st+dir*.27+vec3(.05+.045*sin(uT+k),.03+.05*y,-.05),.115,.004),.035);}
- #if OUTFIT==1
+#else
+ h=ell(o-vec3(0,1.01,.02),vec3(.28,.34,.31));
+ for(int i=0;i<6;i++){float k=float(i),x=(k-2.5)*.1;vec3 st=vec3(x*1.5,.98,.16);h=smin(h,lock4(o,st,vec3(x*2.1,.66-.06*mod(k,2.),.2),.1),.05);}
+#endif
+#if OUTFIT==1
  h=max(h,o.y-1.12);
 #endif
 #if OUTFIT==2
  h=1e3;
 #endif
+#if FORM==1
+ // The ponytail: high and tied, or low under a hat or a hood.
+#if OUTFIT==1||OUTFIT==2
+ vec3 t0=vec3(-.04,.74,.3),t1=vec3(-.1,.45,.52),t2=vec3(-.18,-.1,.7),t3=vec3(-.06,-.75,.86);
+#else
+ vec3 t0=vec3(-.06,1.26,.2),t1=vec3(-.34,1.44,.34),t2=vec3(-.62,.82,.5),t3=vec3(-.36,-.42,.72);
+#endif
+ vec3 w4=o;w4.x+=.03*sin(o.y*5.+1.);
+ float tl=smin(cap(w4,t0,t1,.07,.12),cap(w4,t1,t2,.12,.15),.12);tl=smin(tl,lock4(w4,t2,t3,.15),.08);tl=smin(tl,lock4(w4,t2+vec3(-.06,.1,0),t3+vec3(-.34,.3,-.04),.12),.05);tl=smin(tl,lock4(w4,t2+vec3(.05,.1,0),t3+vec3(.16,.42,-.02),.1),.05);
+ h=min(h,tl);
+#endif
+ vec3 whole=o;
+#if FORM==1
+ o.x*=1.+.15*smoothstep(.75,.45,o.y);
+#endif
  float cl=cap(o,vec3(0,.3,.02),vec3(-.06,-1.9,.16),.44,.78);
+#if FORM==1
+ sh=ell(o-vec3(0,.38,0),vec3(.62,.27,.34));cl+=.1*exp(-pow((o.y+.25)/.32,2.));
+#endif
  float d=smin(sh,cl,.16)+fold;
  vec2 r=vec2(d*.8,CLOTH);r=U(r,vec2(h*.8,FUR));
  // Raised collar, and a line of light down the coat
@@ -338,7 +365,17 @@ vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
  float ra=mod(atan(z.y,z.x)+.196,.3927)-.196;vec2 y=l*vec2(cos(ra),sin(ra));r=U(r,vec2(max(max(abs(y.y)-.05*clamp((.7-y.x)/.16,0.,1.),abs(y.x-.62)-.08),abs(z.z)-.02)*.8,GOLD));
  float stole=max(d-.02,abs(abs(o.x)-.24-.1*low)-.05);if(o.z>0.)r=U(r,vec2(max(stole,abs(o.y+.7)-1.)*.75,GOLD));
 #endif
- float arm=cap(o,vec3(.76,.2,0),vec3(.98,-.3,.0),.14,.11);r=U(r,vec2(arm,CLOTH));
+ o=whole;
+#if FORM==1
+ 
+#if OUTFIT!=2
+ vec3 tie=w4-t0-vec3(-.05,.035,.03);tie.xy=rot(-.55)*tie.xy;r=U(r,vec2(max(length(tie.yz)-.125,abs(tie.x)-.035)*.8,GOLD));
+#endif
+ float arm=cap(o,vec3(.64,.22,0),vec3(.98,-.3,.0),.12,.095);
+#else
+ float arm=cap(o,vec3(.76,.2,0),vec3(.98,-.3,.0),.14,.11);
+#endif
+ r=U(r,vec2(arm,CLOTH));
  float gl=cap(o,vec3(.96,-.26,0),vec3(1.1,-.46,-.1),.115,.09);r=U(r,vec2(gl,METAL));
  r=U(r,vec2(ell(o-vec3(1.13,-.52,-.12),vec3(.1,.1,.1)),DARK));
  return r;}
@@ -349,24 +386,53 @@ vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
 float lock_(vec3 p,vec3 a,vec3 b,float w){return cap(p*vec3(1.,1.,1.),a,b,w,.004);}
 vec2 map(vec3 p){vec3 o=p;vec3 q=p;q.x=abs(q.x);
  // Face
+#if FORM==1
+ float f=ell(o-vec3(0,.38,0),vec3(.42,.48,.44));
+ f=smin(f,ell(vec3(sqrt(o.x*o.x+.006),o.yz)-vec3(.08,.05,.17),vec3(.18,.18,.22)),.16);
+ f=smin(f,ell(o-vec3(0,-.09,.25),vec3(.065,.07,.1)),.13);
+ f=smin(f,cap(o,vec3(0,.2,.43),vec3(0,.145,.475),.01,.022),.05);
+ const float neck=.145;
+#else
  float f=ell(o-vec3(0,.36,0),vec3(.43,.5,.45));
  f=smin(f,ell(q-vec3(.1,.02,.16),vec3(.22,.2,.24)),.16);
  f=smin(f,ell(o-vec3(0,-.11,.24),vec3(.09,.09,.12)),.12);
  f=smin(f,cap(o,vec3(0,.24,.43),vec3(0,.13,.5),.012,.03),.05);
+ const float neck=.19;
+#endif
  vec2 r=vec2(f,SKIN);
  r=U(r,vec2(ell(q-vec3(.43,.2,-.02),vec3(.06,.13,.09)),SKIN));
- r=U(r,vec2(cap(o,vec3(0,0,-.05),vec3(0,-.5,-.08),.19,.21),SKIN));
+ r=U(r,vec2(cap(o,vec3(0,0,-.05),vec3(0,-.5,-.08),neck,neck+.02),SKIN));
  // Hair: a cap, swept spikes, and a fringe
  float h=ell(o-vec3(0,.5,-.1),vec3(.5,.5,.5));h=max(h,-(o.y-.62+.9*max(0.,-o.z+.12)+(o.z>.12?0.:-.0)));
  h=min(h,max(ell(o-vec3(0,.42,-.16),vec3(.5,.56,.46)),o.z-.02));
+#if FORM==0
  for(int i=0;i<13;i++){float k=float(i),a=-1.75+k*.29;float l=.34+.17*hash(vec3(k,3.,1.));vec3 st=vec3(sin(a)*.38,.56+cos(a)*.36,-.12+.1*sin(k*2.)),e=st+vec3(sin(a+.22)*l,cos(a+.22)*l*.95,-.1);h=smin(h,lock_(o,st,e,.19),.04);}
  for(int i=0;i<7;i++){float k=float(i),x=-.36+k*.12;float l=.3+.14*hash(vec3(k,9.,2.))+(i==0||i==6?.24:0.)-(i==3?.02:0.);vec3 st=vec3(x*.9,.82-abs(x)*.25,.3-abs(x)*.5),e=vec3(x*1.16+.05,.8-l-abs(x)*.25,.5-abs(x)*.62);h=smin(h,lock_(o,st,e,.115),.07);}
  h=smin(h,lock_(q,vec3(.42,.5,-.02),vec3(.5,-.06,.06),.11),.02);
+#else
+ // A smooth crown, a fringe swept to one side, and long locks beside the face.
+ h=min(h,ell(o-vec3(0,.53,-.1),vec3(.5,.5,.5)));h=max(h,-ell(o-vec3(0,.3,.42),vec3(.42,.52,.4)));
+ for(int i=0;i<8;i++){float k=float(i),x=-.38+k*.109;float l=.25+.12*hash(vec3(k,7.,2.))+.3*abs(x);vec3 st=vec3(x*.5+.12,.96-abs(x)*.16,.2-abs(x)*.3),m=vec3(x*1.+.02,.79-x*x*1.3,.46-abs(x)*.5),e=vec3(x*1.2-.07,.79-l-abs(x)*.2,.5-abs(x)*.6);h=smin(h,cap(o,st,m,.1,.1),.05);h=smin(h,lock_(o,m,e,.1),.05);}
+ h=smin(h,cap(q,vec3(.43,.55,.02),vec3(.47,.05,.1),.1,.08),.05);h=smin(h,lock_(q,vec3(.47,.05,.1),vec3(.38,-.42,.24),.08),.04);
+#endif
 #if OUTFIT==1
  h=max(h,(o.y-.72-o.z*.2));
 #endif
 #if OUTFIT==2
  h=max(h,ell(o-vec3(0,.36,.05),vec3(.6,.62,.66)));
+#endif
+#if FORM==1
+ vec3 w6=o;w6.x+=.03*sin(o.y*6.);
+#if OUTFIT==1||OUTFIT==2
+ // Under a hat or a hood the hair falls over one shoulder.
+ h=min(h,smin(cap(w6,vec3(.44,.2,-.05),vec3(.5,-.35,.2),.12,.15),lock_(w6,vec3(.5,-.35,.2),vec3(.34,-1.25,.56),.15),.06));
+#else
+ float tl=smin(cap(w6,vec3(.1,.95,-.4),vec3(.42,1.16,-.48),.13,.17),cap(w6,vec3(.42,1.16,-.48),vec3(.86,.72,-.42),.17,.21),.16);
+ tl=smin(tl,cap(w6,vec3(.86,.72,-.42),vec3(.94,.1,-.36),.21,.18),.14);tl=smin(tl,lock_(w6,vec3(.94,.1,-.36),vec3(.74,-.62,-.24),.18),.08);tl=smin(tl,lock_(w6,vec3(.9,.45,-.4),vec3(1.2,-.3,-.34),.15),.05);tl=smin(tl,lock_(w6,vec3(.84,.35,-.36),vec3(.66,-.2,-.28),.13),.05);
+ h=min(h,tl);
+ vec3 tie=o-vec3(.2,1.02,-.43);tie.xy=rot(-.55)*tie.xy;r=U(r,vec2(max(length(tie.yz)-.19,abs(tie.x)-.05)*.8,GOLD));
+#endif
+ float slim=1.+.2*smoothstep(-.2,-.55,p.y);o.x*=slim;q.x*=slim;
 #endif
  r=U(r,vec2(h*.85,FUR));
  // Coat, collar and its line of light
@@ -447,6 +513,21 @@ vec2 map(vec3 p){vec3 o=p;vec3 q=p;q.x=abs(q.x);
 #endif
  return r;}
 /** Eyes, brows and mouth are drawn on, as in anime. */
+#if FORM==1
+vec3 face(vec3 p,vec3 col){
+ if(p.z<.1)return col;vec3 ink=vec3(.07,.03,.12);float s=p.x<0.?-1.:1.;vec2 e=vec2(abs(p.x)-.18,p.y-.235);
+ float lid=.08-e.x*e.x*4.6+e.x*.2;float low=-.072+e.x*e.x*4.;
+ if(e.y<lid&&e.y>low&&abs(e.x)<.114){col=vec3(.98,.97,1.);vec2 i=e-vec2(s*.01-.008,.002);float d=length(i*vec2(1.15,.85));
+  if(d<.075)col=mix(vec3(.05,.2,.62),uTone,smoothstep(.05,-.06,i.y));if(d<.075&&d>.064)col=vec3(.04,.06,.26);if(d<.028)col=vec3(.03,.03,.15);
+  if(length(i-vec2(-.022,.036))<.02||length(i-vec2(.024,-.03))<.01)col=vec3(1.);if(e.y>lid-.022)col=mix(col,vec3(.2,.16,.42),.5);}
+ if(abs(e.y-lid)<.014+.012*smoothstep(-.1,.12,e.x)&&e.x>-.117&&e.x<.142)col=ink;
+ if(e.x>.1&&e.x<.17&&abs(e.y-lid-(e.x-.1)*.6)<.012)col=ink;
+ if(abs(e.y-low)<.005&&e.x>-.01&&e.x<.09)col=ink;
+ float bro=.158+e.x*.26-e.x*e.x*1.3;if(abs(e.y-bro)<.013*smoothstep(.17,-.09,e.x)+.004&&e.x>-.105&&e.x<.145)col=vec3(.16,.06,.18);
+ if(abs(p.y-.01-p.x*p.x*2.2)<.0085&&abs(p.x-.004)<.066)col=vec3(.66,.14,.24);
+ if(abs(p.y-.1)<.022&&abs(abs(p.x)-.27)<.06&&fract((p.x+p.y*.6)*26.)<.34)col=vec3(.98,.5,.48);
+ return col;}
+#else
 vec3 face(vec3 p,vec3 col){
  if(p.z<.1)return col;vec3 ink=vec3(.05,.03,.12);float s=p.x<0.?-1.:1.;vec2 e=vec2(abs(p.x)-.185,p.y-.245);
  float lid=.072-e.x*e.x*4.+e.x*.22;float low=-.062+e.x*e.x*3.+e.x*.1;
@@ -459,6 +540,7 @@ vec3 face(vec3 p,vec3 col){
  float bro=.155+e.x*.34-e.x*e.x*.9;if(abs(e.y-bro)<.02*smoothstep(.17,-.09,e.x)+.004&&e.x>-.115&&e.x<.16)col=ink;
  if(abs(p.y+.005-p.x*p.x*1.2)<.0075&&abs(p.x-.008)<.075)col=vec3(.35,.1,.12);
  return col;}
+#endif
 #endif
 
 #if KIND==13
@@ -753,7 +835,7 @@ void main(){
  if(m==SKIN){a=vec3(.8,.47,.42);b=vec3(1.,.77,.63);c=vec3(1.,.77,.63);}
  if(m==CLOTH){if(HERO){a=vec3(.045,.07,.2);b=vec3(.09,.16,.38);c=vec3(.2,.36,.7);}else{a=vec3(.17,.1,.42);b=vec3(.35,.24,.76);c=vec3(.6,.48,.98);}}
  if(m==CAPE){a=vec3(.3,.02,.13);b=vec3(.68,.07,.2);c=vec3(.95,.2,.28);}
- if(m==FUR){a=vec3(.1,.07,.26);b=vec3(.25,.2,.5);c=vec3(.5,.42,.82);if(HERO){a=vec3(.09,.07,.2);b=vec3(.2,.17,.4);c=vec3(.42,.72,1.);}
+ if(m==FUR){a=vec3(.1,.07,.26);b=vec3(.25,.2,.5);c=vec3(.5,.42,.82);if(HERO&&FORM==1){a=vec3(.17,.05,.18);b=vec3(.36,.13,.33);c=vec3(.95,.55,.78);}else if(HERO){a=vec3(.09,.07,.2);b=vec3(.2,.17,.4);c=vec3(.42,.72,1.);}
   if(KIND==1&&p.z>.25&&p.y<.12-.2*abs(p.x)){a=vec3(.35,.3,.6);b=vec3(.72,.68,.93);c=vec3(.93,.92,1.);}}
  if(m==BONE){a=vec3(.56,.4,.5);b=vec3(.95,.86,.76);c=vec3(1.,1.,.96);}
 #if KIND==4||KIND==6

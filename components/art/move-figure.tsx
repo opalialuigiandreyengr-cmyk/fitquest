@@ -89,6 +89,7 @@ const WEAR: Record<OutfitId | "coat", Wear> = {
   sun: { top: [["#a8accc", "#f0f2ff", "#ffffff"], shaded("#7d82a8", "#b4b8d4")], pants: [["#a8641a", "#e8a432", "#ffd878"], shaded("#7a4812", "#b07824")], trim: ["#ffd35c", "#a87a20"] },
 };
 const HAIR: Ink = ["#191a44", "#2f3078", "#6aa8ff"];
+const HER_HAIR: Ink = ["#2e0f30", "#5f2356", "#f08cc4"];
 
 /** A slice across a body part: its middle, which way is its front, and how far it reaches to the front and back. */
 type Slice = { c: P; n: P; f: number; b: number };
@@ -203,10 +204,11 @@ const LEG = { facing: [5.6, 5.9, 5.5, 4.7, 4.3, 4.5, 4.2, 3.3, 2.5], front: [5.4
 const LIMB = { front: [3.7, 4.5, 4.2, 3.3, 2.9, 3.4, 3, 2.2, 1.9], back: [3.9, 4.3, 3.8, 3.1, 2.9, 3.3, 2.7, 2.1, 1.8] };
 
 /** Head, neck and hair. Drawn standing and turned a little to the right (or facing us), then tilted. `sway` moves the hair. */
-function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number, blink: boolean, trim: string) {
+function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number, blink: boolean, trim: string, her: boolean) {
   const k = (n: number, much: number) => (n + sway * much).toFixed(2);
   const fill = (d: string, color: string) => { pen.fillStyle = color; pen.fill(new Path2D(d)); };
   const line = (d: string, width: number, color = LINE) => stroke(pen, new Path2D(d), width, color);
+  const ink = her ? HER_HAIR : HAIR;
   const inked = (d: string, color: string) => { const path = new Path2D(d); stroke(pen, path, OUTLINE); pen.fillStyle = color; pen.fill(path); };
   pen.save();
   pen.translate(...neck);
@@ -216,7 +218,12 @@ function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: bool
     line("M-3.6.2C-3 2.8-1.4 4.4 0 5.6 1.4 4.4 3 2.8 3.6.2", 1.3, trim);
     fill("M-2.7-3C-1 0 1.6 0 2.7-3.2V-5H-2.7Z", SKIN[0]);
     // Hair behind the face.
-    inked(`M-6-16C${k(-9.5, 1)}-13 ${k(-9, 1)}-8 ${k(-7.4, 1)}-4.5-6-5.5-5.5-6.5-5-8H5C5.5-6.5 6-5.5 ${k(7.4, 1)}-4.5 ${k(9, 1)}-8 ${k(9.5, 1)}-13 6-16Z`, HAIR[0]);
+    if (her) {
+      inked(`M2-20C6-27 ${k(14, 1)}-24 ${k(15, 1.4)}-15 ${k(15.4, 1.8)}-8 ${k(11.6, 2)}-4 ${k(14, 2.4)} 4 ${k(9, 2.2)} 1 ${k(8, 2)}-4 ${k(9.4, 1.6)}-10 9.6-14 7-17 4-17Z`, ink[1]);
+      fill(`M6-23C10-24 ${k(13, 1)}-21 ${k(13.4, 1.4)}-16 11.4-19 9-21 6-23Z`, ink[2]);
+      line("M2.6-20.4 4.4-17.4", 2.2, GOLD[1]);
+    }
+    inked(`M-6-16C${k(-9.5, 1)}-13 ${k(-9, 1)}-8 ${k(-7.4, 1)}-4.5-6-5.5-5.5-6.5-5-8H5C5.5-6.5 6-5.5 ${k(7.4, 1)}-4.5 ${k(9, 1)}-8 ${k(9.5, 1)}-13 6-16Z`, ink[0]);
     inked("M-5.8-9.5C-6.9-9.7-7-7-5.6-6.3M5.8-9.5C6.9-9.7 7-7 5.6-6.3", SKIN[1]);
     inked("M-5.8-12C-6-7.5-4.6-4.2-2-2-.8-1.2.8-1.2 2-2 4.6-4.2 6-7.5 5.8-12 5-17-5-17-5.8-12Z", SKIN[1]);
     fill("M5.8-12C6-7.5 4.6-4.2 2-2 1-1.3 0-1.3-.8-1.5 2.8-4 4.2-7.5 4-12Z", SKIN[0]);
@@ -229,15 +236,19 @@ function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: bool
         fill("M2.2-9.4H4.2V-7.2C3.6-6.5 2.7-6.5 2.2-7.2Z", "#1b7bff");
         fill("M2.7-8.7H3.7V-7.5H2.7Z", LINE);
         line("M1.1-8.7C2.2-10 4.1-10.1 5.2-9", 1.1);
+        if (her) line("M5-9.1 6-9.9", 0.8);
       }
-      line("M1.3-10.9 4.8-11.4", 0.9, HAIR[0]);
+      line("M1.3-10.9 4.8-11.4", 0.9, ink[0]);
       pen.restore();
     }
     line("M.2-6.2.7-5.2-.1-5M-1.3-3.5C-.4-3.1.6-3.1 1.4-3.5", 0.7, "#8a4238");
-    inked(`M-6.2-9C${k(-9, 1)}-11 ${k(-9.8, 1.2)}-14 ${k(-9.6, 1.4)}-17-8.4-16.4-7.6-16.8-7-17.8 ${k(-7, 1.5)}-20 ${k(-5.6, 1.6)}-22 ${k(-3.4, 1.7)}-23.2-3.6-21.8-2.8-21-1.6-20.8 ${k(0, 1.7)}-22.6 ${k(2.6, 1.8)}-23.6 ${k(5.2, 1.8)}-23 3.9-22 4-20.9 4.8-20 ${k(7, 1.4)}-20.2 ${k(8.8, 1.4)}-19 ${k(9.6, 1.4)}-17 8.3-17.3 7.7-16.8 7.6-15.8 ${k(9.4, 1)}-14 ${k(8.8, 1)}-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 4.4-12 3.6-11 2.4-10.4 2.6-12 2-13.2 1-14-.2-12.4-1.4-11.2-3-10.2-2.6-11.6-2.8-12.8-3.4-13.6-5-12.6-5.9-11-6.2-9Z`, HAIR[1]);
-    fill("M7.6-15.8C9.4-14 8.8-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 5-16 4.4-18 3.4-19.6 5.4-19 7-17.5 7.6-15.8Z", HAIR[0]);
-    fill("M-6.8-15.4C-5.4-17.4-3.4-18.2-1.4-18.2L-2.4-16.8-.6-17.2C-3-16-4.8-15-6-13.4L-5.9-15.2Z", HAIR[2]);
-    line("M1-14C.6-16 .6-18 1.4-19.8M-3.4-13.6C-3.6-15-3-16.6-2-17.8", 0.7, HAIR[0]);
+    inked(her
+      ? `M-6.2-9C-8-12-8.6-15.4-7-18.2-5-21.4-1.8-22.4.8-22.2 4.6-22 7.6-19.2 8-15.4 8.4-12 7.8-9.6 8-6L${k(7.6, 0.8)} 1.5C6.4-1 5.6-4 6-8 5.9-11 5.6-12.6 4.6-13.6 4.4-12 3.6-11 2.4-10.4 2.6-12 2-13.2 1-14-.2-12.4-1.4-11.2-3-10.2-2.6-11.6-2.8-12.8-3.4-13.6-5-12.6-5.9-11-6-8-5.6-4-6.4-1 ${k(-7.6, 0.8)} 1.5L-8-6Z`
+      : `M-6.2-9C${k(-9, 1)}-11 ${k(-9.8, 1.2)}-14 ${k(-9.6, 1.4)}-17-8.4-16.4-7.6-16.8-7-17.8 ${k(-7, 1.5)}-20 ${k(-5.6, 1.6)}-22 ${k(-3.4, 1.7)}-23.2-3.6-21.8-2.8-21-1.6-20.8 ${k(0, 1.7)}-22.6 ${k(2.6, 1.8)}-23.6 ${k(5.2, 1.8)}-23 3.9-22 4-20.9 4.8-20 ${k(7, 1.4)}-20.2 ${k(8.8, 1.4)}-19 ${k(9.6, 1.4)}-17 8.3-17.3 7.7-16.8 7.6-15.8 ${k(9.4, 1)}-14 ${k(8.8, 1)}-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 4.4-12 3.6-11 2.4-10.4 2.6-12 2-13.2 1-14-.2-12.4-1.4-11.2-3-10.2-2.6-11.6-2.8-12.8-3.4-13.6-5-12.6-5.9-11-6.2-9Z`,
+      ink[1]);
+    fill("M7.6-15.8C9.4-14 8.8-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 5-16 4.4-18 3.4-19.6 5.4-19 7-17.5 7.6-15.8Z", ink[0]);
+    fill("M-6.8-15.4C-5.4-17.4-3.4-18.2-1.4-18.2L-2.4-16.8-.6-17.2C-3-16-4.8-15-6-13.4L-5.9-15.2Z", ink[2]);
+    line("M1-14C.6-16 .6-18 1.4-19.8M-3.4-13.6C-3.6-15-3-16.6-2-17.8", 0.7, ink[0]);
   } else {
     inked("M-3.8 4C-3-.5-3-3-2.8-6L3-4C2.6-2 2.8 1 3.8 4Z", SKIN[1]);
     fill("M-3.8 4C-3-.5-3-3-2.8-6L3-4C2.7-2.6 2.7-1.4 2.9-.2 1-.6-.8-1.4-1.8-2.6Z", SKIN[0]);
@@ -250,13 +261,23 @@ function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: bool
       fill("M3.6-8.8H4.5V-7.5H3.6Z", LINE);
       fill("M3.1-9.2H3.8V-8.4H3.1Z", "#fff");
       line("M1.3-8.5C2.2-10 4.3-10.2 5.4-9.2", 1.2);
+      if (her) line("M1.5-8.7.4-9.5", 0.8);
     }
-    line("M1.7-11 5.3-10.9", 1, HAIR[0]);
+    line("M1.7-11 5.3-10.9", 1, ink[0]);
     line("M3.1-3.3C3.8-3 4.4-3.1 4.9-3.5", 0.8, "#8a4238");
-    inked(`M6.3-11C7.6-12.8 7.7-15 6.6-16.8 ${k(8, 0.8)}-17 ${k(9.4, 1)}-16.6 ${k(10.4, 1.1)}-15.6 ${k(10.2, 1.2)}-18.6 ${k(7.8, 1.3)}-20.6 4.8-20.8 ${k(5.4, 1.5)}-21.9 ${k(6.4, 1.6)}-22.6 ${k(7.6, 1.7)}-22.8 ${k(3.6, 1.6)}-24.8 ${k(-1.6, 1.5)}-24-4.2-21 ${k(-5.6, 1.5)}-21.9 ${k(-7.2, 1.7)}-22 ${k(-8.8, 1.9)}-21.4-7.2-20.6-6.8-19.4-7-18.2 ${k(-8.6, 1.4)}-18.4 ${k(-10.2, 1.7)}-17.6 ${k(-11.4, 1.9)}-16.2-9.8-16.2-8.8-15.4-8.4-14.2 ${k(-9.9, 1.3)}-13.4 ${k(-10.9, 1.6)}-12 ${k(-11.2, 1.8)}-10.2-9.8-11.2-8.6-11-7.8-10.2 ${k(-8.6, 1)}-8.6 ${k(-8.8, 1.2)}-7 ${k(-8.2, 1.4)}-5.4-7.4-6.8-6.4-7.2-5.6-7 ${k(-5.9, 0.6)}-5.4 ${k(-5.5, 0.8)}-4 ${k(-4.6, 0.9)}-3-4.6-4.6-4-6-3.4-7.2-2.8-8.4-2.7-10-2-11.4-1.6-10-1.5-9-1.6-7.6-.6-8.8.1-10.4.5-12.2 1-11.4 1.4-10.6 1.5-9.6 2.3-10.8 2.8-12 3-13.4 3.9-12.8 4.5-12 4.9-11 5.3-12 5.4-13 5.4-14 5.9-13 6.2-12 6.3-11Z`, HAIR[1]);
-    fill("M-7-18.2C-6-14.8-4.6-12.6-3.4-7.2-4-6-4.6-4.6-4.6-3-5.5-4-5.9-5.4-5.6-7-6.4-7.2-7.4-6.8-8.2-5.4-8.8-7-8.6-8.6-7.8-10.2-8.6-11-9.8-11.2-11.2-10.2-10.9-12-9.9-13.4-8.4-14.2Z", HAIR[0]);
-    fill("M-4.6-17C-2.6-19.4 1.2-20 4.4-18.6L2.6-18.2 5.4-16.8C3-17.4 1-17.3-.8-16.6L.2-16C-1.6-15.8-3-15-4-13.6Z", HAIR[2]);
-    line("M.5-12.2C.2-14 .6-15.4 1.4-16.6M-4.2-21C-5-20-5.4-19-5.4-17.8M4.8-20.8C3.8-21-.4-21.4-1.6-20", 0.7, HAIR[0]);
+    if (her) {
+      // A high ponytail, behind the head.
+      inked(`M-3-21C-8-26.5 ${k(-16, 1)}-23 ${k(-16.4, 1.4)}-14.5 ${k(-16.8, 1.8)}-8 ${k(-13.4, 2)}-3.4 ${k(-15.6, 2.6)} 4.6 ${k(-10.8, 2.2)} 1.4 ${k(-9.6, 2)}-3.4 ${k(-10.6, 1.6)}-9 -11-13-9-16-5-16.6Z`, ink[1]);
+      fill(`M-7-23C-11-24 ${k(-14.6, 1)}-21 ${k(-14.8, 1.4)}-15.6-12.8-19-10-21-7-23Z`, ink[2]);
+    }
+    inked(her
+      ? "M6.3-11C7.8-13.6 7.4-17 4.6-19.4 1-22.2-4.4-22-7-18.2-8.8-15.4-8.6-11.4-7.6-8.2-6.9-6.4-5.7-5.2-4.6-5L-4.9 1C-3.4-1.8-2.9-5-2.8-8.4-2.7-10-2-11.4-1.6-10-1.5-9-1.6-7.6-.6-8.8.1-10.4.5-12.2 1-11.4 1.4-10.6 1.5-9.6 2.3-10.8 2.8-12 3-13.4 3.9-12.8 4.5-12 4.9-11 5.3-12 5.4-13 5.4-14 5.9-13 6.2-12 6.3-11Z"
+      : `M6.3-11C7.6-12.8 7.7-15 6.6-16.8 ${k(8, 0.8)}-17 ${k(9.4, 1)}-16.6 ${k(10.4, 1.1)}-15.6 ${k(10.2, 1.2)}-18.6 ${k(7.8, 1.3)}-20.6 4.8-20.8 ${k(5.4, 1.5)}-21.9 ${k(6.4, 1.6)}-22.6 ${k(7.6, 1.7)}-22.8 ${k(3.6, 1.6)}-24.8 ${k(-1.6, 1.5)}-24-4.2-21 ${k(-5.6, 1.5)}-21.9 ${k(-7.2, 1.7)}-22 ${k(-8.8, 1.9)}-21.4-7.2-20.6-6.8-19.4-7-18.2 ${k(-8.6, 1.4)}-18.4 ${k(-10.2, 1.7)}-17.6 ${k(-11.4, 1.9)}-16.2-9.8-16.2-8.8-15.4-8.4-14.2 ${k(-9.9, 1.3)}-13.4 ${k(-10.9, 1.6)}-12 ${k(-11.2, 1.8)}-10.2-9.8-11.2-8.6-11-7.8-10.2 ${k(-8.6, 1)}-8.6 ${k(-8.8, 1.2)}-7 ${k(-8.2, 1.4)}-5.4-7.4-6.8-6.4-7.2-5.6-7 ${k(-5.9, 0.6)}-5.4 ${k(-5.5, 0.8)}-4 ${k(-4.6, 0.9)}-3-4.6-4.6-4-6-3.4-7.2-2.8-8.4-2.7-10-2-11.4-1.6-10-1.5-9-1.6-7.6-.6-8.8.1-10.4.5-12.2 1-11.4 1.4-10.6 1.5-9.6 2.3-10.8 2.8-12 3-13.4 3.9-12.8 4.5-12 4.9-11 5.3-12 5.4-13 5.4-14 5.9-13 6.2-12 6.3-11Z`,
+      ink[1]);
+    if (her) line("M-5-21-7.2-17.6", 2.2, GOLD[1]);
+    if (!her) fill("M-7-18.2C-6-14.8-4.6-12.6-3.4-7.2-4-6-4.6-4.6-4.6-3-5.5-4-5.9-5.4-5.6-7-6.4-7.2-7.4-6.8-8.2-5.4-8.8-7-8.6-8.6-7.8-10.2-8.6-11-9.8-11.2-11.2-10.2-10.9-12-9.9-13.4-8.4-14.2Z", ink[0]);
+    fill("M-4.6-17C-2.6-19.4 1.2-20 4.4-18.6L2.6-18.2 5.4-16.8C3-17.4 1-17.3-.8-16.6L.2-16C-1.6-15.8-3-15-4-13.6Z", ink[2]);
+    line(her ? "M.5-12.2C.2-14 .6-15.4 1.4-16.6M-3-9.4C-4.4-11-4.8-13-4.4-15" : "M.5-12.2C.2-14 .6-15.4 1.4-16.6M-4.2-21C-5-20-5.4-19-5.4-17.8M4.8-20.8C3.8-21-.4-21.4-1.6-20", 0.7, ink[0]);
     // Ear, in front of the hair.
     inked("M-3.3-8.2C-3.2-9.8-1-9.8-.9-8-.9-6.6-1.7-5.6-2.5-5.8Z", SKIN[1]);
     line("M-2.4-8C-1.9-8.4-1.7-7.6-2.1-7", 0.7, SKIN[0]);
@@ -269,15 +290,24 @@ const WORKS = { legs: "thigh", push: "arms chest", pull: "arms chest", hinge: "t
 /** How far the far side of the body sits from the near side, because we see the hunter turned a little toward us. */
 const TURN = { shoulder: 2.3, hip: 1.5, foot: 2, hand: 1.5 };
 
+/** A canvas can't read the theme by itself. */
+const tints = new Map<string, string[]>();
+function themed() {
+  const page = document.documentElement, theme = page.dataset.theme ?? "";
+  if (!tints.has(theme)) tints.set(theme, ["--x112557", "--x173068", "--x0a1434", "--color-glow"].map((name) => getComputedStyle(page).getPropertyValue(name)));
+  return theme ? tints.get(theme)! : ["#0c2152", "#12336f", "#071433", "#4cc3ff"];
+}
+
 /** A flat poster shape behind the figure, and the training circle on the floor. */
 function backdrop(pen: CanvasRenderingContext2D, time: number) {
-  pen.fillStyle = "#0c2152";
+  const [back, stripe, floor, ring] = themed();
+  pen.fillStyle = back;
   pen.beginPath();
   pen.arc(60, 46, 46, 0, 7);
   pen.fill();
   pen.save();
   pen.clip();
-  pen.fillStyle = "#12336f";
+  pen.fillStyle = stripe;
   for (let i = -1; i < 6; i++) {
     const x = i * 26 + ((time * 7) % 26);
     pen.beginPath();
@@ -291,11 +321,11 @@ function backdrop(pen: CanvasRenderingContext2D, time: number) {
   pen.save();
   pen.translate(60, 94);
   pen.scale(1, 0.13);
-  pen.fillStyle = "#071433";
+  pen.fillStyle = floor;
   pen.beginPath();
   pen.arc(0, 0, 56, 0, 7);
   pen.fill();
-  pen.strokeStyle = "#4cc3ff";
+  pen.strokeStyle = ring;
   pen.lineWidth = 2.4;
   pen.stroke();
   pen.setLineDash([9, 7]);
@@ -307,7 +337,7 @@ function backdrop(pen: CanvasRenderingContext2D, time: number) {
 }
 
 /** Draws one moment of a move in a 120 by 108 space that starts at (0, -8). `when` gives how far along the move is, a little later for parts that follow. */
-function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number, outfit?: OutfitId | null) {
+function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number, outfit?: OutfitId | null, her = false) {
   const { top: [TOP, farTop], pants: [PANTS, farPants], trim: [TRIM, farTrim] } = WEAR[outfit ?? "coat"];
   const t = when(0), late = when(0.05);
   const sides = front ? 0 : 1;
@@ -428,7 +458,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
   const armOf = (q: P, from: P, side: number) => {
     // From the front, elbows always point away from the body.
     const out = front ? Math.sign(from[0] - s[0]) || 1 : 0, ways = [joint(from, q, ARM, side), joint(from, q, ARM, -side)];
-    const e = out && (ways[1][0] - ways[0][0]) * out > 0 ? ways[1] : ways[0], list = limb(from, e, mix(e, q, 0.86), LIMB.front, LIMB.back);
+    const e = out && (ways[1][0] - ways[0][0]) * out > 0 ? ways[1] : ways[0], list = limb(from, e, mix(e, q, 0.86), ...(her ? [LIMB.front.map((n) => n * 0.84), LIMB.back.map((n) => n * 0.84)] as const : [LIMB.front, LIMB.back] as const));
     const sleeve = list.slice(0, 7).map((c) => ({ ...c, f: c.f + 0.5, b: c.b + 0.5 }));
     return { q, e, list, sleeve, path: shape(list), cloth: shape(sleeve, [0.9, 0.15]) };
   };
@@ -494,15 +524,16 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
   // The spine is a soft S: rounded at the shoulders, hollow at the lower back. Resting on one leg it leans into a C.
   const curl = (x: number) => (front ? (relaxed ? 1.5 : 0) * Math.sin(Math.PI * x) : -1.35 * Math.sin(2 * Math.PI * x) * (1 - smooth(1.1, 1.5, Math.abs(up))));
   const body = slices(14, (x) => { const c = mix(s, tail, x), out = curl(x); return [c[0] + Math.cos(up) * out, c[1] + Math.sin(up) * out + bend * 4 * x * (1 - x)]; },
-    front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.4, 6 + breath, 7.4 + breath, 6.7, 5.4, 4.9, 5.4, 5.6],
-    front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.8, 5.7, 6.1, 5.3, 4.3, 4.3, 6, 6.7]);
+    // A woman's shoulders and waist are a little narrower.
+    front ? (her ? [4.2, 7.7, 8.3 + breath, 7.5, 6, 5.5, 6.7, 7.7] : [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6]) : her ? [3.2, 5.6 + breath, 7 + breath, 6.2, 4.7, 4.3, 5.1, 5.5] : [3.4, 6 + breath, 7.4 + breath, 6.7, 5.4, 4.9, 5.4, 5.6],
+    front ? (her ? [4.2, 7.7, 8.3 + breath, 7.5, 6, 5.5, 6.7, 7.7] : [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6]) : her ? [3.5, 5.1, 5.5, 4.7, 3.7, 3.8, 5.9, 6.7] : [3.8, 5.7, 6.1, 5.3, 4.3, 4.3, 6, 6.7]);
   const torso = shape(body, [0.25, 0.5]);
   // On the back, the head rests on the floor instead of sinking into it.
   const lying = smooth(1.1, 1.5, -up);
   const neck: P = [s[0] + Math.sin(up) * 1.5 + (front ? 0 : 1.1 * upright), s[1] - Math.cos(up) * 1.5 - bend * 0.1 - lying * 3];
   const sway = Math.sin(time * 2.8) * 0.5 + Math.max(-1.4, Math.min(1.4, (when(0.06) - t) * 5));
   const tilt = (up > 0 ? up * 0.74 + bend * 0.03 : up * (1 - lying * 0.14)) + (Math.sin(time * 0.9) * 0.03 + Math.sin(time * 0.37) * 0.04) * (1 - lying) + (when(0.1) - t) * 0.25;
-  if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58, TRIM);
+  if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58, TRIM, her);
 
   const arms = front ? [farArm, nearArm] : [nearArm];
   for (const { cloth } of arms) stroke(pen, cloth, OUTLINE);
@@ -542,7 +573,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     stroke(pen, collar, 3.4);
     stroke(pen, collar, 1.6, TRIM);
   }
-  if (front) head(pen, neck, up * 0.7 + (relaxed ? 0.05 : 0) + Math.sin(time * 0.6) * 0.035, true, sway, time % 3.7 > 3.58, TRIM);
+  if (front) head(pen, neck, up * 0.7 + (relaxed ? 0.05 : 0) + Math.sin(time * 0.6) * 0.035, true, sway, time % 3.7 > 3.58, TRIM, her);
 
   // Hips and legs are one shape. The belt sits on top of the shirt.
   const seat = body.slice(10), pelvis = shape(seat, [0.1, 0.7]);
@@ -636,11 +667,11 @@ function pace(move: MoveId, turn: number): number {
  */
 export function MoveFigure({ move, at, className = "" }: { move: MoveId; /** Holds one moment, from 0 to 1. */ at?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { outfit } = useGear();
+  const { outfit, body } = useGear();
   useEffect(() => play(ref.current!, [0, -8, 120], 0.9, (pen, time) => {
     const figure = FIGURES[move], turn = time / (figure.secs ?? 2.7);
-    paint(pen, move, figure, (late) => at ?? pace(move, turn - late), time, outfit);
-  }), [move, at, outfit]);
+    paint(pen, move, figure, (late) => at ?? pace(move, turn - late), time, outfit, body === "woman");
+  }), [move, at, outfit, body]);
   return <canvas ref={ref} aria-hidden className={`move-figure aspect-[10/9] ${className}`} />;
 }
 
@@ -649,11 +680,11 @@ const FACING: Pose = { p: [61.2, 53.4], s: [59.4, 27.6], f: [51.5, 92.3], f2: [6
 /** The hunter standing and facing us, breathing. Anything inside is drawn on top, in the same space. */
 export function StandingHunter({ className = "", children }: { className?: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { outfit } = useGear();
+  const { outfit, body } = useGear();
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return play(ref.current!, [34, -2, 52], 100 / 52, (pen, time) => paint(pen, null, { a: FACING, b: FACING, knee: -1, elbow: 1, elbow2: -1, front: true }, () => 0, still ? 0 : time, outfit));
-  }, [outfit]);
+    return play(ref.current!, [34, -2, 52], 100 / 52, (pen, time) => paint(pen, null, { a: FACING, b: FACING, knee: -1, elbow: 1, elbow2: -1, front: true }, () => 0, still ? 0 : time, outfit, body === "woman"));
+  }, [outfit, body]);
   return (
     <div aria-hidden className={`relative aspect-[52/100] ${className}`}>
       <canvas ref={ref} className="size-full" />

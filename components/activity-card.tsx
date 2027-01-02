@@ -15,7 +15,7 @@ export function Splits({ type, splits }: { type: Activity["type"]; splits: numbe
       {splits.map((s, i) => (
         <li key={i} className="flex items-center gap-3">
           <span className="w-12 shrink-0 text-base text-mist tabular-nums">{i + 1} km</span>
-          <span aria-hidden className="h-4 min-w-0 flex-1"><i className="block h-full bg-[#2f93d6]" style={{ width: `${(quickest / s) * 100}%`, borderRadius: "0 4px 4px 0" }} /></span>
+          <span aria-hidden className="h-4 min-w-0 flex-1"><i className="block h-full bg-[var(--x2f93d6)]" style={{ width: `${(quickest / s) * 100}%`, borderRadius: "0 4px 4px 0" }} /></span>
           <span className="shrink-0 text-right tabular-nums">{type === "bike" ? speedText(type, 1000, s) : clock(s)}</span>
         </li>
       ))}
@@ -32,7 +32,7 @@ export function ActivityCard({ act, when, record, onRemove }: { act: Activity; w
   const { gps } = act, route = useMemo(() => (gps?.route ? openRoute(gps.route) : []), [gps?.route]);
   const began = gps && new Date(gps.start).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
   return (
-    <details className="past" style={{ "--tone": "#2f93d6" } as React.CSSProperties} onToggle={(e) => { if (e.target !== e.currentTarget) return; setSure(false); setOpened(e.currentTarget.open); }}>
+    <details className="past" style={{ "--tone": "var(--x2f93d6)" } as React.CSSProperties} onToggle={(e) => { if (e.target !== e.currentTarget) return; setSure(false); setOpened(e.currentTarget.open); }}>
       <summary>
         <span className="icon-plate size-11!"><Icon name={kindOf(act.type).icon} /></span>
         <span className="min-w-0 flex-1">

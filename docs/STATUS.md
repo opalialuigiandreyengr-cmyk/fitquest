@@ -169,6 +169,9 @@ Update this file whenever a step is finished.
 - The coach can offer other training days or another workout length as a card (`lib/plan-change.ts`). It shows what it is now, changes only
   on a tap, and can be changed back the same day. From 1 to 6 days and 10 to 60 minutes. With a health condition, more training is never
   offered. Not yet tried with real AI.
+- Character and colors, in Settings. The hero is drawn as a woman or a man everywhere: portraits, fights, outfits and the exercise figure.
+  It follows the profile until someone chooses (`lib/look.ts`), and changes no target. Four app colours: blue, pink, violet and green.
+  The choice is saved in the account.
 
 ## Next, in small steps
 What is left of the plan, in the suggested order:
