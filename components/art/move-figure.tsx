@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useGear } from "@/components/session";
+import type { OutfitId } from "@/lib/shop";
 import { MOVES, type MoveId } from "@/lib/workout";
 
 type P = [number, number];
@@ -66,8 +68,6 @@ const smooth = (from: number, to: number, x: number) => { const t = Math.min(1, 
 /** Flat colours, as in anime: in shadow, in light, and where the lamp shines most. */
 type Ink = [shadow: string, base: string, light: string];
 const SKIN: Ink = ["#d1836a", "#f6bf98", "#ffe0c2"];
-const TOP: Ink = ["#174bb5", "#2f86ff", "#7cc2ff"];
-const PANTS: Ink = ["#1b2150", "#323b82", "#4f5cb4"];
 const SHOE: Ink = ["#9fb2dc", "#f1f6ff", "#ffffff"];
 const STEEL: Ink = ["#4d6291", "#9db6e0", "#eef6ff"];
 const GOLD: Ink = ["#c46a1d", "#ffb834", "#fff0a8"];
@@ -75,12 +75,19 @@ const BAG: Ink = ["#8e2b3c", "#e2574c", "#ff9a7a"];
 /** The far arm and leg, which are in the shade. */
 const FAR = new Map<Ink, Ink>([
   [SKIN, ["#9a5650", "#c27a66", "#c27a66"]],
-  [TOP, ["#0f3384", "#1b55c4", "#1b55c4"]],
-  [PANTS, ["#12173b", "#1e2458", "#1e2458"]],
   [SHOE, ["#6478a8", "#a9bade", "#a9bade"]],
 ]);
 const LINE = "#070a1e";
-const TRIM = "#8fe3ff";
+/** Training clothes in the colours of the outfit. The second of each pair is the far side, in the shade. */
+type Wear = { top: [Ink, Ink]; pants: [Ink, Ink]; trim: [string, string] };
+const shaded = (shadow: string, base: string): Ink => [shadow, base, base];
+const WEAR: Record<OutfitId | "coat", Wear> = {
+  coat: { top: [["#174bb5", "#2f86ff", "#7cc2ff"], shaded("#0f3384", "#1b55c4")], pants: [["#1b2150", "#323b82", "#4f5cb4"], shaded("#12173b", "#1e2458")], trim: ["#8fe3ff", "#2c7fa8"] },
+  wanderer: { top: [["#7a1426", "#c8323a", "#f0705c"], shaded("#560e1e", "#8c2230")], pants: [["#4a2c22", "#8a5a3c", "#b98258"], shaded("#33201a", "#5f3d2a")], trim: ["#ffd894", "#a8793c"] },
+  wolf: { top: [["#0f4a5a", "#218296", "#5cc0c8"], shaded("#0a3440", "#175a6a")], pants: [["#3a4468", "#6b7aa0", "#a3b2d0"], shaded("#283050", "#4a5678")], trim: ["#eaf4ff", "#8a9ab8"] },
+  eclipse: { top: [["#2a1a5c", "#5836a8", "#9a78e8"], shaded("#1c1140", "#3c2478")], pants: [["#14102c", "#2a2150", "#4a3c80"], shaded("#0d0a20", "#1c1638")], trim: ["#c9a4ff", "#6a4aa8"] },
+  sun: { top: [["#a8accc", "#f0f2ff", "#ffffff"], shaded("#7d82a8", "#b4b8d4")], pants: [["#a8641a", "#e8a432", "#ffd878"], shaded("#7a4812", "#b07824")], trim: ["#ffd35c", "#a87a20"] },
+};
 const HAIR: Ink = ["#191a44", "#2f3078", "#6aa8ff"];
 
 /** A slice across a body part: its middle, which way is its front, and how far it reaches to the front and back. */
@@ -196,7 +203,7 @@ const LEG = { facing: [5.6, 5.9, 5.5, 4.7, 4.3, 4.5, 4.2, 3.3, 2.5], front: [5.4
 const LIMB = { front: [3.7, 4.5, 4.2, 3.3, 2.9, 3.4, 3, 2.2, 1.9], back: [3.9, 4.3, 3.8, 3.1, 2.9, 3.3, 2.7, 2.1, 1.8] };
 
 /** Head, neck and hair. Drawn standing and turned a little to the right (or facing us), then tilted. `sway` moves the hair. */
-function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number, blink: boolean) {
+function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number, blink: boolean, trim: string) {
   const k = (n: number, much: number) => (n + sway * much).toFixed(2);
   const fill = (d: string, color: string) => { pen.fillStyle = color; pen.fill(new Path2D(d)); };
   const line = (d: string, width: number, color = LINE) => stroke(pen, new Path2D(d), width, color);
@@ -206,7 +213,7 @@ function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: bool
   pen.rotate(angle);
   if (front) {
     inked("M-2.7-5V.5C-2.5 2.4-1.2 3.8 0 4.8 1.2 3.8 2.5 2.4 2.7.5V-5Z", SKIN[1]);
-    line("M-3.6.2C-3 2.8-1.4 4.4 0 5.6 1.4 4.4 3 2.8 3.6.2", 1.3, TRIM);
+    line("M-3.6.2C-3 2.8-1.4 4.4 0 5.6 1.4 4.4 3 2.8 3.6.2", 1.3, trim);
     fill("M-2.7-3C-1 0 1.6 0 2.7-3.2V-5H-2.7Z", SKIN[0]);
     // Hair behind the face.
     inked(`M-6-16C${k(-9.5, 1)}-13 ${k(-9, 1)}-8 ${k(-7.4, 1)}-4.5-6-5.5-5.5-6.5-5-8H5C5.5-6.5 6-5.5 ${k(7.4, 1)}-4.5 ${k(9, 1)}-8 ${k(9.5, 1)}-13 6-16Z`, HAIR[0]);
@@ -300,7 +307,8 @@ function backdrop(pen: CanvasRenderingContext2D, time: number) {
 }
 
 /** Draws one moment of a move in a 120 by 108 space that starts at (0, -8). `when` gives how far along the move is, a little later for parts that follow. */
-function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number) {
+function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number, outfit?: OutfitId | null) {
+  const { top: [TOP, farTop], pants: [PANTS, farPants], trim: [TRIM, farTrim] } = WEAR[outfit ?? "coat"];
   const t = when(0), late = when(0.05);
   const sides = front ? 0 : 1;
   const marching = move === "march" || move === "steady";
@@ -372,7 +380,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
   const tipped = ([x, y]: P, by: number): P => [x * Math.cos(by) - y * Math.sin(by), x * Math.sin(by) + y * Math.cos(by)];
   const shoulder = (side: number): P => { const [x, y] = tipped(across(side, relaxed ? 7.1 : 7.8, TURN.shoulder - twist), relaxed ? 0.12 : 0); return [s[0] + x + Math.sin(-up) * 2, s[1] + y + Math.cos(up) * 2]; };
   const hip = (side: number): P => { const [x, y] = tipped(across(side, 3.8, TURN.hip + twist * 0.5), relaxed ? -0.06 : 0); return [p[0] + x, p[1] + y]; };
-  const tone = (color: Ink, far: boolean) => (far && !front ? FAR.get(color)! : color);
+  const tone = (color: Ink, far: boolean) => (far && !front ? (color === TOP ? farTop : color === PANTS ? farPants : FAR.get(color)!) : color);
 
   const legOf = (q: P, from: P, side: number) => {
     // From the front, a bent knee points at us, so the leg looks almost straight.
@@ -396,7 +404,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     if (front) pen.scale(way * 0.72, 1);
     stroke(pen, SHOES.upper, OUTLINE);
     stroke(pen, SHOES.sole, OUTLINE);
-    for (const [path, color] of [[SHOES.upper, base], [SHOES.shade, shadow], [SHOES.mark, tone(TOP, far)[1]], [SHOES.sole, far && !front ? "#2c7fa8" : TRIM]] as const) {
+    for (const [path, color] of [[SHOES.upper, base], [SHOES.shade, shadow], [SHOES.mark, tone(TOP, far)[1]], [SHOES.sole, far && !front ? farTrim : TRIM]] as const) {
       pen.fillStyle = color;
       pen.fill(path);
     }
@@ -412,7 +420,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     crease(pen, list[2], list[4], 0.95, 0.15, dark);
     crease(pen, list[15], list[14], 0.95, 0.05, dark);
     // A stripe down the side, and the cuff.
-    stroke(pen, curve(new Path2D(), list.slice(3, 17).map((q) => on(q, -0.12))), 1.1, far && !front ? "#2c7fa8" : TRIM);
+    stroke(pen, curve(new Path2D(), list.slice(3, 17).map((q) => on(q, -0.12))), 1.1, far && !front ? farTrim : TRIM);
     const cuff = list.slice(16), edge = shape(cuff, [0.1, 0.2]);
     pen.fillStyle = dark;
     pen.fill(edge);
@@ -460,7 +468,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     stroke(pen, hem, OUTLINE + 0.6);
     colour(pen, cloth, sleeve, blue, work.includes("arms") ? effort : 0);
     crease(pen, sleeve[4], sleeve[3], -0.9, 0, blue[0]);
-    stroke(pen, hem, 1.1, far && !front ? "#2c7fa8" : TRIM);
+    stroke(pen, hem, 1.1, far && !front ? farTrim : TRIM);
   };
   const dumbbell = (q: P) => {
     pole(q[0] - 7, q[1], q[0] + 7, q[1], 1.2, STEEL);
@@ -494,7 +502,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
   const neck: P = [s[0] + Math.sin(up) * 1.5 + (front ? 0 : 1.1 * upright), s[1] - Math.cos(up) * 1.5 - bend * 0.1 - lying * 3];
   const sway = Math.sin(time * 2.8) * 0.5 + Math.max(-1.4, Math.min(1.4, (when(0.06) - t) * 5));
   const tilt = (up > 0 ? up * 0.74 + bend * 0.03 : up * (1 - lying * 0.14)) + (Math.sin(time * 0.9) * 0.03 + Math.sin(time * 0.37) * 0.04) * (1 - lying) + (when(0.1) - t) * 0.25;
-  if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58);
+  if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58, TRIM);
 
   const arms = front ? [farArm, nearArm] : [nearArm];
   for (const { cloth } of arms) stroke(pen, cloth, OUTLINE);
@@ -534,7 +542,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     stroke(pen, collar, 3.4);
     stroke(pen, collar, 1.6, TRIM);
   }
-  if (front) head(pen, neck, up * 0.7 + (relaxed ? 0.05 : 0) + Math.sin(time * 0.6) * 0.035, true, sway, time % 3.7 > 3.58);
+  if (front) head(pen, neck, up * 0.7 + (relaxed ? 0.05 : 0) + Math.sin(time * 0.6) * 0.035, true, sway, time % 3.7 > 3.58, TRIM);
 
   // Hips and legs are one shape. The belt sits on top of the shirt.
   const seat = body.slice(10), pelvis = shape(seat, [0.1, 0.7]);
@@ -628,10 +636,11 @@ function pace(move: MoveId, turn: number): number {
  */
 export function MoveFigure({ move, at, className = "" }: { move: MoveId; /** Holds one moment, from 0 to 1. */ at?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { outfit } = useGear();
   useEffect(() => play(ref.current!, [0, -8, 120], 0.9, (pen, time) => {
     const figure = FIGURES[move], turn = time / (figure.secs ?? 2.7);
-    paint(pen, move, figure, (late) => at ?? pace(move, turn - late), time);
-  }), [move, at]);
+    paint(pen, move, figure, (late) => at ?? pace(move, turn - late), time, outfit);
+  }), [move, at, outfit]);
   return <canvas ref={ref} aria-hidden className={`move-figure aspect-[10/9] ${className}`} />;
 }
 
@@ -640,10 +649,11 @@ const FACING: Pose = { p: [61.2, 53.4], s: [59.4, 27.6], f: [51.5, 92.3], f2: [6
 /** The hunter standing and facing us, breathing. Anything inside is drawn on top, in the same space. */
 export function StandingHunter({ className = "", children }: { className?: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { outfit } = useGear();
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return play(ref.current!, [34, -2, 52], 100 / 52, (pen, time) => paint(pen, null, { a: FACING, b: FACING, knee: -1, elbow: 1, elbow2: -1, front: true }, () => 0, still ? 0 : time));
-  }, []);
+    return play(ref.current!, [34, -2, 52], 100 / 52, (pen, time) => paint(pen, null, { a: FACING, b: FACING, knee: -1, elbow: 1, elbow2: -1, front: true }, () => 0, still ? 0 : time, outfit));
+  }, [outfit]);
   return (
     <div aria-hidden className={`relative aspect-[52/100] ${className}`}>
       <canvas ref={ref} className="size-full" />

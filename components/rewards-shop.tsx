@@ -1,40 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { formatDay, today } from "@/lib/date";
 import type { Hero } from "@/lib/hero";
-import { play, wakeSound } from "@/lib/sound";
-import { AURA_IDS, AURAS, MAX_TREATS, SHIELD_PRICE, shieldsNow, treatSchema, TREAT_IDEAS, type ShopAction } from "@/lib/shop";
+import { play } from "@/lib/sound";
+import { MAX_TREATS, SHIELD_PRICE, shieldsNow, treatSchema, TREAT_IDEAS, type ShopAction } from "@/lib/shop";
 import { MAX_SHIELDS } from "@/lib/streak";
 import { Dungeon } from "./art/dungeon";
 import { Embers } from "./art/embers";
-import { HunterPortrait } from "./art/hunter-portrait";
 import { Living } from "./art/living";
 import owl from "./art/pictures/owl.webp";
+import { Buy } from "./buy";
 import { Icon } from "./icons";
 import { ErrorText, Field, Panel, PanelTitle } from "./ui";
+import { Wardrobe } from "./wardrobe";
 
 const number = new Intl.NumberFormat("en-PH");
 type Act = (key: string, action: ShopAction, said: string) => Promise<boolean>;
-
-/** A price button that asks twice, and says what is missing. */
-function Buy({ price, gold, busy, label, onBuy }: { price: number; gold: number; busy: boolean; label: string; onBuy: () => void }) {
-  const [sure, setSure] = useState(false);
-  useEffect(() => {
-    if (!sure) return;
-    const timer = setTimeout(() => setSure(false), 5000);
-    return () => clearTimeout(timer);
-  }, [sure]);
-  const short = price - gold;
-  if (short > 0) return <p className="py-2 text-base text-mist">{number.format(price)} gold<span className="block">{number.format(short)} more to go</span></p>;
-  return (
-    <button type="button" className={`btn w-full ${sure ? "btn-primary" : ""}`} disabled={busy} aria-label={sure ? `Confirm: ${label} for ${price} gold` : `${label} for ${price} gold`}
-      onClick={() => { wakeSound(); if (sure) onBuy(); setSure(!sure); }}>
-      {busy ? "Saving…" : sure ? "Tap to confirm" : <><Icon name="gold" className="size-5 text-gold" />{number.format(price)}</>}
-    </button>
-  );
-}
 
 export function RewardsShop({ hero }: { hero: Hero }) {
   const day = today();
@@ -55,7 +38,7 @@ export function RewardsShop({ hero }: { hero: Hero }) {
       await api("/api/shop", { method: "POST", body: action });
       delete tries.current[key];
       setSaid(words);
-      if (["shield", "aura", "treat"].includes(action.do)) {
+      if (["shield", "gear", "treat"].includes(action.do)) {
         setSales((n) => n + 1);
         play("win");
       }
@@ -82,6 +65,8 @@ export function RewardsShop({ hero }: { hero: Hero }) {
         <p className="shop-purse"><Icon name="gold" className="size-7" /><span className="tabular-nums">{number.format(gold)}</span><span className="sr-only">gold</span></p>
       </div>
 
+      <Wardrobe hero={hero} busy={busy} act={act} idFor={idFor} problem={problem} />
+
       <Treats hero={hero} busy={busy} act={act} idFor={idFor} problem={problem} />
 
       <Panel className="space-y-3">
@@ -93,29 +78,6 @@ export function RewardsShop({ hero }: { hero: Hero }) {
         {shields >= MAX_SHIELDS ? <p className="text-mist">You are full. Come back after one is used.</p>
           : <Buy label="Buy a streak shield" price={SHIELD_PRICE} gold={gold} busy={busy === "shield"} onBuy={() => act("shield", { do: "shield", id: idFor("shield") }, "A fine shield. May you never need it.")} />}
         {problem("shield")}
-      </Panel>
-
-      <Panel className="space-y-3">
-        <PanelTitle icon="name">Auras</PanelTitle>
-        <p className="text-mist">New colours for your portrait and your blade. Yours forever once bought.</p>
-        <ul className="grid grid-cols-2 gap-2">
-          {[null, ...AURA_IDS].map((id) => {
-            const key = `aura-${id}`, worn = (shop.wearing ?? null) === id, owned = !id || shop.auras?.includes(id);
-            const label = id ? AURAS[id].label : "Original";
-            return (
-              <li key={key} className="ware" data-worn={worn || undefined}>
-                <HunterPortrait path={hero.profile.path} progress={1} aura={id} className="mx-auto w-28" />
-                <h3 className="font-display text-lg leading-tight font-semibold">{label}</h3>
-                <div className="mt-auto">
-                  {worn ? <p className="flex min-h-11 items-center justify-center gap-2 font-medium text-gold"><Icon name="check" className="size-5" />Wearing</p>
-                    : owned ? <button type="button" className="btn w-full" disabled={busy === key} aria-label={`Wear ${label}`} onClick={() => act(key, { do: "wear", aura: id }, "That suits you.")}>{busy === key ? "Saving…" : "Wear"}</button>
-                    : <Buy label={`Buy the ${label} aura`} price={AURAS[id!].price} gold={gold} busy={busy === key} onBuy={() => act(key, { do: "aura", id: idFor(key), aura: id! }, "Ooh. That suits you.")} />}
-                  {problem(key)}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
       </Panel>
 
       {!!shop.receipts?.length && (
@@ -161,7 +123,7 @@ function Treats({ hero, busy, act, idFor, problem }: { hero: Hero; busy: string;
   }
 
   return (
-    <Panel lit className="space-y-3">
+    <Panel className="space-y-3">
       <PanelTitle icon="shop">My real-life rewards</PanelTitle>
       {!treats.length && !adding && <p>Promise yourself something nice, set a price, then buy it with the gold you earn. A full day of quests is about 50 gold.</p>}
       <ul className="space-y-2">

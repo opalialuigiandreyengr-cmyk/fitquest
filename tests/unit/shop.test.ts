@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Progress } from "@/lib/game";
 import { applyReward } from "@/lib/quests";
-import { actionSchema, AURA_IDS, AURAS, MAX_TREATS, SHIELD_PRICE, shieldsNow, shopChange, type ShopAction } from "@/lib/shop";
+import { actionSchema, GEAR, MAX_TREATS, SHIELD_PRICE, shieldsNow, shopChange, type ShopAction } from "@/lib/shop";
 
 const DAY = "2027-01-04";
 type H = Parameters<typeof shopChange>[0];
@@ -17,18 +17,30 @@ const movie = { do: "add", id: uuid(1), treat: { name: "Movie night", price: 150
 
 describe("rewards shop", () => {
   it("sells an aura once and puts it on", () => {
-    const h = run(hero(200), { do: "aura", id: uuid(9), aura: "ember" });
+    const h = run(hero(200), { do: "gear", id: uuid(9), kind: "aura", item: "ember" });
     expect(h.progress.gold).toBe(50);
     expect(h.shop).toMatchObject({ auras: ["ember"], wearing: "ember" });
-    expect(shopChange(h, DAY, { do: "aura", id: uuid(8), aura: "ember" })).toBeNull();
+    expect(shopChange(h, DAY, { do: "gear", id: uuid(8), kind: "aura", item: "ember" })).toBeNull();
   });
   it("says how much gold is missing", () => {
-    for (const aura of AURA_IDS) expect(shopChange(hero(AURAS[aura].price - 7), DAY, { do: "aura", id: uuid(1), aura })).toBe("You need 7 more gold for that.");
+    for (const kind of ["aura", "blade", "outfit"] as const)
+      for (const [item, { price }] of Object.entries(GEAR[kind])) expect(shopChange(hero(price - 7), DAY, { do: "gear", id: uuid(1), kind, item })).toBe("You need 7 more gold for that.");
   });
   it("wears only what is owned, and can take it off", () => {
-    expect(shopChange(hero(0), DAY, { do: "wear", aura: "void" })).toContain("don't own");
-    const h = run(hero(0, { shop: { auras: ["void"], wearing: "void" } }), { do: "wear", aura: null });
+    expect(shopChange(hero(0), DAY, { do: "wear", kind: "aura", item: "void" })).toContain("don't own");
+    const h = run(hero(0, { shop: { auras: ["void"], wearing: "void" } }), { do: "wear", kind: "aura", item: null });
     expect(h.shop).toStrictEqual({ auras: ["void"] });
+  });
+  it("keeps blades, outfits and auras apart", () => {
+    let h = run(hero(2000, { shop: { auras: ["jade"], wearing: "jade" } }), { do: "gear", id: uuid(1), kind: "blade", item: "kalis" });
+    h = run(run(h, { do: "gear", id: uuid(2), kind: "outfit", item: "wolf" }), { do: "gear", id: uuid(3), kind: "blade", item: "moon" });
+    expect(h.shop).toMatchObject({ auras: ["jade"], wearing: "jade", blades: ["kalis", "moon"], blade: "moon", outfits: ["wolf"], outfit: "wolf" });
+    expect(h.progress.gold).toBe(2000 - 300 - 450 - 600);
+    expect(run(h, { do: "wear", kind: "blade", item: "kalis" }).shop).toMatchObject({ blade: "kalis", outfit: "wolf" });
+    expect(shopChange(h, DAY, { do: "wear", kind: "outfit", item: "kalis" })).toContain("don't own");
+  });
+  it("sells only what exists", () => {
+    for (const item of ["excalibur", "constructor", "__proto__", "ember", ""]) expect(shopChange(hero(9999), DAY, { do: "gear", id: uuid(1), kind: "blade", item })).toBe("That isn't for sale.");
   });
   it("adds a shield, up to two, and never charges a retry", () => {
     const buy = (n: number) => ({ do: "shield", id: uuid(n) }) as const;

@@ -88,14 +88,15 @@ void main() {
 }`;
 
 /** A drawing that breathes and sways. Shows the plain picture with effects off, or where the phone can't do it. */
-export function Living({ src, motion, fade = 0, className = "" }: { src: string; motion: Motion; /** Where it starts melting into the dark, from 0 to 1. */ fade?: number; className?: string }) {
+export function Living({ src, under, motion, fade = 0, className = "" }: { src: string; /** A second picture of the same size, behind the first. They move as one. */ under?: string; motion: Motion; /** Where it starts melting into the dark, from 0 to 1. */ fade?: number; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const effects = useEffects();
 
   useEffect(() => {
     if (!effects) return;
     const holder = box.current!;
-    const picture = holder.querySelector("img")!;
+    const pictures = [...holder.querySelectorAll("img")];
+    const show = (how: string) => pictures.forEach((p) => { p.style.visibility = how; });
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false });
     if (!gl) return;
@@ -107,7 +108,7 @@ export function Living({ src, motion, fade = 0, className = "" }: { src: string;
       gone = true;
       cancelAnimationFrame(frame);
       canvas.remove();
-      picture.style.visibility = "";
+      show("");
     };
 
     const build = (type: number, text: string) => {
@@ -141,17 +142,24 @@ export function Living({ src, motion, fade = 0, className = "" }: { src: string;
         }
         gl!.uniform1f(time, (now / 1000) % 3600);
         gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-        picture.style.visibility = "hidden";
+        show("hidden");
       }
       frame = requestAnimationFrame(tick);
     }
     const wake = () => { if (ready && !frame && !gone) frame = requestAnimationFrame(tick); };
 
-    picture.decode().then(() => {
+    Promise.all(pictures.map((p) => p.decode())).then(() => {
       if (gone) return;
+      let art: TexImageSource = pictures[0];
+      if (pictures.length > 1) {
+        const both = Object.assign(document.createElement("canvas"), { width: pictures[0].naturalWidth, height: pictures[0].naturalHeight });
+        const pen = both.getContext("2d")!;
+        for (const p of pictures) pen.drawImage(p, 0, 0, both.width, both.height);
+        art = both;
+      }
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art);
       for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
       holder.append(canvas);
       ready = true;
@@ -171,10 +179,11 @@ export function Living({ src, motion, fade = 0, className = "" }: { src: string;
       // Phones allow only a few of these at once.
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [effects, src, motion, fade]);
+  }, [effects, src, under, motion, fade]);
 
   return (
     <div ref={box} aria-hidden className={`living ${className}`}>
+      {under && <img src={under} alt="" draggable={false} />}
       <img src={src} alt="" draggable={false} style={fade ? { maskImage: `linear-gradient(#000 ${fade * 100}%, transparent 97%)`, WebkitMaskImage: `linear-gradient(#000 ${fade * 100}%, transparent 97%)` } : undefined} />
     </div>
   );

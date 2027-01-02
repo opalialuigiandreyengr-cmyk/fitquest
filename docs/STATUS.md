@@ -137,10 +137,12 @@ Update this file whenever a step is finished.
 - Saving while offline: water, meals, quests, sleep, mood and workouts show at once, wait on the phone, and send by themselves, up
   to 7 days late. They count for the day they were made. Weight, measurements, fasting, the shop, boss rewards, own foods and
   anything with AI still need internet.
+- Wardrobe in the shop: five blades (Kampilan, Fire kalis, Frost shard, Moon scythe, Dawn greatsword) and four outfits (Salakot
+  wanderer, Wolf pelt, Eclipse plate, Sun regalia), next to the auras. Anything can be tried on before buying. They are drawn on
+  the portrait and in every fight, and outfits also colour the exercise figure. They are for looks only and give no stats.
 
 ## Next, in small steps
-1. More for the shop: blades and outfits that change the drawing.
-2. Loading a full copy back in.
+1. Loading a full copy back in.
 
 ## Not done or not tested
 - Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.

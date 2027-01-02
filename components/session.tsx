@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
+import type { AuraId, BladeId, OutfitId } from "@/lib/shop";
 import { keepOffline } from "@/lib/offline";
 import { openOutbox } from "@/lib/outbox";
 import { refreshPhone } from "@/lib/push";
@@ -22,10 +23,15 @@ type Session =
 
 const Context = createContext<Session & { retry: () => void }>({ status: "loading", retry: () => {} });
 export const useSession = () => useContext(Context);
-/** The aura the hero wears, if any. */
-export function useAura() {
+/** What the hero wears. A `look` from the shop shows something else, and null in it means the original. */
+export function useGear(look: { aura?: string | null; blade?: string | null; outfit?: string | null } = {}) {
   const session = useSession();
-  return session.status === "ready" ? session.hero.shop?.wearing : undefined;
+  const { wearing, blade, outfit } = (session.status === "ready" && session.hero.shop) || {};
+  return {
+    aura: (look.aura === undefined ? wearing : look.aura) as AuraId | null | undefined,
+    blade: (look.blade === undefined ? blade : look.blade) as BladeId | null | undefined,
+    outfit: (look.outfit === undefined ? outfit : look.outfit) as OutfitId | null | undefined,
+  };
 }
 
 /** Where someone may be. Null means wherever they are is fine. */

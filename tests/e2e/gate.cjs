@@ -124,7 +124,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
       await btn("Continue").click();
       await gate.locator("h3").waitFor();
       await p.waitForTimeout(700);
-      drawn &&= await gate.locator("img").evaluateAll((all) => all.length === 3 && all.every((i) => i.complete && i.naturalWidth > 500));
+      drawn &&= await gate.locator("img").evaluateAll((all) => all.length === 4 && all.every((i) => i.complete && i.naturalWidth > 500));
       await shot("g-" + monster);
     }
     ok("every guardian and its hall are drawn", drawn);

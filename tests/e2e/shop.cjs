@@ -1,4 +1,4 @@
-// Rewards shop: real-life rewards, a streak shield, auras, confirming, undo, and what the server refuses.
+// Rewards shop: real-life rewards, a streak shield, blades, outfits and auras, confirming, undo, and what the server refuses.
 // Start `npm run dev:local` first, then: node tests/e2e/shop.cjs
 // Screenshots go to tests/e2e/shots. BASE_URL and CHROME_PATH override the defaults.
 const { chromium } = require("playwright-core");
@@ -86,16 +86,41 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await p.getByText("You are full.", { exact: false }).waitFor();
     ok("two shields is the most", await gold() === 1760);
 
+    const room = panel("Wardrobe"), wearing = (name) => room.locator("li", { hasText: name }).getByText("Wearing").waitFor();
+    const shot = async (name) => { await room.evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(700); await p.screenshot({ path: `${S}/${name}.png` }); };
+    const pictures = () => room.locator(".wear-hunter img").evaluateAll((all) => all.map((i) => i.src.split("/").pop().split(".")[0]).join());
+    await shot("s-wardrobe");
+    await btn("Try Moon scythe").click();
+    await room.getByText("Trying it on").waitFor();
+    await shot("s-moon");
+    ok("a blade can be tried on for free", await pictures() === "blade-moon,hunter" && await gold() === 1760);
+    await btn("Outfits").click();
+    await btn("Try Wolf pelt").click();
+    ok("a tried blade and outfit show together", await pictures() === "blade-moon,hunter-wolf");
+    await shot("s-wolf");
+    await btn("Back to mine").click();
+    ok("one tap goes back to what is worn", await pictures() === "blade-light,hunter");
+    await btn("Try Salakot wanderer").click();
+    await buy("Buy the Salakot wanderer", 300);
+    await wearing("Salakot wanderer");
+    await btn("Blades").click();
+    await btn("Try Fire kalis").click();
+    await buy("Buy the Fire kalis", 300);
+    await wearing("Fire kalis");
+    ok("blades and outfits are worn when bought", await gold() === 1160 && await pictures() === "blade-kalis,hunter-wanderer");
+    await shot("s-worn");
+    await btn("Auras").click();
+    await btn("Try Ember").click();
     await buy("Buy the Ember aura", 150);
-    await panel("Auras").locator("[data-worn]", { hasText: "Ember" }).waitFor();
-    await buy("Buy the Royal gold aura", 500);
-    await panel("Auras").locator("[data-worn]", { hasText: "Royal gold" }).waitFor();
-    ok("an aura is worn when bought", await gold() === 1110);
+    await wearing("Ember");
+    await btn("Try Original").click();
+    await btn("Wear Original").click();
+    await wearing("Original");
+    await btn("Try Ember").click();
     await btn("Wear Ember").click();
-    await panel("Auras").locator("[data-worn]", { hasText: "Ember" }).waitFor();
-    await panel("Auras").scrollIntoViewIfNeeded();
-    await p.waitForTimeout(500);
-    await panel("Auras").screenshot({ path: S + "/s-auras.png" });
+    await wearing("Ember");
+    ok("changing between owned gear is free", await gold() === 1010);
+    await shot("s-auras");
     await p.setViewportSize({ width: 320, height: 568 });
     await p.waitForTimeout(300);
     await p.screenshot({ path: S + "/s-small.png", fullPage: true });
@@ -108,11 +133,14 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     ok("going back starts at the top", await p.evaluate(() => scrollY) === 0);
     ok("the portrait wears the aura", await p.locator("svg circle[fill='#8a1f16']").count() > 0);
     await p.screenshot({ path: S + "/s-hero.png" });
+    const shown = () => p.locator("img").evaluateAll((all) => all.map((i) => i.src).join());
+    ok("the portrait wears the outfit", /vanguard-wanderer/.test(await shown()));
     await p.getByRole("navigation").getByRole("link", { name: "Quests", exact: true }).click();
     await p.getByRole("img", { name: "2 of 2 shields" }).waitFor();
     ok("the quest tab shows the two shields", true);
     await p.locator(".gate-card:not(.boss-card)").getByRole("button").click();
     await p.waitForTimeout(1500);
+    ok("the fight shows the blade and outfit", /blade-kalis.*hunter-wanderer/.test(await shown()));
     await p.screenshot({ path: S + "/s-blade.png" });
 
     // Undoing a quest after spending everything
@@ -128,9 +156,9 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
     await setGold(100);
     const codes = [];
-    for (const a of [{ do: "aura", id: id(1), aura: "void" }, { do: "wear", aura: "void" }, { do: "add", id: id(2), treat: { name: "Cheat", price: -500 } }, { do: "gold", id: id(3) }]) codes.push((await api("/api/shop", a)).status());
+    for (const a of [{ do: "gear", id: id(1), kind: "blade", item: "dawn" }, { do: "wear", kind: "outfit", item: "sun" }, { do: "gear", id: id(7), kind: "blade", item: "constructor" }, { do: "add", id: id(2), treat: { name: "Cheat", price: -500 } }, { do: "gold", id: id(3) }]) codes.push((await api("/api/shop", a)).status());
     const stranger = (await p.request.post(B + "/api/shop", { data: { do: "shield", id: id(4) } })).status();
-    ok("the server refuses cheating", codes.join() === "409,409,400,400" && stranger === 401 && await gold() === 100);
+    ok("the server refuses cheating", codes.join() === "409,409,409,400,400" && stranger === 401 && await gold() === 100);
     await api("/api/shop", { do: "add", id: id(5), treat: { name: "Nap", price: 30 } });
     await Promise.all([1, 2, 3].map(() => api("/api/shop", { do: "treat", id: id(6), treat: id(5) })));
     ok("the same purchase sent three times pays once", await gold() === 70);

@@ -63,6 +63,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `components/gate-run.ts` is the fight's state (kept on the phone), `gate-battle.tsx` its screen.
 - Big game effects go under `:where(html[data-effects="full"])` in `globals.css`, or check `fullEffects()` (`lib/effects.ts`).
 - Pictures in `components/art/pictures` are made from `scripts/art/sculpt.glsl`. Change that, not the pictures.
+  Run `render.cjs 960 hunter hunter-wolf blade-kalis` for the hero from behind and blades, and `720` for portraits. A blade lies
+  under the body as its own picture, so any blade fits any outfit. New gear needs an entry in `lib/shop.ts` and its pictures.
 - Style: 2D anime. Flat tones with hard edges, ink outlines (`#070a1e`), no soft gradients on objects. `Living` moves a picture.
 - Decorative frames use `overflow: clip`. With `hidden`, a tap can scroll the picture inside and get lost.
 - The top bar colour `#0e1d47` must match in `.top-rail`, `.sheet-head` and `.sub-head`.

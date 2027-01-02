@@ -15,7 +15,8 @@ export function GateCard() {
   const { uid, day, hero, saved } = useGame();
   const plan = useMemo(() => planFor(hero.profile, day), [hero.profile, day]);
   const [run, save] = useRun(uid, day);
-  const [open, setOpen] = useState(false);
+  // Counts up each time it opens and turns negative when closed. A late "closed" from the last window can't shut a new one.
+  const [open, setOpen] = useState(0);
 
   if (saved === undefined) return <div className="gate-card bone" />;
   // Every move can be ruled out by injuries. The daily quest is still there.
@@ -35,10 +36,10 @@ export function GateCard() {
           <p className="text-mist">{done ? `${done.minutes} ${done.minutes === 1 ? "minute" : "minutes"}, well fought` : run ? `${setsLeft(run)} hits left` : `${plan.minutes} min, ${plan.steps.length} moves`}</p>
           {done
             ? <p className="mt-3 flex items-center gap-2 text-gold"><Icon name="check" className="size-5" />New gate at midnight</p>
-            : <button type="button" className="btn btn-primary gate-go mt-3" onClick={() => setOpen(true)}>{run ? "Continue" : "Enter"}</button>}
+            : <button type="button" className="btn btn-primary gate-go mt-3" onClick={() => setOpen((n) => Math.abs(n) + 1)}>{run ? "Continue" : "Enter"}</button>}
         </div>
       </section>
-      {open && <GateBattle plan={plan} run={run} save={save} onClose={() => setOpen(false)} />}
+      {open > 0 && <GateBattle key={open} plan={plan} run={run} save={save} onClose={() => setOpen((n) => (n === open ? -n : n))} />}
     </>
   );
 }

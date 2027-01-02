@@ -1,9 +1,21 @@
 "use client";
 
-import { useAura } from "@/components/session";
-import { AURAS, type AuraId } from "@/lib/shop";
+import { useGear } from "@/components/session";
+import { AURAS, type OutfitId } from "@/lib/shop";
 import type { Profile } from "@/lib/profile";
 import { Living } from "./living";
+import vanguardWanderer from "./pictures/vanguard-wanderer.webp";
+import vanguardWolf from "./pictures/vanguard-wolf.webp";
+import vanguardEclipse from "./pictures/vanguard-eclipse.webp";
+import vanguardSun from "./pictures/vanguard-sun.webp";
+import rangerWanderer from "./pictures/ranger-wanderer.webp";
+import rangerWolf from "./pictures/ranger-wolf.webp";
+import rangerEclipse from "./pictures/ranger-eclipse.webp";
+import rangerSun from "./pictures/ranger-sun.webp";
+import sentinelWanderer from "./pictures/sentinel-wanderer.webp";
+import sentinelWolf from "./pictures/sentinel-wolf.webp";
+import sentinelEclipse from "./pictures/sentinel-eclipse.webp";
+import sentinelSun from "./pictures/sentinel-sun.webp";
 import ranger from "./pictures/ranger.webp";
 import sentinel from "./pictures/sentinel.webp";
 import vanguard from "./pictures/vanguard.webp";
@@ -14,12 +26,18 @@ const LOOKS: Record<Profile["path"], { src: string; sky: string; ray: string }> 
   sentinel: { src: sentinel.src, sky: "#3a2f8f", ray: "#6a5be0" },
 };
 
+/** The same hero in clothes from the shop. */
+const DRESSED: Record<Profile["path"], Record<OutfitId, string>> = {
+  vanguard: { wanderer: vanguardWanderer.src, wolf: vanguardWolf.src, eclipse: vanguardEclipse.src, sun: vanguardSun.src },
+  ranger: { wanderer: rangerWanderer.src, wolf: rangerWolf.src, eclipse: rangerEclipse.src, sun: rangerSun.src },
+  sentinel: { wanderer: sentinelWanderer.src, wolf: sentinelWolf.src, eclipse: sentinelEclipse.src, sun: sentinelSun.src },
+};
+
 /** The hero inside a ring that fills as XP grows. `live` makes it breathe, for where it is shown large. */
-export function HunterPortrait({ path, progress, live = false, aura, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; /** Shows this aura instead of the one being worn. */ aura?: AuraId | null; className?: string }) {
-  const worn = useAura();
-  const shown = aura === undefined ? worn : aura;
-  const { src } = LOOKS[path];
-  const { sky, ray } = shown ? AURAS[shown] : LOOKS[path];
+export function HunterPortrait({ path, progress, live = false, look, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; /** Shows this instead of what is worn. */ look?: Parameters<typeof useGear>[0]; className?: string }) {
+  const { aura, outfit } = useGear(look);
+  const src = outfit ? DRESSED[path][outfit] : LOOKS[path].src;
+  const { sky, ray } = aura ? AURAS[aura] : LOOKS[path];
   return (
     <div aria-hidden className={`relative aspect-square ${className}`}>
       <svg viewBox="-20 -20 240 240" className="absolute inset-0 size-full">

@@ -27,6 +27,13 @@ const ALL = {
 };
 // Each guardian has its own hall, lit by the colour of its gate.
 for (const name of ["golem", "wolf", "knight", "wisp", "toad"]) ALL[`hall-${name}`] = { kind: 5, tone: name === "toad" ? [0.35, 0.95, 0.4] : ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
+// Gear from the shop: the hero from behind and each portrait in every outfit, and each blade by itself.
+const OUTFITS = { wanderer: [1, 0.66, 0.3], wolf: [0.5, 0.92, 1], eclipse: [0.68, 0.38, 1], sun: [1, 0.8, 0.36] };
+Object.entries(OUTFITS).forEach(([name, tone], i) => {
+  for (const who of ["hunter", "vanguard", "ranger", "sentinel"]) ALL[`${who}-${name}`] = { ...ALL[who], outfit: i + 1, tone };
+});
+const BLADES = { light: ALL.hunter.tone, kampilan: [0.4, 0.85, 1], kalis: [1, 0.5, 0.16], frost: [0.4, 0.82, 1], moon: [0.72, 0.45, 1], dawn: [1, 0.8, 0.36] };
+Object.entries(BLADES).forEach(([name, tone], blade) => { ALL[`blade-${name}`] = { ...ALL.hunter, blade, tone }; });
 (async () => {
   const size = Number(process.argv[2]) || 900;
   const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(ALL);
@@ -38,10 +45,10 @@ for (const name of ["golem", "wolf", "knight", "wisp", "toad"]) ALL[`hall-${name
   const queue = [...names];
   await Promise.all([1, 2, 3].map(async () => { for (let name; (name = queue.shift()); ) await draw(name); }));
   async function draw(name) {
-    const { kind, look = 0, gate = 0, moon = "vec2(0)", tone, yaw, zoom, camy, lift } = ALL[name];
+    const { kind, look = 0, outfit = 0, blade, gate = 0, moon = "vec2(0)", tone, yaw, zoom, camy, lift } = ALL[name];
     const f = (n) => n.toFixed(4);
     const frames = 1;
-    const shader = `#version 300 es\n#define KIND ${kind}\n#define LOOK ${look}\n#define GATE_ON ${gate}\n#define MOON ${moon}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
+    const shader = `#version 300 es\n#define KIND ${kind}\n#define LOOK ${look}\n#define OUTFIT ${outfit}\n${blade === undefined ? "" : `#define BLADE ${blade}\n`}#define GATE_ON ${gate}\n#define MOON ${moon}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
     const page = await browser.newPage();
     page.setDefaultTimeout(0);
     const url = await page.evaluate(async ({ shader, size, tone, frames }) => {

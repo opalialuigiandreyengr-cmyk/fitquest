@@ -32,7 +32,8 @@ export function BossCard() {
   const { day, saved } = useGame();
   const { id, today, log } = useBoss();
   const effects = useEffects();
-  const [open, setOpen] = useState(false);
+  // Counts up each time it opens and turns negative when closed. A late "closed" from the last window can't shut a new one.
+  const [open, setOpen] = useState(0);
   const [blow, setBlow] = useState({ n: 0, damage: 0 });
   const before = useRef<number | undefined>(undefined);
   const beast = useRef<HTMLSpanElement>(null);
@@ -60,7 +61,7 @@ export function BossCard() {
   const hp = hpLeft(log.now), full = maxHp(log.now);
   return (
     <>
-      <button type="button" className="gate-card boss-card" style={{ "--tone": BOSS_TONES[shown] } as React.CSSProperties} onClick={() => setOpen(true)}>
+      <button type="button" className="gate-card boss-card" style={{ "--tone": BOSS_TONES[shown] } as React.CSSProperties} onClick={() => setOpen((n) => Math.abs(n) + 1)}>
         <Dungeon id={shown} className="absolute inset-0" />
         <span ref={beast} className={`gate-card-beast ${beaten ? "opacity-35 grayscale" : ""}`}><Monster id={shown} className="w-full" /></span>
         {effects && blow.n > 0 && <span key={blow.n} aria-hidden className="boss-hit">{blow.damage}</span>}
@@ -78,7 +79,7 @@ export function BossCard() {
               </>}
         </span>
       </button>
-      {open && <BossFight onClose={() => setOpen(false)} />}
+      {open > 0 && <BossFight key={open} onClose={() => setOpen((n) => (n === open ? -n : n))} />}
     </>
   );
 }
