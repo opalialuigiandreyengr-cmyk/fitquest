@@ -153,8 +153,8 @@ Update this file whenever a step is finished.
   lantern (`tally.quests`), and lanterns open chapters, so the road leads to the goal without ever counting kilos. A finished
   chapter pays 40 XP and 30 gold once, in order, and can be read again. Tala, the Idle King and five places were drawn for it.
 - Exercise (a panel on the Log tab, and `/progress/activities`): twelve kinds typed in by hand (`/log/exercise`), with distance or gym sets
-  where they fit, and walks, runs, hikes and rides recorded with GPS (`/log/record`). Recording shows distance, time, pace, a drawn
-  route and each kilometre, can pause, and survives closing the app. Records show the farthest, and the fastest 1 and 5 km (not for
+  where they fit, and walks, runs, hikes and rides recorded with GPS (`/log/record`). Recording shows distance, time, pace, the
+  route on a real street map (OpenStreetMap, drawn in our own night colours) and each kilometre, can pause, and survives closing the app. Records show the farthest, and the fastest 1 and 5 km (not for
   anyone with a health flag). 10 minutes or more pays 20 XP and 5 gold once a day. Walks and runs can clear the steps quest.
 
 ## Next, in small steps

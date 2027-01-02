@@ -2,7 +2,7 @@ import { useId } from "react";
 
 const INK = "#070a1e", W = 320, PAD = 26;
 
-/** The way someone went, drawn as a trail on a hunter's chart. North is up. It is only the line: no streets, and nothing is sent to a map company. */
+/** The way someone went, drawn as a trail on a hunter's chart. North is up. It is only the line, for when the street map (`RouteMap`) can't load. */
 export function RouteArt({ points, live, label, height = 220, className = "" }: { points: readonly (readonly number[])[]; live?: boolean; label: string; height?: number; className?: string }) {
   const id = useId();
   const wide = Math.cos(((points[0]?.[0] ?? 14) * Math.PI) / 180);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { clock, kindOf, kmText, nameOf, setText, speedText, summaryOf, type Activity } from "@/lib/activity";
 import { openRoute } from "@/lib/track";
-import { RouteArt } from "./art/route-art";
 import { Icon } from "./icons";
+import { RouteMap } from "./route-map";
 
 /** Minutes for each kilometre. A longer bar is a faster one. */
 export function Splits({ type, splits }: { type: Activity["type"]; splits: number[] }) {
@@ -25,10 +25,12 @@ export function Splits({ type, splits }: { type: Activity["type"]; splits: numbe
 /** One exercise. Opens to show its route, kilometres, sets and note. */
 export function ActivityCard({ act, when, record, onRemove }: { act: Activity; when?: string; record?: string; onRemove?: () => Promise<void> }) {
   const [sure, setSure] = useState(false);
-  const { gps } = act, route = gps?.route ? openRoute(gps.route) : [];
+  // The map only loads once it is wanted.
+  const [opened, setOpened] = useState(false);
+  const { gps } = act, route = useMemo(() => (gps?.route ? openRoute(gps.route) : []), [gps?.route]);
   const began = gps && new Date(gps.start).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
   return (
-    <details className="past" style={{ "--tone": "#2f93d6" } as React.CSSProperties} onToggle={() => setSure(false)}>
+    <details className="past" style={{ "--tone": "#2f93d6" } as React.CSSProperties} onToggle={(e) => { if (e.target !== e.currentTarget) return; setSure(false); setOpened(e.currentTarget.open); }}>
       <summary>
         <span className="icon-plate size-11!"><Icon name={kindOf(act.type).icon} /></span>
         <span className="min-w-0 flex-1">
@@ -39,7 +41,7 @@ export function ActivityCard({ act, when, record, onRemove }: { act: Activity; w
         <Icon name="chevron" className="past-arrow size-5 text-mist" />
       </summary>
       <div className="space-y-3 border-t border-line p-3">
-        {route.length > 1 && <RouteArt points={route} label={`The route, ${kmText(act.km!)}`} className="w-full" />}
+        {opened && route.length > 1 && <RouteMap points={route} label={`The route, ${kmText(act.km!)}`} />}
         {gps && (
           <dl className="space-y-1">
             <div className="flex justify-between gap-4"><dt className="text-mist">Started</dt><dd>{began}</dd></div>

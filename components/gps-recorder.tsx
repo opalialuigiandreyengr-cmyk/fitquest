@@ -9,9 +9,9 @@ import { clearTrack, pause, resume, startTrack, useRecorder, type Signal } from 
 import { wakeSound } from "@/lib/sound";
 import { endOf, finishTrack, lately, metersOf, secsOf, simpler, splitsOf, type Track } from "@/lib/track";
 import { Splits } from "./activity-card";
-import { RouteArt } from "./art/route-art";
 import { saveActivity } from "./exercise-form";
 import { Icon } from "./icons";
+import { RouteMap } from "./route-map";
 import { ErrorText, Panel, PanelTitle } from "./ui";
 import { useDays } from "./use-days";
 import { useNow } from "./use-now";
@@ -53,7 +53,7 @@ function Ready({ hero, signal }: { hero: Hero; signal: Signal }) {
           <li>Watch the road, not the screen.</li>
           {hero.profile.healthFlags.length > 0 && <li>Go at a pace where you can still talk. Stop if you feel chest pain, dizzy or unwell.</li>}
         </ul>
-        <p className="text-base text-mist">Your route is saved only in your own account. You can leave it out when you finish.</p>
+        <p className="text-base text-mist">Your route is saved only in your own account, and you can leave it out when you finish. To draw the streets, FitQuest asks OpenFreeMap, a free open-source map, for the area around you. Your route and your name are not sent.</p>
       </Panel>
     </>
   );
@@ -96,7 +96,7 @@ function Live({ track, signal, onFinish }: { track: Track; signal: Signal; onFin
           <button type="button" className="btn btn-primary" onClick={onFinish}><Icon name="flag" className="size-5" />Finish</button>
         </div>
       </Panel>
-      <div className="panel overflow-clip"><RouteArt points={line} live label={track.spots.length ? "Your route so far" : "Waiting for your first place"} className="block w-full" /></div>
+      <div className="panel overflow-clip"><RouteMap points={line} live label={track.spots.length ? "Your route so far" : "Waiting for your first place"} /></div>
       {splits.length > 0 && <Panel className="space-y-3"><PanelTitle icon="flag">Each kilometre</PanelTitle><Splits type={track.type} splits={splits} /></Panel>}
       {!paused && <p className="text-base text-mist">Keep this open with the screen on. Turn the brightness down to save battery.</p>}
     </>
@@ -149,7 +149,7 @@ function Review({ uid, hero, track, onBack }: { uid: string; hero: Hero; track: 
           <button type="button" className="text-link" disabled={busy} onClick={() => (sure ? clearTrack() : setSure(true))}>{sure ? "Tap again to throw away" : "Throw away"}</button>
         </div>
       </Panel>
-      {act && withRoute && <div className="panel overflow-clip"><RouteArt points={line} label={`The route, ${kmText(act.km!)}`} className="block w-full" /></div>}
+      {act && withRoute && <div className="panel overflow-clip"><RouteMap points={line} label={`The route, ${kmText(act.km!)}`} /></div>}
       {!!act?.gps?.splits.length && <Panel className="space-y-3"><PanelTitle icon="flag">Each kilometre</PanelTitle><Splits type={track.type} splits={act.gps.splits} /></Panel>}
     </>
   );
