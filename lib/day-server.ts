@@ -7,7 +7,7 @@ import { questsFor, type QuestDay } from "./quests";
 import { db, fail } from "./server";
 import { updateStreak } from "./streak";
 
-type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods"> } | null | Response;
+type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods" | "feats"> } | null | Response;
 
 /** Applies a change to today and the hero together. Null means nothing to save. */
 export async function changeToday(

@@ -1,3 +1,4 @@
+import type { Feats } from "./feats";
 import type { Food, RecentFood } from "./foods";
 import type { Progress } from "./game";
 import type { Profile } from "./profile";
@@ -17,4 +18,6 @@ export type Hero = {
   foods?: Food[];
   favoriteFoods?: string[];
   recentFoods?: RecentFood[];
+  /** Missing until the first workout after records arrived. */
+  feats?: Feats;
 };

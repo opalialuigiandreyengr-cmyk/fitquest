@@ -68,8 +68,13 @@ Update this file whenever a step is finished.
 - Workouts follow the weight goal too. Losing: more cardio and shorter rests, with strength kept. Gaining: strength
   only, longer rests, more sets of fewer moves, and the person's own equipment first. The plan says why it was picked.
 
+- Workout history and personal records on the Progress tab: totals, a 12-week map, every past gate with its sets, and
+  the best single set of each move. The fight shows the best and celebrates beating it, but doesn't push anyone with a
+  health condition. Records pay no extra XP. Totals and bests are kept on the hero's document (`feats`), and workouts
+  from before are counted in with the first new one. Dumbbell weight is not recorded yet, only reps and seconds.
+
 ## Next, in small steps
-1. Workout history and personal records, then weekly bosses, then the rewards shop.
+1. Dumbbell weight in kg for each set, then weekly bosses, then the rewards shop.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 

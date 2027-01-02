@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { rankFor } from "@/lib/game";
 import { fullEffects, setEffects, useEffects } from "@/lib/effects";
+import { canRecord, newRecords } from "@/lib/feats";
 import { play, setSound, soundOn, wakeSound } from "@/lib/sound";
 import { choicesFor, GATE_BONUS, MONSTERS, moveOf, statFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
 import { Dungeon, HunterBack } from "./art/dungeon";
@@ -12,6 +13,7 @@ import { MoveFigure } from "./art/move-figure";
 import { useGame } from "./game";
 import { canWin, changeStep, finishNow, hold, READY_MS, resultOf, setsDone, setsLeft, skipMove, startRun, stopTimer, strike, type Run } from "./gate-run";
 import { Icon } from "./icons";
+import { useFeats } from "./use-workouts";
 import { ErrorText } from "./ui";
 
 export const TONES = { golem: "#4cc3ff", wolf: "#b18cff", knight: "#ff5f86", wisp: "#ffcb5c" };
@@ -25,7 +27,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   const hunter = useRef<HTMLDivElement>(null);
   const { day, hero, saveWorkout } = useGame();
   const [now, setNow] = useState(() => Date.now());
-  const [blow, setBlow] = useState<{ n: number; damage: number; big: boolean }>({ n: 0, damage: 0, big: false });
+  const [blow, setBlow] = useState<{ n: number; damage: number; big: boolean; record?: boolean }>({ n: 0, damage: 0, big: false });
   const [help, setHelp] = useState(false);
   const [sound, setSoundOn] = useState(soundOn);
   const [sure, setSure] = useState(false);
@@ -34,6 +36,10 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   const [error, setError] = useState("");
 
   const effects = useEffects();
+  // Updates once the reward is saved, which must not hide the records on the last screen.
+  const live = useFeats();
+  const [feats, setFeats] = useState(live);
+  if (!busy && feats !== live) setFeats(live);
 
   const monster = run?.monster ?? plan.monster;
   const step = run?.steps[run.at];
@@ -72,7 +78,9 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     const next = strike(r, Date.now());
     const big = next.phase === "won" || next.at !== r.at;
     const power = hero.progress.stats[statFor(m.slot)];
-    setBlow((b) => ({ n: b.n + 1, damage: Math.round((m.unit === "secs" ? s.amount / 3 : s.amount) * power * (big ? 1.5 : 1)), big }));
+    const mark = canRecord(s.move) && !s.warmup && feats.best[s.move]?.amount;
+    const record = !!mark && s.amount > Math.max(mark, ...r.log[r.at]);
+    setBlow((b) => ({ n: b.n + 1, record, damage: Math.round((m.unit === "secs" ? s.amount / 3 : s.amount) * power * (big ? 1.5 : 1)), big }));
     setNow(Date.now());
     setHelp(false);
     save(next);
@@ -145,6 +153,10 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     }
   }
 
+  const best = step && !step.warmup && canRecord(step.move) ? feats.best[step.move]?.amount : undefined;
+  // Nobody with a health condition is pushed to do more.
+  const beating = !!best && !!step && step.amount > best && !hero.profile.healthFlags.length;
+  const records = run?.phase === "won" ? newRecords(feats, resultOf(run)) : [];
   const hurt = strainsIn(hero.profile.injuries);
   const nudge = move?.unit === "secs" ? 5 : 1;
   const secsLeft = Math.ceil(left / 1000);
@@ -171,7 +183,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                 {blow.big && <path pathLength="1" d="M276 250C208 214 90 120 28 36 78 142 176 238 276 250Z" />}
               </svg>
               <i className="speed-lines" />
-              <p className={`gate-damage ${blow.big ? "text-gold" : ""}`}>{blow.damage}</p>
+              <p className={`gate-damage ${blow.big ? "text-gold" : ""}`}>{blow.damage}{blow.record && <span className="gate-record">New record!</span>}</p>
             </div>
           )}
           {run?.phase === "won" ? (
@@ -226,6 +238,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                   {run.phase === "hold" ? (readying ? Math.min(READY_MS / 1000, Math.ceil((left - step.amount * 1000) / 1000)) : secsLeft) : step.amount}
                   <span className="ml-1.5 text-lg font-medium text-mist">{readying ? "get ready" : unit(step.move)}</span>
                 </p>
+                {best && <p className={`flex items-center gap-1.5 text-base ${beating ? "text-gold" : "text-mist"}`}><Icon name="record" className="size-4" />{beating ? `Beats your best of ${best}` : `Your best: ${best}`}</p>}
                 {move.eachSide && <p className="text-base text-mist">{move.unit === "secs" ? "Switch sides halfway" : "On each side"}</p>}
               </div>
             </div>
@@ -279,6 +292,17 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
               <li className="readout"><Icon name="stats" className="mx-auto size-8 text-glow" /><span className="font-display text-2xl font-bold">+{GATE_BONUS.xp} XP</span></li>
               <li className="readout"><Icon name="gold" className="mx-auto size-8 text-gold" /><span className="font-display text-2xl font-bold">+{GATE_BONUS.gold} gold</span></li>
             </ul>
+            {records.length > 0 && (
+              <ul aria-label="New records" className="space-y-2">
+                {records.map((r) => (
+                  <li key={r.id} className="record">
+                    <Icon name="record" className="size-8 text-gold" />
+                    <span className="min-w-0 flex-1"><span className="block font-medium">New record: {moveOf(r.id).name.toLowerCase()}</span><span className="block text-base text-mist">Your best was {r.before}</span></span>
+                    <span className="font-display text-2xl font-bold whitespace-nowrap text-gold tabular-nums">{r.amount}<span className="ml-1 text-base font-medium">{moveOf(r.id).unit === "secs" ? "s" : "reps"}</span></span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="text-center text-mist">This also clears today's {plan.kind === "train" ? "training" : "stretching"} quest. Now walk slowly for 2 minutes and drink some water.</p>
             <ErrorText>{error}</ErrorText>
             <button type="button" className="btn btn-primary gate-go w-full" disabled={busy} onClick={claim}>{busy ? "Saving…" : "Claim reward"}</button>

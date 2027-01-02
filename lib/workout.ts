@@ -140,7 +140,7 @@ export function planFor(p: Fit, day: string): Plan {
 
   if (!isTrainingDay(p, day)) {
     const steps = choicesFor("stretch", p).slice(0, 5).map((id) => step(id, 2, 10));
-    return { kind: "recover", monster: "wisp", steps, minutes: minutesOf(steps), goal };
+    return { kind: "recover", monster: guardianOn(day, true), steps, minutes: minutesOf(steps), goal };
   }
 
   const picked: MoveId[] = [];
@@ -169,7 +169,7 @@ export function planFor(p: Fit, day: string): Plan {
     }
   }
   const all = [...warmup, ...steps];
-  return { kind: "train", monster: TRAIN_MONSTERS[turn % TRAIN_MONSTERS.length], steps: all, minutes: minutesOf(all), goal };
+  return { kind: "train", monster: guardianOn(day, false), steps: all, minutes: minutesOf(all), goal };
 }
 
 const GEAR_NAMES: Record<Gear, string> = { dumbbells: "dumbbells", bands: "resistance bands", pullup: "pull-up bar", cardio: "treadmill or bike" };
@@ -196,6 +196,9 @@ export const MONSTERS = {
 } as const;
 export type MonsterId = keyof typeof MONSTERS;
 const TRAIN_MONSTERS: MonsterId[] = ["golem", "wolf", "knight"];
+/** The guardian of a day. The history shows it too, so it must stay the same for past days. */
+export const guardianOn = (day: string, rest: boolean): MonsterId =>
+  rest ? "wisp" : TRAIN_MONSTERS[Math.floor(Date.parse(day) / 86_400_000) % TRAIN_MONSTERS.length];
 
 /** Paid once a day for clearing the gate, on top of the day's own quest. */
 export const GATE_BONUS: { xp: number; gold: number } = { xp: 15, gold: 10 };

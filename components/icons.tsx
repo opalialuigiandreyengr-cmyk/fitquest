@@ -33,6 +33,7 @@ const ICONS = {
   drinks: <><path {...soft} d="M6.3 10h11.4L16.5 21.5h-9Z" /><path d="M5 6.5h14M6 6.5l1.5 15h9l1.5-15M12 6.5l1.5-4.5H17" /></>,
   // Interface
   quest: <><path {...soft} d="M5 2.5h14v19l-7-4-7 4Z" /><path d="M12 6.5v5M12 14v.6" /></>,
+  record: <><path {...soft} d="M7 3h10v7a5 5 0 0 1-10 0Z" /><path d="M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v4M7.5 21.5h9M9 19h6" /></>,
   stats: <><path d="m12 2.5 9.5 7-3.6 11.5H6.1L2.5 9.5Z" /><path {...soft} d="m12 7.5 5 3.5-2.5 6.5h-5L6 11.5Z" /></>,
   target: <><circle {...soft} cx="12" cy="12" r="7.5" /><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5M12 11v2M11 12h2" /></>,
   flag: <><path {...soft} d="M5.5 3.5H19l-3.5 4.3L19 12H5.5Z" /><path d="M5.5 2v20M3 22h5" /></>,

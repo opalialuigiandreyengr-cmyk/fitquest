@@ -13,6 +13,8 @@ const MONSTERS: Record<MonsterId, { src: string; lights: [number, number, number
   wisp: { src: wisp.src, lights: [[47.3, 49.4, 18]] },
 };
 
+export const guardianPicture = (id: MonsterId) => MONSTERS[id].src;
+
 /** The gate's guardian. Drawn for this app by scripts/art. Its eyes pulse in the gate's colour (--tone). */
 export function Monster({ id, className = "" }: { id: MonsterId; className?: string }) {
   const { src, lights } = MONSTERS[id];
