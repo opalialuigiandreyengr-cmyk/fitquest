@@ -5,13 +5,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { CHAT, SHARE, type Share } from "@/lib/coach";
 import { AiCore } from "../art/ai-core";
+import { CoachCard } from "../coach-card";
 import { answer, clearChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
 import { useGame } from "../game";
 import { Icon } from "../icons";
 import { RowButton, RowLink, Rows } from "../rows";
 import { Choices, ErrorText } from "../ui";
 
-const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start"];
+const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start", "I drank 2 glasses of water"];
 
 export default function CoachTab() {
   const { uid } = useGame();
@@ -91,7 +92,7 @@ export default function CoachTab() {
                   <button key={idea} type="button" className="food-row" onClick={() => say(idea)}><span className="flex-1">{idea}</span><Icon name="chevron" className="size-5 text-mist" /></button>
                 ))}
               </div>
-              <p className="text-base text-mist">The coach is AI. It can be wrong, it isn't a doctor, and it can't log or change anything. This chat is kept only on this phone.</p>
+              <p className="text-base text-mist">The coach is AI. It can be wrong, and it isn't a doctor. Tell it what you ate or drank and it can offer to log it, but nothing is saved until you tap. This chat is kept only on this phone.</p>
             </>
           )}
 
@@ -101,6 +102,8 @@ export default function CoachTab() {
                 <li key={m.id} className="flex flex-col gap-2">
                   {m.text && <p className={m.role === "user" ? "chat-mine" : "chat-coach"}><span className="sr-only">{m.role === "user" ? "You: " : "Coach: "}</span>{m.text}</p>}
                   {m.note && <p role="alert" className="chat-note flex gap-3"><Icon name="warning" className="size-6 text-gold" /><span>{m.note}</span></p>}
+                  {/* They appear once the answer is complete. */}
+                  {!(busy && m === last) && m.cards?.map((c) => <CoachCard key={c.kind} messageId={m.id} card={c} />)}
                 </li>
               ))}
             </ol>

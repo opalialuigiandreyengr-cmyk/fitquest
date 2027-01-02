@@ -40,14 +40,16 @@ Update this file whenever a step is finished.
   never added. The chat is kept only on the phone and removed at sign-out. Code, not the AI, answers
   self-harm messages with the 1553 hotline, warns about chest pain and fainting, and flags answers that
   suggest eating too little or risky methods. These checks look for known words, so they can miss things.
-  Not yet tried with a real AI model.
+  The owner says it works with real AI.
+- The coach can offer to log water or a meal as a card. Nothing is saved until the owner taps. Water is
+  one tap. A meal opens the usual AI estimate to check first, which uses a second free request. A card
+  works once, and only on the day it was offered. Not yet tried with a real AI model.
 
 ## Next, in small steps
-1. Let the coach log water or meals after the owner taps to confirm.
-2. Streaks: minimum quest for bad days, earned shields, comeback quest.
-3. Workouts with timers and personal records, weekly bosses, rewards shop.
-4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
-5. Reminders and offline mode (service worker).
+1. Streaks: minimum quest for bad days, earned shields, comeback quest.
+2. Workouts with timers and personal records, weekly bosses, rewards shop.
+3. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
+4. Reminders and offline mode (service worker).
 
 ## Not done or not tested
 - No service worker yet, so the app needs a connection.

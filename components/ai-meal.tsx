@@ -32,7 +32,7 @@ const check = (r: Row) =>
   foodSchema.safeParse({ id: r.id, name: r.name, portion: r.portion, kcal: parseAmount(r.kcal), proteinG: parseAmount(r.proteinG) });
 
 /** Photograph or type a meal, let AI estimate it, check it, then log it. Nothing is saved before the last step. */
-export function AiMeal({ startText, onDone }: { startText: string; onDone: () => void }) {
+export function AiMeal({ startText, startNow, onDone }: { startText: string; startNow?: boolean; onDone: () => void }) {
   const { addMeal } = useGame();
   const [ready, setReady] = useState<boolean>();
   const [text, setText] = useState(startText);
@@ -46,7 +46,11 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
   useEffect(() => {
     let current = true;
     api<{ saved: boolean }>("/api/ai/key").then(
-      (r) => current && setReady(r.saved),
+      (r) => {
+        if (!current) return;
+        setReady(r.saved);
+        if (r.saved && startNow) estimate();
+      },
       (e: Error) => current && setError(e.message),
     );
     return () => {
@@ -70,8 +74,7 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
     }
   }
 
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
+  async function estimate() {
     if (busy || opening) return;
     if (!photo && text.trim().length < MEAL_TEXT.min) return setError("Add a photo or type what you ate first.");
     setBusy("asking");
@@ -137,7 +140,7 @@ export function AiMeal({ startText, onDone }: { startText: string; onDone: () =>
 
   if (!rows) {
     return (
-      <form onSubmit={ask} noValidate className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); estimate(); }} noValidate className="space-y-4">
         {photo ? (
           <div className="relative">
             <img src={photo} alt="Your meal" className="max-h-72 w-full border border-glow object-cover" />

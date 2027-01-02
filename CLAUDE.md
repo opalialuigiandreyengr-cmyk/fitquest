@@ -46,7 +46,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Photos go through `shrinkPhoto` in `lib/photo.ts`, which also removes their location. Never store them.
 - The coach streams through `askLive`. `about` in `lib/coach.ts` is the only place that decides what it is
   told, and the safety checks there run in code. Keep both covered by `tests/unit/coach.test.ts`.
-- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs` and `coach.cjs` share one pretend OpenRouter port, so run them one
+- The coach never saves. It writes `[LOG WATER 500]` or `[LOG MEAL ...]`, `readCards` turns that into a card,
+  and only the owner's tap saves.
+- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs` and `coach-log.cjs` share one pretend OpenRouter port, so run them one
   after the other.
 - `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
 - Every page is wrapped in `SubScreen`, and its links carry `transitionTypes`: `push` or

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answerNote, coachMessages, coachSchema, plainText, urgentNote, type Share } from "@/lib/coach";
+import { answerNote, cardLine, claimsLogged, coachMessages, coachSchema, plainText, readCards, urgentNote, type Share } from "@/lib/coach";
 import type { Hero } from "@/lib/hero";
 import { askLive, AUTO_MODEL } from "@/lib/openrouter";
 import type { QuestDay } from "@/lib/quests";
@@ -13,7 +13,7 @@ const hero = {
   targets: { kcal: 1900, proteinG: 130, waterMl: 2900, steps: 6500, seeDoctor: true },
 } as unknown as Hero;
 const day = { quests: [{ id: "steps", title: "Walk 6,500 steps" }], done: ["steps"], drinks: [{ id: "a", ml: 500 }], meals: [{ id: "m", foodId: "rice", name: "White rice", portion: "1 cup", qty: 2, kcal: 410, proteinG: 8 }] } as unknown as QuestDay;
-const told = (share: Share) => coachMessages({ share, messages: [{ role: "user", content: "hi" }] }, hero, day)[0].content as string;
+const told = (share: Share) => coachMessages({ share, logged: [], messages: [{ role: "user", content: "hi" }] }, hero, day)[0].content as string;
 
 describe("what the coach is told", () => {
   it("nothing about the person unless they choose to share", () => {
@@ -68,6 +68,40 @@ describe("checking the coach's answer", () => {
   it("cleans up markdown and leftover thinking", () => {
     expect(plainText("<think>hmm</think>## Plan\n* **Rice**\n• Egg")).toBe("Plan\n- Rice\n- Egg");
     expect(plainText("<think>still going")).toBe("");
+  });
+});
+
+describe("cards for logging", () => {
+  let n = 0;
+  const read = (t: string) => readCards(t, "2027-01-02", () => `id${++n}`);
+  const ml = (t: string) => read(t).flatMap((c) => (c.kind === "water" ? c.drinks.map((d) => d.ml) : []));
+
+  it("reads water and meals, and hides the lines", () => {
+    const t = "Nice!\n\n[LOG WATER 500]\n**[LOG MEAL 2 cups rice, 1 tilapia]**";
+    expect(read(t)).toMatchObject([{ kind: "water", day: "2027-01-02", drinks: [{ ml: 500 }] }, { kind: "meal", text: "2 cups rice, 1 tilapia" }]);
+    expect(plainText(t)).toBe("Nice!");
+    expect(read(t).map(cardLine)).toEqual(["[LOG WATER 500]", "[LOG MEAL 2 cups rice, 1 tilapia]"]);
+  });
+  it("understands other ways to write amounts", () => {
+    expect([ml("[LOG WATER 1.5 L]"), ml("[log water: 1,000 ml]"), ml("[LOG_WATER 2501]")]).toEqual([[1500], [1000], [1251, 1250]]);
+  });
+  it("ignores odd amounts, repeats, unfinished lines and hidden thinking", () => {
+    for (const t of ["[LOG WATER 0]", "[LOG WATER 9000]", "[LOG WATER lots]", "[LOG WATER -500]", "[LOG MEAL ]", "[LOG MEAL rice", `[LOG MEAL ${"x".repeat(501)}]`, "<think>[LOG WATER 500]</think>", "[LOG WEIGHT 80]"]) expect(read(t), t).toEqual([]);
+    expect(ml("[LOG WATER 250]\n[LOG WATER 500]")).toEqual([250]);
+  });
+  it("never shows a line that is still arriving", () => {
+    const line = "[LOG MEAL 1 cup rice]";
+    for (let i = 1; i <= line.length; i++) expect(plainText(`Okay.\n${line.slice(0, i)}`), line.slice(0, i)).toBe("Okay.");
+    expect(plainText("Pick one [rice or bread] today")).toContain("[rice or bread]");
+  });
+  it("notices false claims that something was saved", () => {
+    for (const t of ["I've logged your water.", "Your meal has been recorded!", "I added 500 ml to your log."]) expect(claimsLogged(t), t).toBe(true);
+    for (const t of ["Tap the card to log it.", "I added more protein to the plan.", "Have you logged lunch?"]) expect(claimsLogged(t), t).toBe(false);
+  });
+  it("tells the coach what was already logged", () => {
+    const system = (logged: string[]) => coachMessages({ share: "none", logged, messages: [{ role: "user", content: "hi" }] }, hero, day)[0].content;
+    expect(system(["WATER 500"])).toMatch(/Already logged[\s\S]*- WATER 500$/);
+    expect(system([])).not.toContain("Already logged");
   });
 });
 

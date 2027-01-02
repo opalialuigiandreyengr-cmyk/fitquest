@@ -15,14 +15,17 @@ import { ErrorText, Field } from "./ui";
 const number = new Intl.NumberFormat("en-PH");
 const saveFood = (save: Food) => api("/api/foods", { method: "POST", body: { save } });
 
-/** Full-screen window for choosing a food, then its portions. */
-export function FoodPicker({ onClose }: { onClose: () => void }) {
+/**
+ * Full-screen window for choosing a food, then its portions. With `describe`, it opens on AI's estimate
+ * of that text instead.
+ */
+export function FoodPicker({ describe, onLogged, onClose }: { describe?: string; onLogged?: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { hero, saved } = useGame();
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<FoodGroup>();
   // "new" is the form for a food that isn't on the list yet. "ai" is a photo or description for AI.
-  const [chosen, setChosen] = useState<ListedFood | "new" | "ai">();
+  const [chosen, setChosen] = useState<ListedFood | "new" | "ai" | undefined>(describe ? "ai" : undefined);
   const [startQty, setStartQty] = useState(1);
   const [goingBack, setGoingBack] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -44,6 +47,10 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
     // Lets the window slide away first.
     setLeaving(true);
     setTimeout(() => ref.current?.close(), 240);
+  }
+  function done() {
+    onLogged?.();
+    close();
   }
   function back() {
     setGoingBack(true);
@@ -89,9 +96,9 @@ export function FoodPicker({ onClose }: { onClose: () => void }) {
         {/* A new key per step makes it slide in. Typing must not change it, or the search box loses focus. */}
         <div key={typeof chosen === "object" ? chosen.id : chosen ?? `list ${group}`} className={`space-y-4 ${goingBack ? "step-back" : "step-on"}`}>
         {chosen === "ai" ? (
-          <AiMeal startText={text} onDone={close} />
+          <AiMeal startText={describe ?? text} startNow={!!describe} onDone={done} />
         ) : chosen ? (
-          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} startQty={startQty} onDone={close} onBack={back} />
+          <FoodForm key={chosen === "new" ? "new" : chosen.id} food={chosen === "new" ? undefined : chosen} startName={text} startQty={startQty} onDone={done} onBack={back} />
         ) : (
           <>
             <label className="relative block">

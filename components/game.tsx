@@ -38,7 +38,8 @@ type Game = {
   toggleQuest: (questId: string, done: boolean) => Promise<void>;
   /** Drinks still on their way to the server. */
   pours: Drink[];
-  pour: (ml: number) => Promise<void>;
+  /** Reusing the same id makes a retry safe. */
+  pour: (ml: number, id?: string) => Promise<void>;
   removeDrink: (id: string) => Promise<void>;
   /** Reusing the same id makes a retry safe. */
   addMeal: (id: string, food: Food, qty: number) => Promise<void>;
@@ -109,9 +110,9 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     }
   }
 
-  async function pour(ml: number) {
-    const drink = { id: crypto.randomUUID(), ml };
-    setPours((p) => [...p, drink]);
+  async function pour(ml: number, id: string = crypto.randomUUID()) {
+    const drink = { id, ml };
+    setPours((p) => [...p.filter((d) => d.id !== id), drink]);
     try {
       await send("/api/water", { add: drink });
     } catch (e) {

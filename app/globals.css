@@ -641,6 +641,8 @@ body:has(.sub-head) .top-rail { height: max(11px, env(safe-area-inset-top)); bor
 .chat-coach { padding-left: 0.9rem; border-left: 2px solid var(--color-glow); }
 .chat-mine, .chat-coach { white-space: pre-line; overflow-wrap: anywhere; }
 .chat-note { padding: 0.75rem 0.85rem; border: 1px solid var(--color-gold); background: rgb(255 203 92 / 0.08); }
+.log-card { display: grid; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--color-glow); background: #0a1c33; }
+.log-card-settled { border-color: var(--color-line); background: none; }
 .chat-box {
   position: sticky;
   /* Just above the tab bar. The keyboard code in coach.tsx changes this while typing. */
