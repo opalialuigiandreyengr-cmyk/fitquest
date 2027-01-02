@@ -11,7 +11,7 @@ import { ErrorText } from "./ui";
 const number = new Intl.NumberFormat("en-PH");
 
 /** The coach's offer to log something. Nothing is saved until the person taps. */
-export function CoachCard({ messageId, card }: { messageId: string; card: LogCard }) {
+export function CoachCard({ messageId, card }: { messageId: string; card: Exclude<LogCard, { kind: "plan" }> }) {
   const { day, pour } = useGame();
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);

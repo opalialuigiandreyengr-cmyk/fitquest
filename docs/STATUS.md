@@ -166,10 +166,13 @@ Update this file whenever a step is finished.
   the streak, today's gate, and food and water totals. Moods, notes, routes and clock times are never sent. Calorie totals of past days
   are left out for pregnancy and eating disorder history. The owner says it works with real AI. Asking about the week without sharing it
   shows a one-tap offer to share and ask again (`needsWeek`).
+- The coach can offer other training days or another workout length as a card (`lib/plan-change.ts`). It shows what it is now, changes only
+  on a tap, and can be changed back the same day. From 1 to 6 days and 10 to 60 minutes. With a health condition, more training is never
+  offered. Not yet tried with real AI.
 
 ## Next, in small steps
 What is left of the plan, in the suggested order:
-1. The coach can offer changes: swap a quest, or adjust training days and session length, as a card to tap.
+1. Resting today: swap today's training quest for stretching when tired, by hand or as a card from the coach.
 2. AI advice in the weekly report.
 3. Typing in a step count.
 4. Carbs and fat for meals.

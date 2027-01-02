@@ -52,7 +52,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   Each choice in `SHARE` is what the owner agreed to, so never make one send more: add a new choice. Moods, notes, routes, clock times
   and hints at a health condition never go out.
 - The coach never saves. It writes `[LOG WATER 500]` or `[LOG MEAL ...]`, `readCards` turns that into a card,
-  and only the owner's tap saves.
+  and only the owner's tap saves. `[PLAN DAYS ...]` and `[PLAN MINUTES ...]` work the same way (`lib/plan-change.ts`), and never offer more
+  training to someone with a health condition.
 - Reminders: `dueNow` in `lib/reminders.ts` decides what is sent. `runClock` in `lib/push-server.ts` marks each one before sending,
   so nothing goes twice. Phones are in `users/{uid}/private/push`. The push keys come from the Firebase service account, so
   changing that account's key means turning reminders on again. `public/sw.js` shows them; it must always show something.

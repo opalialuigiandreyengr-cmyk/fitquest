@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { isFull, mergeMessages, savable, type ChatMessage } from "@/lib/chats";
 import { api, PHONE_KEY, send as request } from "@/lib/client";
-import { cardLine, CHAT, claimsLogged, NOTE_MARK, plainText, readCards, SHARE, urgentNote, type LogCard, type Share } from "@/lib/coach";
+import { cardLine, CHAT, claimsChanged, claimsLogged, NOTE_MARK, plainText, readCards, SHARE, urgentNote, type LogCard, type Share } from "@/lib/coach";
+import type { PlanChange } from "@/lib/plan-change";
 import { today } from "@/lib/date";
 
 type Chat = { uid: string; id: string; messages: ChatMessage[]; share: Share; busy: boolean; error: string; unsaved: boolean; saveError: string };
@@ -177,9 +178,9 @@ export async function deleteChat(id?: string) {
 }
 
 /** Remembers what happened to a card, so it can't be used twice. */
-export function settleCard(messageId: string, kind: LogCard["kind"], state: "logged" | "skipped") {
+export function settleCard(messageId: string, kind: LogCard["kind"], state: "logged" | "skipped", from?: PlanChange) {
   update({
-    messages: chat.messages.map((m) => (m.id === messageId ? { ...m, cards: m.cards?.map((c) => (c.kind === kind ? { ...c, state } : c)) } : m)),
+    messages: chat.messages.map((m) => (m.id === messageId ? { ...m, cards: m.cards?.map((c) => (c.kind === kind ? { ...c, state, ...(from && { from }) } : c)) } : m)),
   });
   keep();
 }
@@ -203,7 +204,7 @@ export async function answer() {
   const day = today();
   const recent = chat.messages.filter((m) => !m.kept && (m.text || m.cards?.length)).slice(-CHAT.sent);
   const history = recent.map((m) => ({ role: m.role, content: [m.text.slice(0, 5000), ...(m.cards ?? []).map(cardLine)].join("\n").trim() }));
-  const logged = recent.flatMap((m) => m.cards ?? []).filter((c) => c.state === "logged").map((c) => cardLine(c).slice(5, -1));
+  const logged = recent.flatMap((m) => m.cards ?? []).filter((c) => c.state === "logged").map((c) => cardLine(c).replace(/\[(LOG )?|\]/g, ""));
   while (history[0]?.role === "assistant") history.shift();
   update({ busy: true, error: "" });
 
@@ -227,11 +228,16 @@ export async function answer() {
       reply.note = note;
       // Read once, so a card keeps its ids while more words arrive.
       const cards = readCards(words, day, () => crypto.randomUUID());
-      if (cards.length > (reply.cards?.length ?? 0)) reply.cards = [...(reply.cards ?? []), ...cards.filter((c) => !reply.cards?.some((r) => r.kind === c.kind))];
+      // A plan has none, and its second line can still add to it.
+      if (cards.length) reply.cards = cards.map((c) => (c.kind !== "plan" && reply.cards?.find((r) => r.kind === c.kind)) || c);
       show();
     }
     if (!reply.cards && !reply.note && claimsLogged(reply.text)) {
       reply.note = "Nothing was logged. The coach can't save anything by itself. Ask again, or use the Log tab.";
+      show();
+    }
+    if (!reply.cards && !reply.note && claimsChanged(reply.text)) {
+      reply.note = "Nothing was changed. The coach can't change your plan by itself. Ask it for a card to tap, or use Edit profile in the Hero tab.";
       show();
     }
     if (!reply.text && !reply.cards && !mine.signal.aborted) error = "The AI sent an empty answer. Try again.";

@@ -148,7 +148,7 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
             <Choices label="Workout experience" options={EXPERIENCE} columns="grid-cols-1 sm:grid-cols-3" {...choice("experience")} />
             <Choices label="Equipment you can use" hint="Leave empty for bodyweight only." options={EQUIPMENT} {...choice("equipment")} />
             <Choices label="Training days" options={DAYS} columns="grid-cols-4 sm:grid-cols-7" {...choice("trainingDays")} />
-            <Choices label="Time per workout" options={MINUTES} columns="grid-cols-2 sm:grid-cols-4" {...choice("sessionMinutes")} />
+            <Choices label="Time per workout" options={/* The coach can set lengths in between. */ { ...MINUTES, ...(Number(draft.sessionMinutes) && { [draft.sessionMinutes]: `${draft.sessionMinutes} min` }) }} columns="grid-cols-2 sm:grid-cols-4" {...choice("sessionMinutes")} />
             <Field label="Injuries or moves to avoid" hint="Optional. For example: bad left knee, no jumping." maxLength={300} {...text("injuries")} />
           </>
         )}

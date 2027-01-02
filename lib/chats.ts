@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { urgentNote, type LogCard } from "./coach";
+import { planChangeSchema } from "./plan-change";
 import { MEAL_TEXT } from "./estimate";
 
 /** `note` is a safety note from FitQuest itself. `kept` messages are never sent to the AI or saved to the account. */
@@ -17,6 +18,7 @@ const state = z.enum(["logged", "skipped"]).optional();
 const cardSchema = z.union([
   z.object({ kind: z.literal("water"), day, state, drinks: z.array(z.object({ id: z.uuid(), ml: z.int().positive().max(3000) })).min(1).max(2) }),
   z.object({ kind: z.literal("meal"), day, state, text: z.string().max(MEAL_TEXT.max) }),
+  z.object({ kind: z.literal("plan"), day, state, from: planChangeSchema.optional() }).and(planChangeSchema),
 ]);
 export const savedChatSchema = z.object({
   messages: z
@@ -26,7 +28,7 @@ export const savedChatSchema = z.object({
         role: z.enum(["user", "assistant"]),
         text: z.string().max(20_000),
         note: z.string().max(600).optional(),
-        cards: z.array(cardSchema).max(2).optional(),
+        cards: z.array(cardSchema).max(3).optional(),
       }),
     )
     .min(1)
@@ -51,8 +53,8 @@ export function mergeMessages(old: ChatMessage[], newer: ChatMessage[]): ChatMes
   ];
 }
 const statePart = (m: ChatMessage, card: LogCard) => {
-  const used = m.cards?.find((c) => c.kind === card.kind)?.state;
-  return used ? { state: used } : {};
+  const used = m.cards?.find((c) => c.kind === card.kind);
+  return used?.state ? { state: used.state, ...(used.kind === "plan" && used.from && { from: used.from }) } : {};
 };
 
 export function titleOf(messages: ChatMessage[]): string {

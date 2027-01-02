@@ -6,6 +6,7 @@ import { isFull, type ChatInfo, type ChatList } from "@/lib/chats";
 import { api } from "@/lib/client";
 import { CHAT, needsWeek, SHARE, type Share } from "@/lib/coach";
 import { AiCore } from "../art/ai-core";
+import { PlanCard } from "../plan-card";
 import { CoachCard } from "../coach-card";
 import { answer, newChat, openChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
 import { ChatHistory, whenText } from "../chat-history";
@@ -16,7 +17,7 @@ import { Choices, ErrorText } from "../ui";
 
 /** These need the last days to be answered well. */
 const WEEK_IDEAS = ["How was my week?", "Should I train hard or go easy today?", "What one habit should I work on?"];
-const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start", "I drank 2 glasses of water"];
+const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start", "I'm busy lately. Make my workouts shorter", "I drank 2 glasses of water"];
 
 export default function CoachTab() {
   const { uid } = useGame();
@@ -136,7 +137,7 @@ export default function CoachTab() {
                   <button key={idea} type="button" className="food-row" onClick={() => say(idea)}><span className="flex-1">{idea}</span><Icon name="chevron" className="size-5 text-mist" /></button>
                 ))}
               </div>
-              <p className="text-base text-mist">The coach is AI. It can be wrong, and it isn't a doctor. Tell it what you ate or drank and it can offer to log it, but nothing is saved until you tap. Chats save to your account by themselves, and you can delete them anytime.</p>
+              <p className="text-base text-mist">The coach is AI. It can be wrong, and it isn't a doctor. Tell it what you ate or drank and it can offer to log it. It can also offer other training days or shorter workouts. Nothing is saved until you tap. Chats save to your account by themselves, and you can delete them anytime.</p>
             </>
           )}
 
@@ -147,7 +148,7 @@ export default function CoachTab() {
                   {m.text && <p className={m.role === "user" ? "chat-mine" : "chat-coach"}><span className="sr-only">{m.role === "user" ? "You: " : "Coach: "}</span>{m.text}</p>}
                   {m.note && <p role="alert" className="chat-note flex gap-3"><Icon name="warning" className="size-6 text-gold" /><span>{m.note}</span></p>}
                   {/* They appear once the answer is complete. */}
-                  {!(busy && m === last) && m.cards?.map((c) => <CoachCard key={c.kind} messageId={m.id} card={c} />)}
+                  {!(busy && m === last) && m.cards?.map((c) => (c.kind === "plan" ? <PlanCard key={c.kind} messageId={m.id} card={c} /> : <CoachCard key={c.kind} messageId={m.id} card={c} />))}
                 </li>
               ))}
             </ol>
