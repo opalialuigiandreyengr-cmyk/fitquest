@@ -30,7 +30,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 
 ## How it fits together
 - The browser only reads its own Firestore data. Every write goes through `app/api/*`, which checks
-  the ID token and guest list (`withCaller` in `lib/server.ts`) and uses a transaction.
+  the ID token and, when closed with `INVITE_ONLY`, the guest list (`withCaller` in `lib/server.ts`) and uses a transaction.
 - `users/{uid}`: profile, targets, progress, startWeightKg, startedOn, foods (own and
   corrected), favoriteFoods, recentFoods, feats, shop, boss, streak, measured, fasting, reminders, tally, badges, story. `users/{uid}/days/{YYYY-MM-DD}`:
   that day's quests, done list, drinks, meals, workout, sleep, mood and acts. `users/{uid}/weights/{YYYY-MM-DD}`: kg.

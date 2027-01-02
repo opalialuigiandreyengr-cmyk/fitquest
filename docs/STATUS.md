@@ -3,7 +3,7 @@
 Update this file whenever a step is finished.
 
 ## Live now
-- Google sign-in with a guest list, six-step onboarding, editable profile.
+- Google sign-in, open to everyone since 2 January 2027 (`INVITE_ONLY=1` in Vercel closes it again), six-step onboarding, editable profile.
 - Safety-capped daily targets: calories, protein, water, steps.
 - Five daily quests, XP, gold, levels, ranks E to S, stats, exact undo, all-clear bonus.
 - Water log: a potion that fills and clears the water quest by itself.
@@ -179,6 +179,8 @@ What is left of the plan, in the suggested order:
 5. A final check of the whole app, then testers. Other ideas: badges for distance.
 
 ## Not done or not tested
+- Many players at once. Firebase's free plan stops for the day when its limits are reached, for everyone. There is no limit per person on
+  how often someone saves, and no admin screen.
 - Deleting the sign-in on the live project. It was tested with the emulator. If Firebase ever refuses, the records are still
   deleted and the app says the sign-in stayed.
 - Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.

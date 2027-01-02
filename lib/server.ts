@@ -2,7 +2,7 @@ import "server-only";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { isAllowed } from "./access";
+import { guestList, isAllowed } from "./access";
 
 export const emulated = !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
@@ -54,8 +54,7 @@ export async function withCaller(
       console.warn("ID token rejected:", (error as Error).message);
       return fail(401, "Your sign-in expired. Sign in again.");
     }
-    const list = process.env.ALLOWED_EMAILS ?? (emulated ? "*" : "");
-    const allowed = isAllowed({ email: user.email, emailVerified: user.email_verified }, list);
+    const allowed = isAllowed({ email: user.email, emailVerified: user.email_verified }, guestList(process.env));
     return await handler({ uid: user.uid, allowed });
   } catch (error) {
     console.error(error);

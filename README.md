@@ -34,7 +34,7 @@ Open http://localhost:3000. Sign-in uses a pretend Google account, and data is e
 1. Import this repository in Vercel and add the same variables from `.env.local`.
 2. In Firebase, add your Vercel domain under **Authentication > Settings > Authorized domains**.
 
-`ALLOWED_EMAILS` decides who can play. Use `*` to open it to everyone.
+Anyone with a Google account can play. To close it, set `INVITE_ONLY` to `1` and list who may stay in `ALLOWED_EMAILS`.
 
 ## Checks
 

@@ -64,12 +64,22 @@ export default function Home() {
               {busy ? "Signing in…" : "Continue with Google"}
             </button>
             <ErrorText>{error}</ErrorText>
+            <p className="text-base text-mist">Free, for adults 18 and over. It gives estimates, not medical advice.</p>
+            <details className="text-base text-mist">
+              <summary className="text-link cursor-pointer">What happens to my data?</summary>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>Your profile, health answers and logs are saved in FitQuest's database at Google Firebase.</li>
+                <li>Other players can't see them. The person who runs FitQuest can technically open the database.</li>
+                <li>Nothing goes to an AI unless you add your own AI key and use it. Recorded routes load their street map from OpenFreeMap.</li>
+                <li>You can download everything, or delete your account and all its records, in Settings.</li>
+              </ul>
+            </details>
           </>
         )}
         {session.status === "denied" && (
           <>
             <h1 className="flex items-center gap-3 font-display text-xl font-semibold"><Icon name="lock" className="size-7 text-glow" />This gate is locked</h1>
-            <p>FitQuest is invite-only for now, and {session.user.email} isn't on the guest list.</p>
+            <p>FitQuest is closed to new players right now, and {session.user.email} isn't on the guest list.</p>
             <button className="btn w-full" onClick={leave}>Use another account</button>
           </>
         )}

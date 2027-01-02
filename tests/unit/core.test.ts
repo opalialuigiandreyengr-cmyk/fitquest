@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowed } from "@/lib/access";
+import { guestList, isAllowed } from "@/lib/access";
 import { ageOn, today } from "@/lib/date";
 import { nextRank, plannedSleepHours, rankFor, startingProgress, xpToNext } from "@/lib/game";
 import { minHealthyWeight, profileSchema, type Profile } from "@/lib/profile";
@@ -107,5 +107,11 @@ describe("access", () => {
     expect(isAllowed(user, "a@b.c")).toBe(false);
     expect(isAllowed(user, undefined)).toBe(false);
     expect(isAllowed(user, "*")).toBe(true);
+  });
+  it("is open to everyone, whatever the old list says, until it is closed", () => {
+    expect(isAllowed(user, guestList({}))).toBe(true);
+    expect(isAllowed(user, guestList({ ALLOWED_EMAILS: "a@b.c" }))).toBe(true);
+    expect(isAllowed(user, guestList({ INVITE_ONLY: "1", ALLOWED_EMAILS: "a@b.c" }))).toBe(false);
+    expect(isAllowed(user, guestList({ INVITE_ONLY: "1" }))).toBe(false);
   });
 });

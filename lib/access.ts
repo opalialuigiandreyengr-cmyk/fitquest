@@ -1,3 +1,6 @@
+/** FitQuest is open to everyone. With INVITE_ONLY=1, only the people in ALLOWED_EMAILS get in, also those who already joined. */
+export const guestList = (env: Record<string, string | undefined>) => (env.INVITE_ONLY === "1" ? env.ALLOWED_EMAILS : "*");
+
 /** ALLOWED_EMAILS is a comma-separated list, or * for everyone. Empty means nobody. */
 export function isAllowed(
   user: { email?: string; emailVerified?: boolean },
