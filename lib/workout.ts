@@ -161,14 +161,14 @@ export const minutesOf = (steps: Step[]) => Math.max(1, Math.round(steps.reduce(
 export const isTrainingDay = (p: Pick<Profile, "trainingDays">, day: string) =>
   p.trainingDays.includes((["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const)[new Date(`${day}T00:00:00Z`).getUTCDay()]);
 
-/** Today's gate. The same day always gives the same one, and moves rotate from day to day. `grown` is how far each move has come. */
-export function planFor(p: Fit, day: string, grown: Grown = {}): Plan {
+/** Today's gate. `rest` is for someone who chose to rest on a training day. The same day always gives the same one, and moves rotate from day to day. `grown` is how far each move has come. */
+export function planFor(p: Fit, day: string, grown: Grown = {}, rest = false): Plan {
   const turn = Math.floor(Date.parse(day) / 86_400_000);
   // With a health condition the plan stays at its calmest, whatever the goal.
   const goal = trainingStyle(p);
   const step = (move: MoveId, sets: number, rest = REST[p.experience] + REST_CHANGE[goal]): Step => ({ move, sets, amount: startOf(move, p.experience, grown)!, rest });
 
-  if (!isTrainingDay(p, day)) {
+  if (rest || !isTrainingDay(p, day)) {
     const steps = choicesFor("stretch", p).slice(0, 5).map((id) => step(id, 2, 10));
     return { kind: "recover", monster: guardianOn(day, true), steps, minutes: minutesOf(steps), goal };
   }

@@ -92,7 +92,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Moving, see-through layers must start below the top of the screen (see `.backdrop`), or iPhones blur it.
 - `components/coach-chat.ts` holds the open chat. Call `keep()` after every finished change, and it saves to the
   phone and the account. `lib/chats.ts` has the limits and joins copies from two devices.
-- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs`, `coach-log.cjs` and `coach-history.cjs` share one pretend OpenRouter port, so run them one
+- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs`, `coach-log.cjs`, `rest.cjs` and `coach-history.cjs` share one pretend OpenRouter port, so run them one
   after the other.
 - `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
 - Every page is wrapped in `SubScreen`, and its links carry `transitionTypes`: `push` or

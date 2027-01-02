@@ -172,14 +172,16 @@ Update this file whenever a step is finished.
 - Character and colors, in Settings. The hero is drawn as a woman or a man everywhere: portraits, fights, outfits and the exercise figure.
   It follows the profile until someone chooses (`lib/look.ts`), and changes no target. Four app colours: blue, pink, violet and green.
   The choice is saved in the account.
+- Rest today, on the Quests tab on training days or as a card from the coach (`[REST TODAY]`). It swaps today's training quest for the
+  stretching one (`rest` on the day's document, `setRest` in `lib/quests.ts`) and the gate follows. It pays nothing by itself, can be taken
+  back until either is done, and never changes the training days.
 
 ## Next, in small steps
 What is left of the plan, in the suggested order:
-1. Resting today: swap today's training quest for stretching when tired, by hand or as a card from the coach.
-2. AI advice in the weekly report.
-3. Typing in a step count.
-4. Carbs and fat for meals.
-5. A final check of the whole app, then testers. Other ideas: badges for distance.
+1. AI advice in the weekly report.
+2. Typing in a step count.
+3. Carbs and fat for meals.
+4. A final check of the whole app, then testers. Other ideas: badges for distance.
 
 ## Not done or not tested
 - Many players at once. Firebase's free plan stops for the day when its limits are reached, for everyone. There is no limit per person on

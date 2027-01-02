@@ -14,8 +14,11 @@ import { Icon } from "./icons";
 export function GateCard() {
   const { uid, day, hero, saved } = useGame();
   const grown = hero.feats?.next;
-  const plan = useMemo(() => planFor(hero.profile, day, grown), [hero.profile, day, grown]);
-  const [run, save] = useRun(uid, day);
+  const rest = !!saved?.rest;
+  const plan = useMemo(() => planFor(hero.profile, day, grown, rest), [hero.profile, day, grown, rest]);
+  const [kept, save] = useRun(uid, day);
+  // A fight that was started before choosing to rest waits until training is back.
+  const run = kept && (kept.monster === "wisp") === (plan.kind === "recover") ? kept : null;
   // Counts up each time it opens and turns negative when closed. A late "closed" from the last window can't shut a new one.
   const [open, setOpen] = useState(0);
 

@@ -19,6 +19,7 @@ const cardSchema = z.union([
   z.object({ kind: z.literal("water"), day, state, drinks: z.array(z.object({ id: z.uuid(), ml: z.int().positive().max(3000) })).min(1).max(2) }),
   z.object({ kind: z.literal("meal"), day, state, text: z.string().max(MEAL_TEXT.max) }),
   z.object({ kind: z.literal("plan"), day, state, from: planChangeSchema.optional() }).and(planChangeSchema),
+  z.object({ kind: z.literal("rest"), day, state }),
 ]);
 export const savedChatSchema = z.object({
   messages: z
@@ -28,7 +29,7 @@ export const savedChatSchema = z.object({
         role: z.enum(["user", "assistant"]),
         text: z.string().max(20_000),
         note: z.string().max(600).optional(),
-        cards: z.array(cardSchema).max(3).optional(),
+        cards: z.array(cardSchema).max(4).optional(),
       }),
     )
     .min(1)

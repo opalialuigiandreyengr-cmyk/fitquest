@@ -20,7 +20,7 @@ export type Quest = {
 };
 
 /** The document at users/{uid}/days/{YYYY-MM-DD}. `minimum` is the easy quest in lib/streak.ts. Quests are fixed once the first one is cleared. */
-export type QuestDay = { quests: Quest[]; done: string[]; minimum?: boolean; workout?: Workout; drinks?: Drink[]; meals?: Meal[]; /** Last night, kept with the day of waking up. */ sleep?: Sleep; mood?: Mood; /** Exercise outside the quests, and its minutes together. */ acts?: Activity[]; active?: number };
+export type QuestDay = { quests: Quest[]; done: string[]; minimum?: boolean; workout?: Workout; drinks?: Drink[]; meals?: Meal[]; /** Last night, kept with the day of waking up. */ sleep?: Sleep; mood?: Mood; /** Exercise outside the quests, and its minutes together. */ acts?: Activity[]; active?: number; /** Chose to rest on a training day. Its training quest is the stretching one now. */ rest?: boolean };
 
 export const CLEAR_BONUS = { xp: 20, gold: 10 };
 /** Clearing this many quests of one stat raises that stat by 1. */
@@ -34,6 +34,8 @@ const TRAINING: Record<Profile["path"], { title: string; hint: string; stat: Sta
   ranger: { title: "Endurance training", hint: "Brisk walk, jog, bike or dance.", stat: "end" },
   sentinel: { title: "Full-body training", hint: "Mix strength moves with cardio.", stat: "str" },
 };
+
+const STRETCH: Quest = { id: "recover", title: "Stretch for 10 minutes", hint: "Rest day. Keep it slow and easy.", stat: "agi", xp: 20, gold: 5 };
 
 export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "targets">, day: string): Quest[] {
   const weekday = WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
@@ -51,14 +53,7 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
         xp: 40,
         gold: 10,
       }
-    : {
-        id: "recover",
-        title: "Stretch for 10 minutes",
-        hint: "Rest day. Keep it slow and easy.",
-        stat: "agi",
-        xp: 20,
-        gold: 5,
-      };
+    : STRETCH;
 
   return [
     movement,
@@ -68,6 +63,16 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
     { id: "sleep", title: "Sleep 7 hours or more", hint: "Log it in the Log tab and this clears itself.", stat: "wis", xp: 20, gold: 5 },
   ];
 }
+
+/** Swaps today's training for stretching, or back. Null when nothing would change, also once either is done. */
+export function setRest(hero: Pick<Hero, "profile" | "targets">, date: string, day: QuestDay, rest: boolean): QuestDay | null {
+  const { rest: now, ...plain } = day, from = rest ? "train" : "recover";
+  if (!!now === rest || !canSwap(day) || !day.quests.some((q) => q.id === from)) return null;
+  const to = rest ? STRETCH : questsFor(hero, date)[0];
+  return { ...plain, quests: day.quests.map((q) => (q.id === from ? to : q)), ...(rest && { rest }) };
+}
+/** False once today's training or stretching is done. Undoing it opens the choice again. */
+export const canSwap = (day: QuestDay) => !day.workout && !day.done.some((id) => id === "train" || id === "recover");
 
 type Reward = { xp: number; gold: number; stat?: Stat };
 

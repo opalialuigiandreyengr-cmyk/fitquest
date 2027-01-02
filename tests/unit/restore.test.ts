@@ -19,7 +19,7 @@ const hero = {
   shop: { auras: ["jade"], wearing: "jade", blades: ["kalis"], outfits: [], treats: [{ id: u(1), name: "Movie night", price: 150 }], receipts: [{ id: u(2), name: "Jade aura", price: 150, day: "2027-01-02" }] },
 };
 const day = {
-  quests: [{ id: "water", title: "Drink", hint: "", stat: "vit", xp: 15, gold: 5, goal: 2500 }], done: ["water"], minimum: true, drinks: [{ id: u(3), ml: 500 }],
+  quests: [{ id: "water", title: "Drink", hint: "", stat: "vit", xp: 15, gold: 5, goal: 2500 }], done: ["water"], minimum: true, rest: true, drinks: [{ id: u(3), ml: 500 }],
   meals: [{ id: u(4), foodId: "rice", name: "White rice", portion: "1 cup", qty: 2, kcal: 410, proteinG: 8 }], sleep: { bed: "23:00", wake: "06:30", minutes: 450 },
   acts: [{ id: "00000000-0000-4000-8000-000000000001", type: "run" as const, minutes: 30, km: 5, gps: { start: 1, secs: 1800, splits: [360], route: "_p~iF~ps|U" } }], active: 30,
   mood: { level: 4, note: "Masaya ñ" }, workout: { minutes: 20, moves: [{ id: "goblet", sets: [8, 10], kg: [5, 5] }] },

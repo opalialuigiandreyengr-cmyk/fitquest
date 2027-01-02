@@ -61,6 +61,7 @@ const daySchema = z.object({
   quests: z.array(questSchema).max(8),
   done: z.array(z.string().max(20)).max(8),
   minimum: z.boolean().optional(),
+  rest: z.boolean().optional(),
   workout: z.object({ minutes: whole(300), feel: z.enum(keysOf(FEELS)).optional(), moves: z.array(moveSchema).min(1).max(12) }).optional(),
   drinks: z.array(z.object({ id, ml: whole(3000, 1) })).max(200).refine((d) => totalMl(d) <= DAILY_LIMIT_ML).optional(),
   meals: z.array(z.object({ id, foodId: id, name: z.string().max(80), portion: z.string().max(100), qty: z.number().positive().max(50), kcal: z.number().min(0).max(50_000), proteinG: z.number().min(0).max(5000) })).max(MAX_MEALS).optional(),

@@ -3,7 +3,7 @@ import type { Food } from "./foods";
 import type { Hero } from "./hero";
 import { addMeal, MAX_MEALS, mealOf, proteinGoal, removeMeal } from "./meals";
 import { setMood, type Mood } from "./mood";
-import { questsFor, setQuest, type QuestDay } from "./quests";
+import { questsFor, setQuest, setRest, type QuestDay } from "./quests";
 import { setSleep } from "./sleep";
 import { MINIMUM, setMinimum } from "./streak";
 import { addDrink, DAILY_LIMIT_ML, removeDrink, totalMl, waterGoal, type Drink } from "./water";
@@ -16,6 +16,7 @@ export type Change = { day: string } & (
   | { kind: "meals"; data: { add: { id: string; food: Food; qty: number } } | { remove: string } }
   | { kind: "sleep"; data: { sleep: { bed: string; wake: string } | null } }
   | { kind: "mood"; data: { mood: Partial<Mood> | null } }
+  | { kind: "rest"; data: { rest: boolean } }
   | { kind: "activity"; data: { add: Activity } | { remove: string } }
   | { kind: "workout"; data: Workout & { planned: number } }
 );
@@ -52,6 +53,7 @@ function apply(hero: Hero, day: QuestDay, c: Change): QuestDay | null {
     }
     case "sleep": return setSleep(progress, day, c.data.sleep)?.day ?? null;
     case "mood": return setMood(day, c.data.mood);
+    case "rest": return setRest(hero, c.day, day, c.data.rest);
     case "activity": return ("add" in c.data ? addActivity(progress, day, c.data.add, stepGoalOf(hero)) : removeActivity(progress, day, c.data.remove, stepGoalOf(hero)))?.day ?? null;
     case "workout": return finishWorkout(progress, day, { minutes: c.data.minutes, moves: c.data.moves, ...(c.data.feel && { feel: c.data.feel }) })?.day ?? null;
   }
@@ -64,6 +66,6 @@ export function withChanges(hero: Hero, day: string, saved: QuestDay | null, cha
   return end === start || sameDay(end, start) ? saved : end;
 }
 const sameDay = (a: QuestDay, b: QuestDay) => {
-  const parts = (d: QuestDay) => JSON.stringify([[...d.done].sort(), !!d.minimum, d.drinks?.map((x) => x.id) ?? [], d.meals?.map((x) => x.id) ?? [], d.sleep && [d.sleep.bed, d.sleep.wake], d.mood && [d.mood.level, d.mood.note ?? ""], !!d.workout, d.acts?.map((x) => x.id) ?? []]);
+  const parts = (d: QuestDay) => JSON.stringify([[...d.done].sort(), !!d.minimum, !!d.rest, d.drinks?.map((x) => x.id) ?? [], d.meals?.map((x) => x.id) ?? [], d.sleep && [d.sleep.bed, d.sleep.wake], d.mood && [d.mood.level, d.mood.note ?? ""], !!d.workout, d.acts?.map((x) => x.id) ?? []]);
   return parts(a) === parts(b);
 };
