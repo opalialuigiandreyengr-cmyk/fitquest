@@ -1,6 +1,8 @@
 import { showsBmi } from "./body";
 import { hasEntries } from "./calendar";
 import type { ChatMessage } from "./chats";
+import { today } from "./date";
+import { lengthOf } from "./fasting";
 import type { Hero } from "./hero";
 import { totalsOf } from "./meals";
 import { PART_IDS, PARTS } from "./measure";
@@ -29,7 +31,7 @@ function cell(value: Cell): string {
 
 /** The days that have anything to show, oldest first. */
 export function daysIn({ hero, days, weights }: Records): string[] {
-  const all = [...Object.keys(days).filter((d) => hasEntries(days[d])), ...weights.map((w) => w.day), ...(hero.measured ?? []).map((m) => m.day)];
+  const all = [...Object.keys(days).filter((d) => hasEntries(days[d])), ...weights.map((w) => w.day), ...(hero.measured ?? []).map((m) => m.day), ...(hero.fasting?.past ?? []).map((f) => today(new Date(f.end)))];
   return [...new Set(all)].sort();
 }
 
@@ -38,6 +40,7 @@ export function dailySheet(records: Records): string {
   const { hero, days, weights } = records;
   const body = showsBmi(hero.profile);
   const kg = new Map(weights.map((w) => [w.day, w.kg])), sizes = new Map((hero.measured ?? []).map((m) => [m.day, m]));
+  const fasts = new Map((hero.fasting?.past ?? []).map((f) => [today(new Date(f.end)), Math.round(lengthOf(f) / 6) / 10]));
   type Column = [title: string, value: (day: string, d: QuestDay | undefined) => Cell];
   const columns: Column[] = [
     ["Date", (day) => day],
@@ -47,6 +50,7 @@ export function dailySheet(records: Records): string {
     ...(body ? [["Calories", (_, d) => (d?.meals?.length ? Math.round(totalsOf(d.meals).kcal) : undefined)] as Column] : []),
     ["Protein (g)", (_, d) => (d?.meals?.length ? totalsOf(d.meals).proteinG : undefined)],
     ["Food", (_, d) => d?.meals?.map((m) => `${m.name}${m.qty === 1 ? "" : ` x${m.qty}`}`).join("; ")],
+    ["Fast (hours)", (day) => fasts.get(day)],
     ["Sleep (hours)", (_, d) => d?.sleep && Math.round(d.sleep.minutes / 6) / 10],
     ["Went to bed", (_, d) => d?.sleep?.bed],
     ["Woke up", (_, d) => d?.sleep?.wake],

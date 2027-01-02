@@ -23,7 +23,7 @@ describe("data export", () => {
     const sheet = dailySheet(records());
     expect(sheet.startsWith("\uFEFFDate,Quests cleared")).toBe(true);
     expect(sheet).toContain('2027-01-02,1,2,750,300,');
-    expect(sheet).toContain('"Lugaw, ""special"" x2",7.5,23:00,06:30,4,Good,"\'=SUM(A1)\nñ",20,');
+    expect(sheet).toContain('"Lugaw, ""special"" x2",,7.5,23:00,06:30,4,Good,"\'=SUM(A1)\nñ",20,');
     expect(sheet).toContain('"Goblet squat 8 at 5 kg, 10 at 5 kg; Plank 30 s; gone 1"');
     expect(sheet).toMatch(/\r\n2026-12-31,+64,+\r\n/);
     expect(sheet).toContain("88.5");

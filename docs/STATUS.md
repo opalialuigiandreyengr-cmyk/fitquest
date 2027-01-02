@@ -125,9 +125,14 @@ Update this file whenever a step is finished.
   phone from the server's records (`lib/export.ts`), so no route sends it out. The email and AI key are never included,
   and the spreadsheet leaves out body numbers where the app hides them. Phones get the share sheet, others a download.
 
+- Fasting timer (`/log/fasting`, from the Log tab): 12, 14 or 16 hours, from now or the last meal. It stops counting at 16 hours,
+  and the next fast has to leave 8 hours to eat, so fasts can't be joined. Off for every health flag and under a healthy
+  weight; the server checks too. No XP, streak or praise for longer ones. Kept on the hero (`fasting`), limits in
+  `lib/fasting.ts`. It can't send a notification yet.
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Fasting timer, loading a full copy back in.
+2. Loading a full copy back in.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

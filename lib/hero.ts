@@ -1,4 +1,5 @@
 import type { BossLog } from "./boss";
+import type { Fasting } from "./fasting";
 import type { Feats } from "./feats";
 import type { Food, RecentFood } from "./foods";
 import type { Measured } from "./measure";
@@ -27,6 +28,8 @@ export type Hero = {
   feats?: Feats;
   /** Body sizes in cm, oldest first. Missing until the first one. */
   measured?: Measured[];
+  /** The fasting timer. Missing until the first one. */
+  fasting?: Fasting;
   /** Missing until something is bought or added in the shop. */
   shop?: Shop;
   /** Missing until the first change after bosses arrived. Read it through lib/boss.ts. */

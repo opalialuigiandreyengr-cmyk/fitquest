@@ -945,3 +945,7 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 .part { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 0.5rem; min-height: 3rem; padding: 0.35rem 0.75rem; text-align: left; cursor: pointer; background: #0a1738; border: 2px solid var(--color-line); border-left-width: 5px; transition: transform 140ms var(--ease-out-strong); }
 .part:active { transform: scale(0.97); }
 .part[aria-pressed="true"] { border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }
+
+/* Fasting timer */
+.sand { animation: sand 700ms linear infinite; }
+@keyframes sand { to { stroke-dashoffset: -10; } }
