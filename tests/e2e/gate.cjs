@@ -31,7 +31,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await p.waitForURL("**/awaken");
 
     const api = (path, data, method = "POST") => p.request.fetch(B + path, { method, headers: { authorization: tok }, data });
-    const profile = { heroName: "Ryu Test", path: "vanguard", birthDate: "1995-06-15", sex: "male", heightCm: 170, weightKg: 60, goalWeightKg: 58, activity: "light", experience: "new", equipment: [], trainingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], sessionMinutes: 30, injuries: "", diet: "none", allergies: "", sleepTime: "23:00", wakeTime: "06:30", healthFlags: [] };
+    const profile = { heroName: "Ryu Test", path: "vanguard", birthDate: "1995-06-15", sex: "male", heightCm: 170, weightKg: 64, goalWeightKg: 58, activity: "light", experience: "new", equipment: [], trainingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], sessionMinutes: 30, injuries: "", diet: "none", allergies: "", sleepTime: "23:00", wakeTime: "06:30", healthFlags: [] };
     await api("/api/hero", profile, "PUT"); // 95 g of protein
     await p.waitForURL("**/quests");
     const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -57,7 +57,18 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await shot("g2-plan");
     ok("the gate shows its moves first", moves >= 4 && await fits());
     const inView = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
+    ok("it says the plan follows the goal and equipment", await gate.getByText("Built for losing weight", { exact: false }).count() === 1 && await gate.getByText("No gym equipment today", { exact: false }).count() === 1);
     ok("the start button shows without scrolling", await inView(btn("Enter the gate")));
+    const look = () => p.evaluate(() => document.documentElement.dataset.effects);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.reload();
+    await btn("Enter").click();
+    await gate.getByText("Game effects are off").waitFor();
+    const calm = await look();
+    await btn("Turn on game effects").click();
+    await gate.getByText("Game effects are off").waitFor({ state: "detached" });
+    ok("with Reduce Motion the fight is calm, until effects are turned on", calm === "calm" && await look() === "full");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     await p.setViewportSize({ width: 320, height: 568 });
     await shot("g2-small");
     ok("the plan fits a small phone", await fits() && await inView(btn("Enter the gate")));
@@ -68,6 +79,12 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await shot("g3-set");
     await btn("Start").click();
     await gate.getByText("get ready").waitFor();
+    const frame = () => gate.locator(".move-figure").evaluate((c) => c.toDataURL());
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const first = await frame();
+    await p.waitForTimeout(700);
+    ok("the exercise figure moves, even with Reduce Motion on", await frame() !== first);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     await p.clock.fastForward(4000);
     await gate.getByText("seconds", { exact: true }).waitFor();
     await p.clock.fastForward(61000);
@@ -99,6 +116,20 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await btn("Continue").click();
     await gate.locator("h3").waitFor();
     ok("closing the app doesn't lose the fight", await health() === before);
+    let drawn = true;
+    for (const monster of ["wolf", "knight", "golem"]) {
+      await p.evaluate((m) => { const k = Object.keys(localStorage).find((x) => x.startsWith("fitquest:gate:")); localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage[k]), monster: m })); }, monster);
+      await p.reload();
+      await btn("Continue").click();
+      await gate.locator("h3").waitFor();
+      await p.waitForTimeout(700);
+      drawn &&= await gate.locator("img").evaluateAll((all) => all.length === 3 && all.every((i) => i.complete && i.naturalWidth > 500));
+      await shot("g-" + monster);
+    }
+    ok("every guardian and its hall are drawn", drawn);
+    const poses = new Set();
+    for (let i = 0; i < 8; i++) { poses.add(await gate.locator(".gate-beast .loop img").evaluate((e) => getComputedStyle(e).transform)); await p.waitForTimeout(140); }
+    ok("the guardian moves, drawing by drawing", poses.size > 3);
     let skipped = false;
     for (let i = 0; i < 40 && !(await gate.getByText("Gate cleared").count()); i++) {
       if (await btn("I'm ready").count()) await btn("I'm ready").click();

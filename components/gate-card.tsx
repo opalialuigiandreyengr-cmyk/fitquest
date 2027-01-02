@@ -26,7 +26,7 @@ export function GateCard() {
   return (
     <>
       <section aria-labelledby="gate-card" className={`gate-card ${done ? "gate-card-done" : ""}`} style={{ "--tone": TONES[monster] } as React.CSSProperties}>
-        <Dungeon tone={TONES[monster]} className="absolute inset-0 size-full" />
+        <Dungeon id={monster} className="absolute inset-0" />
         {!done && <div className="gate-card-beast"><Monster id={monster} className="w-full" /></div>}
         <Embers count={done ? 8 : 20} className="absolute inset-0 size-full" />
         <div className="gate-card-text">

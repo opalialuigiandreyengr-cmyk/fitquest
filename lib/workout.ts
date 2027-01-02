@@ -1,5 +1,6 @@
 import type { Progress, Stat } from "./game";
 import type { Profile } from "./profile";
+import { modeOf, type Targets } from "./targets";
 import { applyReward, setQuest, type QuestDay } from "./quests";
 
 export type Strain = "knee" | "back" | "shoulder" | "wrist" | "ankle" | "hip";
@@ -76,7 +77,7 @@ const STRAIN_WORDS: Record<Strain, RegExp> = {
 /** Body parts named in the free-text injuries. It only knows common words, so the app says what it found. */
 export const strainsIn = (injuries: string) => (Object.keys(STRAIN_WORDS) as Strain[]).filter((s) => STRAIN_WORDS[s].test(injuries));
 
-type Fit = Pick<Profile, "path" | "experience" | "equipment" | "sessionMinutes" | "injuries" | "healthFlags" | "trainingDays">;
+type Fit = Pick<Profile, "path" | "experience" | "equipment" | "sessionMinutes" | "injuries" | "healthFlags" | "trainingDays" | "weightKg" | "goalWeightKg">;
 
 function fits(id: MoveId, p: Fit): boolean {
   const m = moveOf(id);
@@ -93,14 +94,32 @@ function fits(id: MoveId, p: Fit): boolean {
 export const choicesFor = (slot: Slot, p: Fit) => IDS.filter((id) => moveOf(id).slot === slot && fits(id, p));
 
 export type Step = { move: MoveId; sets: number; amount: number; rest: number; warmup?: boolean };
-export type Plan = { kind: "train" | "recover"; monster: MonsterId; steps: Step[]; minutes: number };
+export type Plan = { kind: "train" | "recover"; monster: MonsterId; steps: Step[]; minutes: number; goal: Targets["mode"] };
 
-const SLOTS: Record<Profile["path"], Slot[]> = {
-  vanguard: ["legs", "push", "pull", "hinge", "core", "legs"],
-  ranger: ["cardio", "legs", "core", "cardio", "hinge", "push"],
-  sentinel: ["legs", "push", "cardio", "pull", "core", "hinge"],
+/**
+ * The parts of a workout, by weight goal and then path. Losing weight keeps its strength moves, because they
+ * protect muscle, and moves more between them. Gaining is strength first.
+ */
+const SLOTS: Record<Targets["mode"], Record<Profile["path"], Slot[]>> = {
+  lose: {
+    vanguard: ["legs", "push", "cardio", "pull", "hinge", "cardio"],
+    ranger: ["cardio", "legs", "cardio", "push", "core", "pull"],
+    sentinel: ["cardio", "legs", "push", "cardio", "pull", "core"],
+  },
+  maintain: {
+    vanguard: ["legs", "push", "pull", "hinge", "core", "legs"],
+    ranger: ["cardio", "legs", "core", "cardio", "hinge", "push"],
+    sentinel: ["legs", "push", "cardio", "pull", "core", "hinge"],
+  },
+  gain: {
+    vanguard: ["legs", "push", "pull", "hinge", "push", "legs"],
+    ranger: ["legs", "push", "pull", "hinge", "core", "legs"],
+    sentinel: ["legs", "push", "pull", "hinge", "core", "push"],
+  },
 };
 const REST = { new: 60, some: 50, regular: 45 };
+/** Seconds added to each rest. Shorter keeps the heart working, longer lets muscles push harder. */
+const REST_CHANGE = { lose: -15, maintain: 0, gain: 20 };
 const MAX_SETS = { new: 12, some: 18, regular: 24 };
 
 const workSecs = (s: Step) => {
@@ -115,26 +134,33 @@ export const isTrainingDay = (p: Pick<Profile, "trainingDays">, day: string) =>
 /** Today's gate. The same day always gives the same one, and moves rotate from day to day. */
 export function planFor(p: Fit, day: string): Plan {
   const turn = Math.floor(Date.parse(day) / 86_400_000);
-  const step = (move: MoveId, sets: number, rest = REST[p.experience]): Step => ({ move, sets, amount: moveOf(move).amount[p.experience]!, rest });
+  // With a health condition the plan stays at its calmest, whatever the goal.
+  const goal = p.healthFlags.length ? "maintain" : modeOf(p);
+  const step = (move: MoveId, sets: number, rest = REST[p.experience] + REST_CHANGE[goal]): Step => ({ move, sets, amount: moveOf(move).amount[p.experience]!, rest });
 
   if (!isTrainingDay(p, day)) {
     const steps = choicesFor("stretch", p).slice(0, 5).map((id) => step(id, 2, 10));
-    return { kind: "recover", monster: "wisp", steps, minutes: minutesOf(steps) };
+    return { kind: "recover", monster: "wisp", steps, minutes: minutesOf(steps), goal };
   }
 
   const picked: MoveId[] = [];
   const add = (slot: Slot) => {
-    const left = choicesFor(slot, p).filter((id) => !picked.includes(id));
+    const open = choicesFor(slot, p).filter((id) => !picked.includes(id));
+    // Muscle grows best against real weight, so use the equipment when there is some.
+    const geared = goal === "gain" ? open.filter((id) => moveOf(id).gear) : [];
+    const left = geared.length ? geared : open;
     if (left.length) picked.push(left[turn % left.length]);
   };
-  SLOTS[p.path].forEach(add);
+  SLOTS[goal][p.path].forEach(add);
   // Injuries can empty several slots, so fill up with anything that still suits them.
   for (const slot of ["cardio", "legs", "push", "pull", "core", "hinge", "stretch"] as const) if (picked.length < 4) add(slot);
 
   const warmup: Step[] = fits("march", p) ? [{ ...step("march", 1, 15), amount: 60, warmup: true }] : [];
   const budget = p.sessionMinutes * 60 - warmup.reduce((sum, s) => sum + workSecs(s) + s.rest, 0);
   // Start small, then add a set at a time while it still fits.
-  const steps = picked.slice(0, p.sessionMinutes < 20 ? 3 : p.sessionMinutes < 35 ? 5 : 6).map((id) => step(id, 1));
+  // Gaining does more sets of fewer moves.
+  const most = (p.sessionMinutes < 20 ? 3 : p.sessionMinutes < 35 ? 5 : 6) - (goal === "gain" && p.sessionMinutes >= 20 ? 1 : 0);
+  const steps = picked.slice(0, most).map((id) => step(id, 1));
   const length = () => steps.reduce((sum, s) => sum + s.sets * (workSecs(s) + s.rest), 0);
   for (let sets = 2; sets <= 4; sets++) {
     for (const s of steps) {
@@ -143,7 +169,23 @@ export function planFor(p: Fit, day: string): Plan {
     }
   }
   const all = [...warmup, ...steps];
-  return { kind: "train", monster: TRAIN_MONSTERS[turn % TRAIN_MONSTERS.length], steps: all, minutes: minutesOf(all) };
+  return { kind: "train", monster: TRAIN_MONSTERS[turn % TRAIN_MONSTERS.length], steps: all, minutes: minutesOf(all), goal };
+}
+
+const GEAR_NAMES: Record<Gear, string> = { dumbbells: "dumbbells", bands: "resistance bands", pullup: "pull-up bar", cardio: "treadmill or bike" };
+const GOAL_NOTES = {
+  lose: "Built for losing weight: more moving, shorter rests, and strength moves to protect your muscle.",
+  maintain: "Built for keeping your weight: a mix that follows your path.",
+  gain: "Built for gaining muscle: strength first, more sets of fewer moves, and longer rests.",
+};
+/** Says in plain words why today's moves were picked. */
+export function whyThisPlan(plan: Plan, p: Fit): string {
+  if (plan.kind === "recover") return "A rest day, so this is gentle stretching for any goal. No equipment needed.";
+  const gear = [...new Set(plan.steps.flatMap((s) => moveOf(s.move).gear ?? []))].map((g) => GEAR_NAMES[g]);
+  const things = [...new Set(plan.steps.flatMap((s) => (s.move === "sitstand" ? "a chair" : s.move === "wallpush" ? "a wall" : s.move === "bagrow" ? "a backpack" : [])))];
+  const list = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]);
+  const how = gear.length ? `Uses your ${list(gear)}.` : `No gym equipment today, just your body${things.length ? `, ${list(things)}` : ""}.`;
+  return `${p.healthFlags.length ? "Gentle moves only, for your health." : GOAL_NOTES[plan.goal]} ${how}`;
 }
 
 export const MONSTERS = {

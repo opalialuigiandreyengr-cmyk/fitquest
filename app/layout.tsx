@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#04070f", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable}`}>
       <body>
         <div aria-hidden className="top-rail" />
         <SessionProvider>

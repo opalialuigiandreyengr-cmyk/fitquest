@@ -1,24 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useEffects } from "@/lib/effects";
 
 type Spark = { x: number; y: number; vx: number; vy: number; size: number; life: number; age: number; color: string; burst: boolean };
 const COLORS = ["#4cc3ff", "#b5e6ff", "#8f7bff"];
 
 /**
  * Mana drifting upward, and sparks that fly out each time `burst` changes. Drawn on a canvas so many
- * can move cheaply. Nothing is drawn with Reduce Motion on, and it rests while the app is hidden.
+ * can move cheaply. Nothing is drawn with game effects off, and it rests while the app is hidden.
  */
 export function Embers({ count = 24, burst = 0, from = [0.5, 0.5], color, className = "" }: {
   count?: number; burst?: number; from?: [number, number]; color?: string; className?: string;
 }) {
+  const effects = useEffects();
   const ref = useRef<HTMLCanvasElement>(null);
   const fire = useRef<() => void>(undefined);
   const settings = useRef({ count, from, color });
   settings.current = { count, from, color };
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!effects) return;
     const canvas = ref.current!;
     const pen = canvas.getContext("2d")!;
     const scale = Math.min(2, devicePixelRatio || 1);
@@ -104,10 +106,11 @@ export function Embers({ count = 24, burst = 0, from = [0.5, 0.5], color, classN
     document.addEventListener("visibilitychange", rest);
     return () => {
       cancelAnimationFrame(frame);
+      pen.clearRect(0, 0, width, height);
       watch.disconnect();
       document.removeEventListener("visibilitychange", rest);
     };
-  }, []);
+  }, [effects]);
 
   useEffect(() => {
     if (burst) fire.current?.();

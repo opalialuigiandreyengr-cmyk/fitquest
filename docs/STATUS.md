@@ -53,11 +53,16 @@ Update this file whenever a step is finished.
   brings a comeback quest worth 30 XP and 10 gold. Levels are never lost. Days before this was released
   don't count. Kept on the hero's document (`streak`), so no new rules need publishing.
 - Workouts as a dungeon gate on the Quests tab. Each day has a guardian, and every finished set hits it.
-  The plan follows the hero's path, experience, equipment, session length, injuries and training days.
+  The plan follows the hero's goal, path, experience, equipment, session length, injuries and training days.
   A health condition limits it to gentle moves. Set and rest timers, swap, skip, and a fight that can be
   picked up later. Clearing it pays 15 XP and 10 gold, and clears the training quest. Once a day.
 - Game effects: drifting mana, living monsters, slashes, damage numbers, quest-clear and level-up bursts.
-  They are calm or off with Reduce Motion.
+  They follow the phone's Reduce Motion, unless the person picks for themselves with Settings, Game effects.
+  The exercise figure always moves, because the movement is the instruction.
+- The fight is drawn in a 2D anime style: flat colour, hard shadows and ink lines, ten drawings per loop. Made by
+  `node scripts/art/render.cjs 520 golem wolf knight wisp hunter` (halls: size 800).
+- Workouts follow the weight goal too. Losing: more cardio and shorter rests, with strength kept. Gaining: strength
+  only, longer rests, more sets of fewer moves, and the person's own equipment first. The plan says why it was picked.
 
 ## Next, in small steps
 1. Workout history and personal records, then weekly bosses, then the rewards shop.

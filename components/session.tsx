@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/effects";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { usePathname, useRouter } from "next/navigation";

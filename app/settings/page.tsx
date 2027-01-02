@@ -8,11 +8,13 @@ import { SubScreen } from "@/components/screen";
 import { useSession } from "@/components/session";
 import { ErrorText } from "@/components/ui";
 import { api, leave } from "@/lib/client";
+import { setEffects, useEffects } from "@/lib/effects";
 import { xpToNext } from "@/lib/game";
 import { hasUpdate, VERSION } from "@/lib/version";
 
 export default function Settings() {
   const session = useSession();
+  const effects = useEffects();
   const [ai, setAi] = useState("");
   const [update, setUpdate] = useState("");
   const [sure, setSure] = useState(false);
@@ -66,6 +68,7 @@ export default function Settings() {
         </Rows>
         <div>
           <Rows title="App">
+            <RowButton icon="flame" label="Game effects" value={effects ? "On" : "Off"} onClick={() => setEffects(!effects)} />
             <RowButton icon="undo" label="Check for updates" value={update || `Version ${VERSION.slice(0, 7)}`} disabled={update === "Checking…"} onClick={checkUpdate} />
           </Rows>
           <ErrorText>{error}</ErrorText>

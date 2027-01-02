@@ -3,9 +3,9 @@ import { canWin, changeStep, finishNow, resultOf, setsDone, setsLeft, skipMove, 
 import type { Progress } from "@/lib/game";
 import { EQUIPMENT, HEALTH_FLAGS, PATHS, type Profile } from "@/lib/profile";
 import type { QuestDay } from "@/lib/quests";
-import { choicesFor, finishWorkout, moveOf, planFor, strainsIn } from "@/lib/workout";
+import { choicesFor, finishWorkout, moveOf, planFor, strainsIn, whyThisPlan } from "@/lib/workout";
 
-const base = { path: "vanguard", experience: "new", equipment: [], sessionMinutes: 30, injuries: "", healthFlags: [], trainingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] } as unknown as Profile;
+const base = { path: "vanguard", experience: "new", equipment: [], sessionMinutes: 30, injuries: "", healthFlags: [], weightKg: 70, goalWeightKg: 70, trainingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] } as unknown as Profile;
 const DAYS = Array.from({ length: 12 }, (_, i) => `2027-01-${String(i + 1).padStart(2, "0")}`);
 const paths = Object.keys(PATHS) as Profile["path"][];
 const levels = ["new", "some", "regular"] as const;
@@ -60,6 +60,44 @@ describe("today's gate", () => {
     const rest = planFor({ ...base, trainingDays: [] } as unknown as Profile, DAYS[0]);
     expect(rest).toMatchObject({ kind: "recover", monster: "wisp" });
     for (const s of rest.steps) expect(moveOf(s.move).slot).toBe("stretch");
+  });
+});
+
+describe("the weight goal", () => {
+  const lose = { weightKg: 80, goalWeightKg: 70 };
+  const gain = { weightKg: 55, goalWeightKg: 65 };
+  const slots = (over: Partial<Profile>) => plans(over).map(({ p, plan }) => ({ p, plan, work: plan.steps.filter((s) => !s.warmup) }));
+  const cardio = (over: Partial<Profile>) => slots(over).reduce((n, { work }) => n + work.filter((s) => moveOf(s.move).slot === "cardio").length, 0);
+  it("moves more with shorter rests to lose weight, and keeps strength moves", () => {
+    expect(cardio(lose)).toBeGreaterThan(cardio({}));
+    for (const { work, plan } of slots(lose)) {
+      expect(plan.goal).toBe("lose");
+      expect(work.some((s) => moveOf(s.move).slot === "cardio")).toBe(true);
+      expect(work.some((s) => ["legs", "push", "pull"].includes(moveOf(s.move).slot))).toBe(true);
+      for (const s of work) expect(s.rest).toBeLessThanOrEqual(45);
+    }
+  });
+  it("is all strength with longer rests to gain muscle, with no equipment too", () => {
+    expect(cardio(gain)).toBe(0);
+    for (const { work, p } of slots(gain)) {
+      expect(work.length).toBeGreaterThanOrEqual(4);
+      for (const s of work) { expect(s.rest).toBeGreaterThanOrEqual(65); expect(moveOf(s.move).gear).toBeUndefined(); }
+      expect(whyThisPlan(planFor(p, DAYS[0]), p)).toMatch(/gaining muscle.*No gym equipment today, just your body/);
+    }
+  });
+  it("uses the equipment someone has to gain muscle", () => {
+    for (const { plan, p } of slots({ ...gain, equipment: ["dumbbells"] })) {
+      expect(plan.steps.some((s) => moveOf(s.move).gear === "dumbbells")).toBe(true);
+      expect(whyThisPlan(plan, p)).toContain("Uses your dumbbells.");
+    }
+  });
+  it("keeps the calm plan with a health condition", () => {
+    const p = { ...base, ...lose, healthFlags: ["heart"] } as unknown as Profile;
+    expect(planFor(p, DAYS[0]).goal).toBe("maintain");
+    expect(whyThisPlan(planFor(p, DAYS[0]), p)).toContain("Gentle moves only");
+  });
+  it("fits the chosen length for every goal", () => {
+    for (const goal of [lose, gain]) for (const sessionMinutes of [10, 20, 30, 60]) for (const { plan } of plans({ ...goal, sessionMinutes })) expect(plan.minutes).toBeLessThanOrEqual(sessionMinutes + 1);
   });
 });
 

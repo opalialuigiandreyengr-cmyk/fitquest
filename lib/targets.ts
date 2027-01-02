@@ -26,6 +26,15 @@ export const MAX_WEEKLY_LOSS = 0.0075; // share of body weight
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
+/** Whether someone is losing, keeping or gaining weight. */
+export function modeOf(p: Pick<Profile, "weightKg" | "goalWeightKg" | "healthFlags">): Targets["mode"] {
+  // A calorie deficit isn't appropriate here without a professional's guidance.
+  if (p.healthFlags.includes("pregnant") || p.healthFlags.includes("eatingDisorder")) return "maintain";
+  const gap = p.goalWeightKg - p.weightKg;
+  // Dipping a little below the goal after reaching it means "hold", not "gain it back".
+  return gap > -0.5 && gap <= p.goalWeightKg * 0.03 ? "maintain" : gap < 0 ? "lose" : "gain";
+}
+
 /** Daily targets from Mifflin-St Jeor energy needs. Estimates, not medical advice. */
 export function computeTargets(p: Profile, day: string): Targets {
   const meters = p.heightCm / 100;
@@ -33,13 +42,7 @@ export function computeTargets(p: Profile, day: string): Targets {
     10 * p.weightKg + 6.25 * p.heightCm - 5 * ageOn(p.birthDate, day) + (p.sex === "male" ? 5 : -161);
   const maintenance = bmr * ACTIVITY_FACTOR[p.activity];
 
-  // A calorie deficit isn't appropriate here without a professional's guidance.
-  const holdCalories =
-    p.healthFlags.includes("pregnant") || p.healthFlags.includes("eatingDisorder");
-  const gap = p.goalWeightKg - p.weightKg;
-  // Dipping a little below the goal after reaching it means "hold", not "gain it back".
-  const mode =
-    holdCalories || (gap > -0.5 && gap <= p.goalWeightKg * 0.03) ? "maintain" : gap < 0 ? "lose" : "gain";
+  const mode = modeOf(p);
 
   let kcal = maintenance;
   if (mode === "lose") {
@@ -74,7 +77,7 @@ export function computeTargets(p: Profile, day: string): Targets {
     waterMl: roundTo(clamp(p.weightKg * 35, 2000, maxWaterMl), 100),
     steps: STEP_TARGET[p.activity],
     weeklyChangeKg: moving ? Math.round(weekly * 100) / 100 : 0,
-    weeksToGoal: moving && mode !== "maintain" ? Math.ceil(gap / weekly) : null,
+    weeksToGoal: moving && mode !== "maintain" ? Math.ceil((p.goalWeightKg - p.weightKg) / weekly) : null,
     seeDoctor: p.healthFlags.length > 0,
   };
 }

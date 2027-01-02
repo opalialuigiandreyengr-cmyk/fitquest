@@ -689,7 +689,7 @@ html[data-typing] .tab-bar { visibility: hidden; }
   border: 1px solid color-mix(in srgb, var(--tone, #4cc3ff) 60%, transparent);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
-.gate-card-beast { position: absolute; right: -1.25rem; top: 0.4rem; width: 15.5rem; }
+.gate-card-beast { position: absolute; right: -2.5rem; top: -0.9rem; width: 17.5rem; }
 .gate-card-text {
   position: absolute;
   inset: 0;
@@ -700,7 +700,7 @@ html[data-typing] .tab-bar { visibility: hidden; }
   justify-content: flex-end;
   background: linear-gradient(90deg, rgb(4 7 15 / 0.88) 20%, rgb(4 7 15 / 0.45) 50%, transparent 72%);
 }
-.gate-card-done svg { opacity: 0.55; }
+.gate-card-done .hall { opacity: 0.6; }
 .gate-go { position: relative; overflow: hidden; min-width: 8rem; font-size: 1.125rem; }
 
 /* The fight */
@@ -715,17 +715,35 @@ html[data-typing] .tab-bar { visibility: hidden; }
   border-bottom: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
 }
 /* The guardian melts into the dark below. */
-.monster { -webkit-mask-image: linear-gradient(#000 62%, transparent 97%); mask-image: linear-gradient(#000 62%, transparent 97%); }
-.gate-beast { position: absolute; left: 50%; bottom: 8%; height: 82%; aspect-ratio: 34 / 33; translate: -50% 0; transition: opacity 900ms 350ms, scale 900ms 350ms; }
+.monster { position: relative; -webkit-mask-image: linear-gradient(#000 62%, transparent 97%); mask-image: linear-gradient(#000 62%, transparent 97%); }
+.gate-beast { position: absolute; left: 50%; bottom: -3%; height: 86%; aspect-ratio: 1; translate: -50% 0; transition: opacity 900ms 350ms, scale 900ms 350ms; }
 .gate-scene[data-phase="won"] .gate-beast { opacity: 0; scale: 1.25; }
-.gate-hunter { position: absolute; left: 0; bottom: -4%; height: 46%; aspect-ratio: 17 / 19; }
+.gate-hunter { position: absolute; left: -11%; bottom: -9%; height: 66%; aspect-ratio: 1; }
+/* Ten drawings in two rows of five. The frame shows one at a time. */
+.loop { aspect-ratio: 1; overflow: hidden; }
+.loop img { width: 500%; max-width: none; height: 200%; }
+.hall img { width: 100%; height: 100%; object-fit: cover; }
+/* A soft light laid over a picture. */
+.glow-spot { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 85%, #fff), color-mix(in srgb, var(--tone) 40%, transparent) 35%, transparent); mix-blend-mode: screen; }
+.blade-light { left: 86%; top: 54%; width: 26%; height: 62%; aspect-ratio: auto; rotate: 11deg; --tone: #4cc3ff; }
+/* The hall is square. It covers wide and tall frames, with the gate kept in view. */
+.hall { position: absolute; left: 50%; top: 50%; width: max(100%, 24rem); aspect-ratio: 1; translate: -50% -50%; }
+/* Anime impact lines, for a blink on each hit. */
+.speed-lines { position: absolute; left: 50%; top: 45%; width: 150%; aspect-ratio: 1; translate: -50% -50%; opacity: 0; background: repeating-conic-gradient(#fff 0 0.7deg, transparent 1.4deg 7deg, #fff 7.4deg 8.6deg, transparent 9.2deg 17deg, var(--tone) 17.4deg 18.4deg, transparent 19deg 24deg); -webkit-mask-image: radial-gradient(closest-side, transparent 42%, #000 62%); mask-image: radial-gradient(closest-side, transparent 42%, #000 62%); }
+.gate-why { display: flex; gap: 0.6rem; font-size: 1rem; border-left: 3px solid var(--color-glow); background: rgb(76 195 255 / 0.08); padding: 0.6rem 0.75rem; }
+/* Dims the hall, so the guardian stands out. */
+.hall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 48%, transparent 30%, rgb(4 7 15 / 0.55)), rgb(4 7 15 / 0.22); }
+.hall-rays, .torch, .hall-mist { z-index: 1; position: absolute; mix-blend-mode: screen; }
+.hall-rays { left: 50%; top: 48%; width: 120%; aspect-ratio: 1; margin: -60% 0 0 -60%; opacity: 0.4; background: repeating-conic-gradient(color-mix(in srgb, var(--tone) 55%, transparent) 0 3deg, transparent 11deg 24deg, color-mix(in srgb, var(--tone) 30%, transparent) 29deg, transparent 36deg 45deg); -webkit-mask-image: radial-gradient(closest-side, #000 15%, transparent 88%); mask-image: radial-gradient(closest-side, #000 15%, transparent 88%); }
+.torch { top: 37%; width: 42%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 160 60 / 0.6), rgb(255 110 30 / 0.2) 45%, transparent); }
+.hall-mist { inset: 58% -20% 8%; background: radial-gradient(40% 50% at 30% 55%, color-mix(in srgb, var(--tone) 30%, transparent), transparent), radial-gradient(45% 45% at 72% 45%, color-mix(in srgb, var(--tone) 26%, transparent), transparent); }
 .gate-health { position: absolute; inset: 0.6rem 1rem auto; text-shadow: 0 1px 3px #000; }
 .gate-health [role="progressbar"] { position: relative; height: 0.7rem; margin-top: 0.15rem; overflow: hidden; background: #0a0f1c; border: 1px solid color-mix(in srgb, var(--tone) 70%, #fff 10%); transform: skewX(-20deg); }
 .gate-health i, .gate-health b { position: absolute; inset: 0; transform-origin: 0 50%; }
 .gate-health i { background: #fff; transition: transform 700ms 350ms ease-in; }
 .gate-health b { background: linear-gradient(#fff6, transparent 50%), var(--tone); transition: transform 180ms; }
 .gate-slash { position: absolute; left: 50%; top: 4%; height: 88%; translate: -50% 0; fill: #fff; filter: drop-shadow(0 0 10px var(--tone)); opacity: 0; }
-.gate-damage { position: absolute; left: 58%; top: 26%; font: 700 3.25rem/1 var(--font-display); text-shadow: 0 0 14px var(--tone), 0 2px 0 #04070f; opacity: 0; }
+.gate-damage { position: absolute; left: 58%; top: 26%; font: 700 3.25rem/1 var(--font-display); font-style: italic; text-shadow: 2px 2px 0 #070a1e, -2px 2px 0 #070a1e, 2px -2px 0 #070a1e, -2px -2px 0 #070a1e, 0 0 16px var(--tone); opacity: 0; }
 .gate-clear { position: absolute; inset: 0; display: grid; text-align: center; place-items: center; font: 700 clamp(2.5rem, 13vw, 4rem)/1 var(--font-display); color: #fff; text-shadow: 0 0 26px var(--tone), 0 0 6px var(--tone); background: radial-gradient(60% 40% at 50% 50%, rgb(4 7 15 / 0.75), transparent); }
 .gate-rest { position: relative; display: grid; flex: none; place-items: center; width: 7.5rem; }
 .gate-rest svg, .gate-rest span { grid-area: 1 / 1; }
@@ -742,13 +760,14 @@ html[data-typing] .tab-bar { visibility: hidden; }
 .level-up .panel { position: relative; }
 .level-ring { position: absolute; width: 9rem; aspect-ratio: 1; border: 3px solid var(--color-glow); transform: rotate(45deg); opacity: 0; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .gate-beast > div, .gate-card-beast > svg { transform-origin: 50% 100%; }
-  .gate-beast > div > svg, .gate-card-beast > svg { transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite alternate; }
-  .monster-aura { transform-box: fill-box; transform-origin: center; animation: aura 2.4s ease-in-out infinite alternate; }
-  .monster-hand { animation: breathe 1.7s ease-in-out infinite alternate; }
-  .hall-gate { transform-origin: 195px 138px; animation: spin-art 26s linear infinite; }
-  .cloak { transform-box: fill-box; transform-origin: 50% 0; animation: cloak 2.1s ease-in-out infinite alternate; }
+/* Big effects, for anyone who has them on (lib/effects.ts). */
+:where(html[data-effects="full"]) {
+  .loop img { animation: loop 1.25s step-end infinite; }
+  .speed-lines { animation: speed 260ms 150ms step-end; }
+  .glow-spot { animation: pulse 1.5s ease-in-out infinite alternate; }
+  .hall-rays { animation: spin-rays 40s linear infinite; }
+  .torch { animation: flicker 1.3s linear infinite; }
+  .hall-mist { animation: mist 11s ease-in-out infinite alternate; }
   .gate-scene[data-phase="enter"] { animation: gate-open 900ms var(--ease-out-strong); }
   .gate-scene[data-phase="rest"] .gate-hunter { animation: charge 1.1s ease-in-out infinite alternate; }
   .gate-slash { animation: slash 420ms 150ms ease-out; }
@@ -769,23 +788,26 @@ html[data-typing] .tab-bar { visibility: hidden; }
   .level-number { animation: stamp 620ms 380ms var(--ease-out-strong) backwards; }
   .level-ring { animation: ring 1400ms 300ms ease-out; }
   .level-ring-2 { animation-delay: 560ms; }
-
-  @keyframes breathe { from { transform: translateY(0) scale(1); } to { transform: translateY(-5px) scale(1.018, 1.03); } }
-  @keyframes aura { from { transform: scale(0.92); opacity: 0.7; } to { transform: scale(1.08); } }
-  @keyframes cloak { from { transform: skewX(-1.5deg); } to { transform: skewX(3deg) scaleX(1.03); } }
-  @keyframes charge { from { transform: none; } to { transform: translateY(3px) scale(1.03); } }
-  @keyframes gate-open { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
-  @keyframes slash { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes slash-draw { from { stroke-dashoffset: 1; fill-opacity: 0; } }
-  @keyframes damage { 0% { opacity: 0; transform: scale(2.2); } 22% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3rem); } }
-  @keyframes stamp { from { opacity: 0; transform: scale(2.4); } }
-  @keyframes loot { from { opacity: 0; transform: translateY(1.5rem); } }
-  @keyframes shine { 0%, 55% { transform: translateX(-100%); } 90%, 100% { transform: translateX(100%); } }
-  @keyframes sweep { 0% { opacity: 1; background-position: 100% 0; } 90% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
-  @keyframes gain { 0% { opacity: 0; transform: translateY(0.75rem) scale(0.7); } 25% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-1.5rem); } }
-  @keyframes pillar { from { transform: scaleX(0); opacity: 1; } }
-  @keyframes ring { from { opacity: 0.9; transform: rotate(45deg) scale(0.4); } to { opacity: 0; transform: rotate(45deg) scale(2.6); } }
 }
-@media (prefers-reduced-motion: reduce) { .gate-damage { opacity: 1; } .quest-burst { display: none; } }
+@keyframes charge { from { transform: none; } to { transform: translateY(3px) scale(1.03); } }
+@keyframes gate-open { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes slash { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes slash-draw { from { stroke-dashoffset: 1; fill-opacity: 0; } }
+@keyframes damage { 0% { opacity: 0; transform: scale(2.2); } 22% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3rem); } }
+@keyframes stamp { from { opacity: 0; transform: scale(2.4); } }
+@keyframes loot { from { opacity: 0; transform: translateY(1.5rem); } }
+@keyframes shine { 0%, 55% { transform: translateX(-100%); } 90%, 100% { transform: translateX(100%); } }
+@keyframes sweep { 0% { opacity: 1; background-position: 100% 0; } 90% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+@keyframes gain { 0% { opacity: 0; transform: translateY(0.75rem) scale(0.7); } 25% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-1.5rem); } }
+@keyframes pillar { from { transform: scaleX(0); opacity: 1; } }
+@keyframes ring { from { opacity: 0.9; transform: rotate(45deg) scale(0.4); } to { opacity: 0; transform: rotate(45deg) scale(2.6); } }
+@keyframes pulse { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes spin-rays { to { rotate: 360deg; } }
+@keyframes flicker { 0%, 100% { opacity: 0.75; } 14% { opacity: 1; } 27% { opacity: 0.6; } 41% { opacity: 0.95; } 58% { opacity: 0.68; } 73% { opacity: 1; } 86% { opacity: 0.7; } }
+@keyframes mist { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
+@keyframes loop { 0% { transform: translate(0%, 0%); } 10% { transform: translate(-20%, 0%); } 20% { transform: translate(-40%, 0%); } 30% { transform: translate(-60%, 0%); } 40% { transform: translate(-80%, 0%); } 50% { transform: translate(0%, -50%); } 60% { transform: translate(-20%, -50%); } 70% { transform: translate(-40%, -50%); } 80% { transform: translate(-60%, -50%); } 90% { transform: translate(-80%, -50%); } }
+@keyframes speed { 0% { opacity: 0.9; } 40% { opacity: 0.75; rotate: 9deg; } 75% { opacity: 0.5; rotate: -6deg; } 100% { opacity: 0; } }
+
+html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { display: none; } }
 
 .gate-enter { position: sticky; bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); margin-inline: -1rem; padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #04070f 1.25rem); margin-bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); }

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { rankFor } from "@/lib/game";
+import { fullEffects, setEffects, useEffects } from "@/lib/effects";
 import { play, setSound, soundOn, wakeSound } from "@/lib/sound";
-import { choicesFor, GATE_BONUS, MONSTERS, moveOf, statFor, strainsIn, type Plan } from "@/lib/workout";
+import { choicesFor, GATE_BONUS, MONSTERS, moveOf, statFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
 import { Dungeon, HunterBack } from "./art/dungeon";
 import { Embers } from "./art/embers";
 import { Monster } from "./art/monsters";
@@ -14,7 +15,6 @@ import { Icon } from "./icons";
 import { ErrorText } from "./ui";
 
 export const TONES = { golem: "#4cc3ff", wolf: "#b18cff", knight: "#ff5f86", wisp: "#ffcb5c" };
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const unit = (move: Plan["steps"][number]["move"]) => (moveOf(move).unit === "secs" ? "seconds" : "reps");
 
 /** The workout as a fight. Every finished set hits the guardian, and the rest timer charges the next one. */
@@ -32,6 +32,8 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const effects = useEffects();
 
   const monster = run?.monster ?? plan.monster;
   const step = run?.steps[run.at];
@@ -101,7 +103,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
 
   // The blow itself: dash, recoil and shake.
   useEffect(() => {
-    if (!blow.n || still()) return;
+    if (!blow.n || !fullEffects()) return;
     hunter.current?.animate([{ transform: "none" }, { transform: "translate(5.5rem,-3.5rem) rotate(10deg) scale(0.9)", offset: 0.3, easing: "ease-in" }, { transform: "none" }], { duration: 620, easing: "cubic-bezier(.3,0,.1,1)" });
     beast.current?.animate([{ transform: "none", filter: "none" }, { transform: "none", filter: "brightness(2.6)", offset: 0.28 }, { transform: "translate(1rem,-.6rem) rotate(3deg) scale(0.94)", filter: "brightness(1.4)", offset: 0.4 }, { transform: "none", filter: "none" }], { duration: 760, easing: "ease-out" });
     const far = blow.big ? 9 : 5;
@@ -158,7 +160,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
         </div>
 
         <div ref={scene} className="gate-scene" data-phase={run?.phase ?? "enter"}>
-          <Dungeon tone={TONES[monster]} className="absolute inset-0 size-full" />
+          <Dungeon id={monster} className="absolute inset-0" />
           <div className="gate-beast"><div ref={beast}><Monster id={monster} className="w-full" /></div></div>
           <Embers count={run?.phase === "rest" ? 46 : 26} burst={blow.n} from={[0.5, 0.42]} color={TONES[monster]} className="absolute inset-0 size-full" />
           <div ref={hunter} className="gate-hunter"><HunterBack className="w-full" /></div>
@@ -168,6 +170,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                 <path pathLength="1" d="M28 250C96 214 214 120 276 36 226 142 128 238 28 250Z" />
                 {blow.big && <path pathLength="1" d="M276 250C208 214 90 120 28 36 78 142 176 238 276 250Z" />}
               </svg>
+              <i className="speed-lines" />
               <p className={`gate-damage ${blow.big ? "text-gold" : ""}`}>{blow.damage}</p>
             </div>
           )}
@@ -185,10 +188,17 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
           <div className="space-y-4 pt-4">
             <p className="font-display text-xl leading-snug font-semibold">{MONSTERS[monster].line}</p>
             <p className="text-mist">About {plan.minutes} minutes. Every set you finish is a hit, so {plan.steps.reduce((n, s) => n + s.sets, 0)} hits bring it down.</p>
+            <p className="gate-why"><Icon name="stats" className="mt-0.5 size-5 shrink-0 text-glow" /><span>{whyThisPlan(plan, hero.profile)}</span></p>
+            {!effects && (
+              <p className="chat-note">
+                Game effects are off, so the fight is calm. This follows your phone's Reduce Motion setting.
+                <button type="button" className="text-link mt-1 block" onClick={() => setEffects(true)}>Turn on game effects</button>
+              </p>
+            )}
             <ul aria-label="Moves" className="divide-y divide-line border-y border-line">
               {plan.steps.map((s) => (
                 <li key={s.move + s.warmup} className="flex items-center gap-3 py-2">
-                  <MoveFigure move={s.move} className="w-16 shrink-0" />
+                  <MoveFigure move={s.move} className="w-20 shrink-0" />
                   <span className="min-w-0 flex-1 font-medium">{s.warmup ? "Warm-up march" : moveOf(s.move).name}</span>
                   <span className="text-right text-mist tabular-nums">{s.sets} × {s.amount}{moveOf(s.move).unit === "secs" ? " s" : ""}</span>
                 </li>
@@ -208,7 +218,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
         {run && step && move && run.phase !== "rest" && !over && (
           <div key={`${run.at}`} className="step-on space-y-3 pt-4">
             <div className="flex items-center gap-3">
-              <MoveFigure move={step.move} className="w-34 shrink-0" />
+              <MoveFigure move={step.move} className="w-[44%] max-w-52 shrink-0" />
               <div className="min-w-0 flex-1">
                 <h3 className="font-display text-2xl leading-tight font-semibold">{step.warmup ? "Warm-up march" : move.name}</h3>
                 <p className="text-mist">Set {run.log[run.at].length + 1} of {step.sets}, move {run.at + 1} of {run.steps.length}</p>
