@@ -177,7 +177,7 @@ export function AiNotes() {
       <ul className="list-disc space-y-3 pl-5 marker:text-glow">
         <li>Your key is encrypted on the server. FitQuest never shows it again, not even to you.</li>
         <li>Meals you type or photograph for AI, and your chats with the coach, go to OpenRouter and the company running the model. Your name, email and health conditions are not added.</li>
-        <li>In the Coach tab you choose whether the coach also sees your goals or today's log. It starts at nothing.</li>
+        <li>In the Coach tab you choose whether the coach also sees your goals, today's log or your last 7 days. It starts at nothing.</li>
         <li>FitQuest only uses free models, so it never spends OpenRouter credits.</li>
         <li>Some free models may keep or learn from what you send, so leave out anything private.</li>
         <li>AI can be wrong, and it isn't a doctor. Your calorie and health limits stay in charge.</li>

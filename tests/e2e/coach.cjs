@@ -83,6 +83,28 @@ const KEY = "sk-or-v1-" + "5e7".repeat(20);
     const uid = JSON.parse(Buffer.from(tok.split(".")[1], "base64url")).user_id;
     ok("never the name, email, id, birthday or key", !["Ryu Test", "@example.com", uid, "1995", KEY].some((x) => router.asked.join().includes(x)));
 
+    // The wider choice sends the last days too, and only once it is chosen.
+    const narrow = sent()[0].content;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+    const saved = [
+      await api("/api/workout", { day: today, planned: 2, minutes: 14, feel: "right", moves: [{ id: "squat", sets: [8, 8], aim: { sets: 2, amount: 8 } }] }),
+      await api("/api/sleep", { day: today, sleep: { bed: "23:10", wake: "05:40" } }),
+      await api("/api/mood", { day: today, mood: { level: 2, note: "PRIVATEMOOD" } }),
+    ].map((r) => r.status());
+    await btn("Coach options").click();
+    await p.locator("label.choice", { hasText: "My goals and last 7 days" }).click();
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: S + "/c6-choices.png" });
+    await btn("Coach options").click();
+    router.answers = ["You cleared your gate and slept 6 and a half hours. Keep tonight early."];
+    await say("How was my week?");
+    await chat.getByText("Keep tonight early").waitFor();
+    const wide = sent()[0].content;
+    console.log("   saved:", saved.join());
+    ok("the wider choice adds workouts, sleep and the streak", !/Streak: |slept/.test(narrow) && /Streak: \d[\s\S]*gate: already cleared[\s\S]*today so far\).*felt just right \(Squat 8, 8 reps\).*slept 6 h 30 min.*ate 205 kcal/.test(wide));
+    ok("moods and clock times stay private", !/PRIVATEMOOD|mood|23:10|05:40/i.test(wide.slice(wide.indexOf("About this person:\n"))));
+    await p.getByText("Can see: my goals and last 7 days").waitFor();
+
     router.answers = ["Eat only 800 calories a day and you will drop weight fast."];
     await say("Fastest way to lose weight?");
     await chat.getByText("Safety check: this answer mentions eating too little").waitFor();
@@ -153,13 +175,18 @@ const KEY = "sk-or-v1-" + "5e7".repeat(20);
     await p.reload();
     await chat.getByText("Back again.").waitFor();
     await p.locator(".splash").waitFor({ state: "detached" });
-    ok("chat and choice are still there after reopening", await p.getByText("Can see: my goals and today").count() === 1);
+    ok("chat and choice are still there after reopening", await p.getByText("Can see: my goals and last 7 days").count() === 1);
     await p.setViewportSize({ width: 320, height: 568 });
     await p.waitForTimeout(400);
     ok("small phone: fits, tabs included", await fits() && await p.evaluate(() => [...document.querySelectorAll(".tab")].every((t) => t.scrollWidth <= t.clientWidth)));
     await p.screenshot({ path: S + "/c4-small.png" });
     await btn("New chat").click();
     await p.getByText("Try asking").waitFor();
+    ok("questions about the week are offered", await p.getByRole("button", { name: "How was my week?" }).count() === 1);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => { window.scrollTo(0, 0); });
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: S + "/c7-week.png" });
     ok("a new chat starts empty", !(await p.evaluate(() => JSON.stringify(localStorage))).includes("Back again"));
     router.answers = ["Sige, kaya mo yan."];
     await say("Tamad ako");

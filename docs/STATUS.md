@@ -162,10 +162,13 @@ Update this file whenever a step is finished.
   row, it comes down. After a gate the owner can say Easy, Just right or Too hard, and sees next time's numbers before claiming. Beginners
   open lunges, push-ups and mountain climbers by getting stronger. At 12 reps with a dumbbell it suggests a heavier one. After three weeks
   away everything starts lower. With a health condition it only ever gets easier. Changing the experience level starts over.
+- The coach can see the last 7 days, if the owner picks that (`SHARE.week` in `lib/coach.ts`): workouts and how they felt, exercise, sleep,
+  the streak, today's gate, and food and water totals. Moods, notes, routes and clock times are never sent. Calorie totals of past days
+  are left out for pregnancy and eating disorder history. Not yet tried with real AI.
 
 ## Next, in small steps
 What is left of the plan, in the suggested order:
-1. A smarter coach: let it see workouts, exercise, sleep and the streak, and offer to swap a quest or adjust the plan.
+1. The coach can offer changes: swap a quest, or adjust training days and session length, as a card to tap.
 2. AI advice in the weekly report.
 3. Typing in a step count.
 4. Carbs and fat for meals.

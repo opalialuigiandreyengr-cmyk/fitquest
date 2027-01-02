@@ -1,5 +1,6 @@
+import { FieldPath } from "firebase-admin/firestore";
 import { loadAi, OPENROUTER_URL } from "@/lib/ai-server";
-import { answerNote, coachMessages, coachSchema, NOTE_MARK, plainText, urgentNote } from "@/lib/coach";
+import { answerNote, coachMessages, coachSchema, daysBack, NOTE_MARK, PAST_DAYS, plainText, urgentNote } from "@/lib/coach";
 import { today } from "@/lib/date";
 import type { Hero } from "@/lib/hero";
 import { askLive } from "@/lib/openrouter";
@@ -18,16 +19,18 @@ export function POST(req: Request) {
     if (input.messages.some((m) => m.role === "user" && urgentNote(m.content)?.stop)) return fail(400, "This needs a person, not an AI. Call 1553 or 911.");
 
     const user = db().doc(`users/${uid}`);
-    const [{ key, model }, heroSnap, daySnap] = await Promise.all([
+    const now = today(), sees = { none: -1, goals: -1, today: 0, week: PAST_DAYS - 1 }[input.share];
+    const [{ key, model }, heroSnap, daySnaps] = await Promise.all([
       loadAi(uid),
       user.get(),
-      input.share === "today" ? user.collection("days").doc(today()).get() : null,
+      sees < 0 ? null : user.collection("days").where(FieldPath.documentId(), ">=", daysBack(now, sees)).get(),
     ]);
     const hero = heroSnap.data() as Hero | undefined;
     if (!hero) return fail(409, "Create your hero first.");
     if (!key) return fail(404, "Add your OpenRouter key in Settings first.");
 
-    const messages = coachMessages(input, hero, (daySnap?.data() as QuestDay | undefined) ?? null);
+    const days = Object.fromEntries((daySnaps?.docs ?? []).map((d) => [d.id, d.data() as QuestDay]));
+    const messages = coachMessages(input, hero, days[now] ?? null, { today: now, days });
     const result = await askLive({ key, model, messages, baseUrl: OPENROUTER_URL, timeoutMs: 55_000, signal: req.signal });
     if ("error" in result) return fail(result.status, result.error);
 

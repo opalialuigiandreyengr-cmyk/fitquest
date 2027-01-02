@@ -29,6 +29,51 @@ describe("what the coach is told", () => {
   it("never names, birth dates, conditions, injuries or allergies", () => {
     for (const s of ["none", "goals", "today"] as const) expect(told(s)).not.toMatch(/SECRET|1991|About this person:[\s\S]*diabetes/i);
   });
+  describe("the last 7 days", () => {
+    const now = "2027-01-04"; // a Monday, so a training day
+    const act = (more: object) => ({ id: "1", type: "walk", minutes: 20, km: 1.5, ...more });
+    const past = {
+      [now]: { ...day, mood: { level: 1, note: "SECRETMOOD" } },
+      "2027-01-03": {
+        quests: day.quests, done: [], sleep: { bed: "23:41", wake: "05:11", minutes: 330 }, mood: { level: 2, note: "SECRETMOOD" },
+        workout: { minutes: 22, feel: "hard", moves: [{ id: "goblet", sets: [8, 8], kg: [10, 10] }, { id: "gone", sets: [3] }] },
+        acts: [act({ note: "SECRETNOTE", gps: { start: 1767400000000, secs: 1200, splits: [], route: "SECRETROUTE" } }), act({ type: "other", note: "SECRETCLUB", km: undefined })],
+      },
+      "2026-12-20": { ...day, done: [], drinks: [{ id: "z", ml: 777 }] },
+    } as unknown as Record<string, QuestDay>;
+    const mine = { ...hero, startedOn: "2027-01-01", streak: { day: "2027-01-03", counted: true, count: 4, best: 9, shields: 1, used: 0, lost: 0 } } as unknown as Hero;
+    const week = (h = mine, days = past) => coachMessages({ share: "week", logged: [], messages: [{ role: "user", content: "hi" }] }, h, days[now] ?? null, { today: now, days })[0].content as string;
+
+    it("has workouts, exercise, sleep, the streak and today's gate", () => {
+      const t = week();
+      expect(t).toMatch(/Streak: 5 days in a row, best 9, shields kept: 1/);
+      expect(t).toMatch(/Today's gate, not done yet: training, about \d+ minutes: High-knee march 1 x 60 s; /);
+      expect(t).toMatch(/Sun, Jan 3: 0 of 1 quests, gate cleared in 22 min, felt too hard \(Goblet squat 8, 8 reps at 10 kg\), Walk 20 min, 1\.5 km, .* 20 min, slept 5 h 30 min/);
+      expect(t).toMatch(/\(today so far\): 1 of 1 quests, ate 410 kcal, 8 g protein, 500 ml water/);
+    });
+    it("says when nothing was logged, and stops at the first day and at a week", () => {
+      expect(week()).toMatch(/Sat, Jan 2: nothing logged\n- Fri, Jan 1: nothing logged$/);
+      expect(week({ ...mine, startedOn: "2020-01-01" } as Hero).match(/nothing logged/g)).toHaveLength(5);
+      expect(week()).not.toContain("777");
+    });
+    it("leaves out moods, notes, routes, clock times and conditions", () => {
+      expect(week()).not.toMatch(/SECRET|1991|23:41|05:11|17674|About this person:[\s\S]*(diabetes|gentle|knee)(?! march)/i);
+    });
+    it("only goes out when that was chosen", () => {
+      for (const share of ["none", "goals", "today"] as const) {
+        expect(coachMessages({ share, logged: [], messages: [{ role: "user", content: "hi" }] }, mine, past[now], { today: now, days: past })[0].content).not.toMatch(/Streak: |Goblet|slept|gate, not/);
+      }
+    });
+    it("keeps calorie totals out for an eating disorder or pregnancy", () => {
+      for (const f of ["eatingDisorder", "pregnant"]) expect(week({ ...mine, profile: { ...mine.profile, healthFlags: [f] } } as Hero)).not.toContain("so far): 1 of 1 quests, ate");
+    });
+  });
+  it("doesn't hint at a condition through the quest's name", () => {
+    const gentle = { ...day, quests: [{ id: "train", title: "Gentle movement, 30 min" }] } as unknown as QuestDay;
+    const t = coachMessages({ share: "today", logged: [], messages: [{ role: "user", content: "hi" }] }, hero, gentle)[0].content;
+    expect(t).toContain("Training, 30 min (not done)");
+    expect(t).not.toContain("Gentle");
+  });
   it("refuses chats that don't end with a short message from the person", () => {
     const ok = (messages: unknown) => coachSchema.safeParse({ share: "none", messages }).success;
     const u = { role: "user", content: "hi" };

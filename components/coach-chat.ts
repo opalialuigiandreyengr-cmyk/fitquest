@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { isFull, mergeMessages, savable, type ChatMessage } from "@/lib/chats";
 import { api, PHONE_KEY, send as request } from "@/lib/client";
-import { cardLine, CHAT, claimsLogged, NOTE_MARK, plainText, readCards, urgentNote, type LogCard, type Share } from "@/lib/coach";
+import { cardLine, CHAT, claimsLogged, NOTE_MARK, plainText, readCards, SHARE, urgentNote, type LogCard, type Share } from "@/lib/coach";
 import { today } from "@/lib/date";
 
 type Chat = { uid: string; id: string; messages: ChatMessage[]; share: Share; busy: boolean; error: string; unsaved: boolean; saveError: string };
@@ -102,7 +102,7 @@ function open(uid: string) {
     uid,
     messages,
     id: phone.id || crypto.randomUUID(),
-    share: phone.share === "goals" || phone.share === "today" ? phone.share : "none",
+    share: typeof phone.share === "string" && Object.hasOwn(SHARE, phone.share) ? phone.share : "none",
     // Chats from before accounts kept them have no id, and aren't saved yet.
     unsaved: savable(messages).length > 0 && (phone.unsaved || !phone.id),
   };

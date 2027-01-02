@@ -49,6 +49,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Photos go through `shrinkPhoto` in `lib/photo.ts`, which also removes their location. Never store them.
 - The coach streams through `askLive`. `about` in `lib/coach.ts` is the only place that decides what it is
   told, and the safety checks there run in code. Keep both covered by `tests/unit/coach.test.ts`.
+  Each choice in `SHARE` is what the owner agreed to, so never make one send more: add a new choice. Moods, notes, routes, clock times
+  and hints at a health condition never go out.
 - The coach never saves. It writes `[LOG WATER 500]` or `[LOG MEAL ...]`, `readCards` turns that into a card,
   and only the owner's tap saves.
 - Reminders: `dueNow` in `lib/reminders.ts` decides what is sent. `runClock` in `lib/push-server.ts` marks each one before sending,

@@ -14,6 +14,8 @@ import { Icon } from "../icons";
 import { RowLink, Rows } from "../rows";
 import { Choices, ErrorText } from "../ui";
 
+/** These need the last days to be answered well. */
+const WEEK_IDEAS = ["How was my week?", "Should I train hard or go easy today?", "What one habit should I work on?"];
 const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start", "I drank 2 glasses of water"];
 
 export default function CoachTab() {
@@ -69,7 +71,7 @@ export default function CoachTab() {
   const sharing = (
     <Choices
       label="What may the coach see?"
-      hint="It goes to OpenRouter and a free AI model, which may keep it. Your name, email, health conditions, injuries and allergies are never added."
+      hint="It goes to OpenRouter and a free AI model, which may keep it. Your name, email, health conditions, injuries, allergies, mood and routes are never added."
       columns="grid-cols-1"
       options={SHARE}
       value={share}
@@ -129,7 +131,7 @@ export default function CoachTab() {
               {sharing}
               <div className="space-y-2">
                 <p className="font-medium">Try asking</p>
-                {IDEAS.map((idea) => (
+                {(share === "week" ? [...WEEK_IDEAS, IDEAS.at(-1)!] : IDEAS).map((idea) => (
                   <button key={idea} type="button" className="food-row" onClick={() => say(idea)}><span className="flex-1">{idea}</span><Icon name="chevron" className="size-5 text-mist" /></button>
                 ))}
               </div>
