@@ -15,8 +15,8 @@ export type Quest = {
   goal?: number;
 };
 
-/** The document at users/{uid}/days/{YYYY-MM-DD}. Quests are fixed once the first one is cleared. */
-export type QuestDay = { quests: Quest[]; done: string[]; drinks?: Drink[]; meals?: Meal[] };
+/** The document at users/{uid}/days/{YYYY-MM-DD}. `minimum` is the easy quest in lib/streak.ts. Quests are fixed once the first one is cleared. */
+export type QuestDay = { quests: Quest[]; done: string[]; minimum?: boolean; drinks?: Drink[]; meals?: Meal[] };
 
 export const CLEAR_BONUS = { xp: 20, gold: 10 };
 /** Clearing this many quests of one stat raises that stat by 1. */

@@ -666,3 +666,13 @@ html[data-typing] .tab-bar { visibility: hidden; }
 @keyframes dot { from { opacity: 0.2; } }
 .space-bar { height: 0.5rem; margin-top: 0.4rem; border: 1px solid var(--color-line); background: var(--color-deep); }
 .space-bar span { display: block; height: 100%; min-width: 2px; background: var(--color-glow); transition: width 300ms var(--ease-out-strong); }
+
+/* Streak */
+.streak-pip { flex: 1; height: 0.6rem; background: #10233d; border: 1px solid var(--color-line); transform: skewX(-20deg); transition: background-color 300ms; }
+.streak-pip-on { background: var(--color-glow); border-color: #b5e6ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.5s ease-in-out infinite alternate; }
+  .flame-spark { animation: spark 2.2s ease-out infinite; }
+  @keyframes flame { 40% { transform: scale(1.03, 0.97) skewX(1.5deg); } to { transform: scale(0.97, 1.03) skewX(-1.5deg); } }
+  @keyframes spark { from { transform: translateY(14px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-10px); opacity: 0; } }
+}

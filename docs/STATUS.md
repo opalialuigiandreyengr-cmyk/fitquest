@@ -48,12 +48,15 @@ Update this file whenever a step is finished.
   has 1 MB and up to 100 chats, shown in Past chats, where chats can be deleted. Nothing is deleted
   automatically. Messages about self-harm stay on the phone only. Chats live in `users/{uid}/chats` and
   `private/chats`, which the rules keep closed to browsers, so no new rules need publishing.
+- Streaks on the Quests tab. A day counts with 3 daily quests or the 5-minute minimum quest. Every 7 days
+  earns a shield (2 at most), which covers a missed day by itself. Losing a streak of 3 days or more
+  brings a comeback quest worth 30 XP and 10 gold. Levels are never lost. Days before this was released
+  don't count. Kept on the hero's document (`streak`), so no new rules need publishing.
 
 ## Next, in small steps
-1. Streaks: minimum quest for bad days, earned shields, comeback quest.
-2. Workouts with timers and personal records, weekly bosses, rewards shop.
-3. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
-4. Reminders and offline mode (service worker).
+1. Workouts with timers and personal records, weekly bosses, rewards shop.
+2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
+3. Reminders and offline mode (service worker).
 
 ## Not done or not tested
 - No service worker yet, so the app needs a connection.

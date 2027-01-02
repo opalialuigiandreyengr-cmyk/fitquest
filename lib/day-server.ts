@@ -5,6 +5,7 @@ import type { Progress } from "./game";
 import type { Hero } from "./hero";
 import { questsFor, type QuestDay } from "./quests";
 import { db, fail } from "./server";
+import { updateStreak } from "./streak";
 
 type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods"> } | null | Response;
 
@@ -29,12 +30,15 @@ export async function changeToday(
     const current = (daySnap.data() as QuestDay | undefined) ?? { quests: questsFor(hero, day), done: [] };
     const result = change(hero, current);
     if (result instanceof Response) return result;
+    let progress = hero.progress;
     if (result) {
+      const next = updateStreak(result.progress, hero.streak, day, current, result.day);
+      progress = next.progress;
       const updatedAt = FieldValue.serverTimestamp();
-      tx.update(heroRef, { ...result.hero, progress: result.progress, updatedAt });
+      tx.update(heroRef, { ...result.hero, progress, streak: next.streak, updatedAt });
       tx.set(dayRef, { ...result.day, updatedAt });
     }
-    const level = result?.progress.level ?? hero.progress.level;
+    const { level } = progress;
     return Response.json({ level, leveledUp: level > hero.progress.level });
   });
 }

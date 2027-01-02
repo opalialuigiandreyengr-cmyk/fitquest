@@ -7,6 +7,7 @@ import { today } from "@/lib/date";
 import type { Food } from "@/lib/foods";
 import type { Hero } from "@/lib/hero";
 import type { QuestDay } from "@/lib/quests";
+import { MINIMUM } from "@/lib/streak";
 import type { Drink } from "@/lib/water";
 import { LevelUp } from "./level-up";
 import { hasUpdate } from "@/lib/version";
@@ -63,7 +64,7 @@ export function GameProvider({ uid, hero, children }: { uid: string; hero: Hero;
   return <Day key={day} day={day} uid={uid} hero={hero}>{children}</Day>;
 }
 
-const matches = (data: QuestDay | null, id: string, done: boolean) => (data?.done.includes(id) ?? false) === done;
+const matches = (data: QuestDay | null, id: string, done: boolean) => (id === MINIMUM.id ? !!data?.minimum : data?.done.includes(id) ?? false) === done;
 
 function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Hero; children: React.ReactNode }) {
   const [saved, setSaved] = useState<QuestDay | null>();

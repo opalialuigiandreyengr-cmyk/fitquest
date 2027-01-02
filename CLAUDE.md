@@ -48,6 +48,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   told, and the safety checks there run in code. Keep both covered by `tests/unit/coach.test.ts`.
 - The coach never saves. It writes `[LOG WATER 500]` or `[LOG MEAL ...]`, `readCards` turns that into a card,
   and only the owner's tap saves.
+- `lib/streak.ts` works out streaks. `changeToday` updates them, so every change to a day must go through it.
 - `components/coach-chat.ts` holds the open chat. Call `keep()` after every finished change, and it saves to the
   phone and the account. `lib/chats.ts` has the limits and joins copies from two devices.
 - `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs`, `coach-log.cjs` and `coach-history.cjs` share one pretend OpenRouter port, so run them one
