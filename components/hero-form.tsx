@@ -2,22 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { goalLabel, goalOf, showsBmi } from "@/lib/body";
 import { api } from "@/lib/client";
 import { today } from "@/lib/date";
 import { plannedSleepHours } from "@/lib/game";
 import {
   ACTIVITY, DAYS, DIETS, EQUIPMENT, EXPERIENCE, HEALTH_FLAGS, PATHS, SEXES, STEP_SCHEMAS,
-  profileSchema, type Profile,
+  goalMismatch, profileSchema, type Profile,
 } from "@/lib/profile";
 import { computeTargets } from "@/lib/targets";
+import { BodyStatus } from "./body-status";
+import { GoalFields } from "./goal-fields";
 import { Icon, type IconName } from "./icons";
 import { DoctorNote, paceText, TargetList } from "./targets";
 import { Choices, ErrorText, Field, Panel } from "./ui";
 
-type Draft = { [K in keyof Profile]: Profile[K] extends unknown[] ? string[] : string };
+type Draft = { [K in keyof Profile]-?: Profile[K] extends unknown[] ? string[] : string };
 
 const EMPTY: Draft = {
-  heroName: "", path: "", birthDate: "", sex: "", heightCm: "", weightKg: "", goalWeightKg: "",
+  heroName: "", path: "", birthDate: "", sex: "", heightCm: "", weightKg: "", goal: "", goalWeightKg: "",
   activity: "", experience: "", equipment: [], trainingDays: [], sessionMinutes: "30", injuries: "",
   diet: "none", allergies: "", sleepTime: "23:00", wakeTime: "06:00", healthFlags: [],
 };
@@ -29,9 +32,15 @@ const PATH_OPTIONS = Object.fromEntries(
 );
 const MINUTES = { "15": "15 min", "30": "30 min", "45": "45 min", "60": "60 min" };
 
+/** Lets people type a decimal comma. */
+const clean = (d: Draft) => {
+  const dot = (text: string) => text.trim().replace(",", ".");
+  return { ...d, heightCm: dot(d.heightCm), weightKg: dot(d.weightKg), goalWeightKg: dot(d.goalWeightKg) };
+};
+
 function toDraft(p: Profile): Draft {
   return Object.fromEntries(
-    Object.entries(p).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)]),
+    Object.entries({ ...p, goal: goalOf(p) }).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)]),
   ) as Draft;
 }
 
@@ -65,15 +74,19 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
   const choice = (key: keyof Draft) => ({ value: draft[key], onChange: set(key), error: errors[key] });
 
   const review = step === STEP_SCHEMAS.length;
-  const profile = review ? profileSchema.safeParse(draft).data : undefined;
+  const profile = review ? profileSchema.safeParse(clean(draft)).data : undefined;
   const targets = profile && computeTargets(profile, today());
 
   async function next(e: React.FormEvent) {
     e.preventDefault();
     if (!review) {
-      const result = (STEP_SCHEMAS[step] as z.ZodType).safeParse(draft);
-      if (result.success) return setStep(step + 1);
+      const result = (STEP_SCHEMAS[step] as z.ZodType).safeParse(clean(draft));
       const found: Record<string, string> = {};
+      if (step === 1 && result.success && (draft.goal !== (initial && goalOf(initial)) || draft.goalWeightKg !== String(initial?.goalWeightKg))) {
+        const wrong = goalMismatch(result.data as Profile, true);
+        if (wrong) return setErrors({ goalWeightKg: wrong });
+      }
+      if (result.success) return setStep(step + 1);
       for (const issue of result.error.issues) found[String(issue.path[0])] ??= issue.message;
       return setErrors(found);
     }
@@ -117,10 +130,15 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
             <Field label="Birth date" type="date" autoComplete="bday" {...text("birthDate")} />
             <Choices label="Sex" hint="Used by the calorie formula." options={SEXES} {...choice("sex")} />
             <Field label="Height" unit="cm" inputMode="decimal" autoComplete="off" {...text("heightCm")} />
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field label="Current weight" unit="kg" inputMode="decimal" autoComplete="off" {...text("weightKg")} />
-              <Field label="Goal weight" unit="kg" inputMode="decimal" autoComplete="off" {...text("goalWeightKg")} />
-            </div>
+            <Field label="Current weight" unit="kg" inputMode="decimal" autoComplete="off" {...text("weightKg")} />
+            <GoalFields
+              value={draft}
+              errors={errors}
+              onChange={(change) => {
+                setDraft((d) => ({ ...d, ...change }));
+                setErrors(({ goal: _, goalWeightKg: __, ...rest }) => rest);
+              }}
+            />
           </>
         )}
 
@@ -161,9 +179,14 @@ export function HeroForm({ initial, onSaved }: { initial?: Profile; onSaved: () 
 
         {review && targets && (
           <>
-            <p>{profile.heroName}, these are your daily targets.</p>
+            <p>{profile.heroName}, your main goal is to <strong className="font-semibold text-glow">{goalLabel(profile).toLowerCase()}</strong>. These are your daily targets.</p>
             <TargetList targets={targets} />
             <p>{paceText(targets)}</p>
+            {showsBmi(profile) && (
+              <div className="border-t-2 border-line pt-5">
+                <BodyStatus kg={profile.weightKg} heightCm={profile.heightCm} goalKg={profile.goalWeightKg} />
+              </div>
+            )}
             {targets.seeDoctor && <DoctorNote />}
             <p className="text-base text-mist">These are estimates from standard formulas, not medical advice.</p>
           </>

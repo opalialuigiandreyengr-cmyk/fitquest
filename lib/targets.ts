@@ -26,13 +26,19 @@ export const MAX_WEEKLY_LOSS = 0.0075; // share of body weight
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** Whether someone is losing, keeping or gaining weight. */
-export function modeOf(p: Pick<Profile, "weightKg" | "goalWeightKg" | "healthFlags">): Targets["mode"] {
+/** What the two weights alone say. */
+export function weightMode({ weightKg, goalWeightKg }: Pick<Profile, "weightKg" | "goalWeightKg">): Targets["mode"] {
+  const gap = goalWeightKg - weightKg;
+  // Dipping a little below the goal after reaching it means "hold", not "gain it back".
+  return gap > -0.5 && gap <= goalWeightKg * 0.03 ? "maintain" : gap < 0 ? "lose" : "gain";
+}
+
+/** Whether someone should be losing, keeping or gaining weight. */
+export function modeOf(p: Pick<Profile, "weightKg" | "goalWeightKg" | "healthFlags" | "goal">): Targets["mode"] {
   // A calorie deficit isn't appropriate here without a professional's guidance.
   if (p.healthFlags.includes("pregnant") || p.healthFlags.includes("eatingDisorder")) return "maintain";
-  const gap = p.goalWeightKg - p.weightKg;
-  // Dipping a little below the goal after reaching it means "hold", not "gain it back".
-  return gap > -0.5 && gap <= p.goalWeightKg * 0.03 ? "maintain" : gap < 0 ? "lose" : "gain";
+  // Staying fit never chases a number. Losing a few kilos isn't something to eat back.
+  return p.goal === "fit" ? "maintain" : weightMode(p);
 }
 
 /** Daily targets from Mifflin-St Jeor energy needs. Estimates, not medical advice. */

@@ -1,3 +1,4 @@
+import { goalLabel } from "./body";
 import { z } from "zod";
 import type { Hero } from "./hero";
 import { totalsOf } from "./meals";
@@ -11,7 +12,7 @@ import { DRINK_LIMITS, totalMl, type Drink } from "./water";
 /** What the owner lets the coach see. They choose it in the Coach tab, and it starts at nothing. */
 export const SHARE = {
   none: { label: "Nothing", hint: "Only what you type in the chat" },
-  goals: { label: "My goals", hint: "Weight, goal, daily targets, experience, equipment and diet" },
+  goals: { label: "My goals", hint: "Main goal, weight, goal weight, daily targets, experience, equipment and diet" },
   today: { label: "My goals and today", hint: "Also today's meals, water and quests" },
 } as const;
 export type Share = keyof typeof SHARE;
@@ -72,6 +73,7 @@ const names = (ids: readonly string[], labels: Record<string, string>) => ids.ma
 function about(share: Share, { profile: p, targets: t }: Hero, day: QuestDay | null): string {
   if (share === "none") return "";
   const lines = [
+    `Main goal: ${goalLabel(p)}`,
     `Weight ${p.weightKg} kg, goal ${p.goalWeightKg} kg`,
     `Daily targets set by the app: ${t.kcal} kcal, ${t.proteinG} g protein, ${t.waterMl} ml water, ${t.steps} steps`,
     `Activity: ${ACTIVITY[p.activity].label}. Training experience: ${EXPERIENCE[p.experience].label}`,

@@ -860,3 +860,8 @@ html[data-typing] .tab-bar { visibility: hidden; }
 html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { display: none; } }
 
 .gate-enter { position: sticky; bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); margin-inline: -1rem; padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #081029 1.25rem); margin-bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); }
+
+/* The main goal, and the BMI dial */
+.goal-plate { display: grid; place-items: center; flex: none; width: 4rem; height: 4rem; color: #070a1e; background: linear-gradient(135deg, #ffe08a 0 48%, var(--color-gold) 48.5%); border: 3px solid #070a1e; outline: 2px solid var(--color-gold); clip-path: none; }
+.dial-needle { transition: transform 700ms var(--ease-out-strong); }
+.link-quiet { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.5rem; padding-inline: 0.5rem; color: var(--color-glow); font-weight: 500; }

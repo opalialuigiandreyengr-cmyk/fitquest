@@ -14,6 +14,8 @@ export type Hero = {
   streak?: Streak;
   startWeightKg: number;
   startedOn: string;
+  /** Where the way to the goal began, once a new goal turned the other way. Otherwise startWeightKg. */
+  goalFromKg?: number;
   /** Foods the owner added, and starter foods whose numbers they corrected. */
   foods?: Food[];
   favoriteFoods?: string[];

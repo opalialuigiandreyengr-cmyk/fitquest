@@ -1,11 +1,19 @@
 import { z } from "zod";
 import { ageOn, today } from "./date";
+import { weightMode } from "./targets";
 
 export const PATHS = {
   vanguard: { label: "Vanguard", hint: "Strength first. Lift, push, carry." },
   ranger: { label: "Ranger", hint: "Endurance first. Walk, run, move." },
   sentinel: { label: "Sentinel", hint: "Balanced. A bit of everything." },
 } as const;
+
+export const GOALS = {
+  lose: { label: "Lose weight", hint: "Eat a little less, move more, and keep your muscle." },
+  muscle: { label: "Gain muscle", hint: "Strength training first, with enough food and protein." },
+  fit: { label: "Stay fit", hint: "Keep your weight and build healthy habits." },
+} as const;
+export type Goal = keyof typeof GOALS;
 
 export const SEXES = { male: "Male", female: "Female" } as const;
 
@@ -77,6 +85,8 @@ const body = {
   goalWeightKg: z.coerce.number("Enter a goal weight.").min(35, "Enter a weight from 35 to 350 kg.").max(350, "Enter a weight from 35 to 350 kg."),
 };
 
+const goal = pick(GOALS, "Choose your main goal.");
+
 const training = {
   activity: pick(ACTIVITY, "Choose your usual day."),
   experience: pick(EXPERIENCE, "Choose your experience."),
@@ -100,27 +110,52 @@ export function minHealthyWeight(heightCm: number): number {
   return Math.ceil(MIN_HEALTHY_BMI * (heightCm / 100) ** 2 * 10) / 10;
 }
 
-function checkGoal(v: { heightCm: number; goalWeightKg: number }, ctx: z.RefinementCtx) {
+type GoalCheck = { heightCm: number; weightKg: number; goalWeightKg: number; goal?: Goal; healthFlags: readonly string[] };
+
+/**
+ * Says what is wrong when the goal and the goal weight don't match. With `fresh`, for a goal being set now,
+ * a goal that is already reached, or far from the weight to keep, is wrong too.
+ */
+export function goalMismatch(v: Pick<GoalCheck, "weightKg" | "goalWeightKg" | "goal">, fresh = false): string | null {
+  if (v.goal === "lose" && (weightMode(v) === "gain" || (fresh && v.goalWeightKg >= v.weightKg))) {
+    return `To lose weight, pick a goal below ${v.weightKg} kg.`;
+  }
+  if (fresh && v.goal === "fit" && weightMode(v) !== "maintain") {
+    return `To stay at your weight, pick a goal close to ${v.weightKg} kg, or choose another main goal.`;
+  }
+  return null;
+}
+
+function checkGoal(v: GoalCheck, ctx: z.RefinementCtx) {
   const min = minHealthyWeight(v.heightCm);
+  if (v.goal === "lose" && v.weightKg < min) {
+    ctx.addIssue({ code: "custom", path: ["goal"], message: "You are already below the healthy range for your height, so losing more isn't safe. Choose Gain muscle." });
+    return;
+  }
   if (v.goalWeightKg < min) {
     ctx.addIssue({
       code: "custom",
       path: ["goalWeightKg"],
       message: `For your height, a healthy goal is ${min} kg or more.`,
     });
+    return;
   }
+  // Pregnancy moves the scale by itself, so a mismatch there is not a mistake.
+  const mismatch = v.healthFlags.includes("pregnant") ? null : goalMismatch(v);
+  if (mismatch) ctx.addIssue({ code: "custom", path: ["goalWeightKg"], message: mismatch });
 }
 
 export const STEP_SCHEMAS = [
   z.object(identity),
-  z.object(body).superRefine(checkGoal),
+  z.object({ ...body, goal, ...health }).superRefine(checkGoal),
   z.object(training),
   z.object(lifestyle),
   z.object(health),
 ] as const;
 
 export const profileSchema = z
-  .object({ ...identity, ...body, ...training, ...lifestyle, ...health })
+  // Heroes made before goals could be chosen have none. Read it through goalOf in lib/body.ts.
+  .object({ ...identity, ...body, goal: goal.optional(), ...training, ...lifestyle, ...health })
   .superRefine(checkGoal);
 
 export type Profile = z.infer<typeof profileSchema>;

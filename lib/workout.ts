@@ -1,6 +1,7 @@
 import type { Progress, Stat } from "./game";
 import type { Profile } from "./profile";
-import { modeOf, type Targets } from "./targets";
+import { trainingStyle } from "./body";
+import type { Targets } from "./targets";
 import { applyReward, setQuest, type QuestDay } from "./quests";
 
 export type Strain = "knee" | "back" | "shoulder" | "wrist" | "ankle" | "hip";
@@ -79,7 +80,7 @@ const STRAIN_WORDS: Record<Strain, RegExp> = {
 /** Body parts named in the free-text injuries. It only knows common words, so the app says what it found. */
 export const strainsIn = (injuries: string) => (Object.keys(STRAIN_WORDS) as Strain[]).filter((s) => STRAIN_WORDS[s].test(injuries));
 
-type Fit = Pick<Profile, "path" | "experience" | "equipment" | "sessionMinutes" | "injuries" | "healthFlags" | "trainingDays" | "weightKg" | "goalWeightKg">;
+type Fit = Pick<Profile, "path" | "experience" | "equipment" | "sessionMinutes" | "injuries" | "healthFlags" | "trainingDays" | "weightKg" | "goalWeightKg" | "goal">;
 
 function fits(id: MoveId, p: Fit): boolean {
   const m = moveOf(id);
@@ -99,7 +100,7 @@ export type Step = { move: MoveId; sets: number; amount: number; rest: number; w
 export type Plan = { kind: "train" | "recover"; monster: MonsterId; steps: Step[]; minutes: number; goal: Targets["mode"] };
 
 /**
- * The parts of a workout, by weight goal and then path. Losing weight keeps its strength moves, because they
+ * The parts of a workout, by goal and then path. Losing weight keeps its strength moves, because they
  * protect muscle, and moves more between them. Gaining is strength first.
  */
 const SLOTS: Record<Targets["mode"], Record<Profile["path"], Slot[]>> = {
@@ -137,7 +138,7 @@ export const isTrainingDay = (p: Pick<Profile, "trainingDays">, day: string) =>
 export function planFor(p: Fit, day: string): Plan {
   const turn = Math.floor(Date.parse(day) / 86_400_000);
   // With a health condition the plan stays at its calmest, whatever the goal.
-  const goal = p.healthFlags.length ? "maintain" : modeOf(p);
+  const goal = trainingStyle(p);
   const step = (move: MoveId, sets: number, rest = REST[p.experience] + REST_CHANGE[goal]): Step => ({ move, sets, amount: moveOf(move).amount[p.experience]!, rest });
 
   if (!isTrainingDay(p, day)) {

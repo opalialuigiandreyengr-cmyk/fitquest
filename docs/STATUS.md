@@ -77,6 +77,12 @@ Update this file whenever a step is finished.
   about big jumps. Records put heavier first, then more reps. The first weight is a starting mark. Shown in the history.
   Backpack weight, bands and machines are not recorded, and a saved workout can't be edited yet.
 
+- Main goal: lose weight, gain muscle or stay fit, chosen in onboarding, in Edit profile, or with Change on the Hero and
+  Progress tabs (`/hero/goal`). It decides the training style; the goal weight decides the calories. Older heroes get the
+  goal their goal weight points to, and are asked to confirm it.
+- Body status: BMI from height and the latest weight, with the Asian adult ranges (healthy 18.5 to 22.9) and the healthy
+  weights for that height. Hidden for pregnancy, breastfeeding and eating disorder history. It can't tell muscle from fat.
+
 ## Next, in small steps
 1. Weekly bosses, then the rewards shop.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.

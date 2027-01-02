@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
+import { turnsAround } from "@/lib/body";
 import { today } from "@/lib/date";
 import { startingProgress } from "@/lib/game";
 import type { Hero } from "@/lib/hero";
@@ -29,6 +30,9 @@ export function PUT(req: Request) {
           targets,
           // On the first day this is a correction of the starting weight.
           ...(existing.startedOn === day && { startWeightKg: profile.weightKg }),
+          ...(existing.startedOn !== day &&
+            existing.profile.goalWeightKg !== profile.goalWeightKg &&
+            turnsAround(existing.goalFromKg ?? existing.startWeightKg, profile.weightKg, profile.goalWeightKg) && { goalFromKg: profile.weightKg }),
           updatedAt,
         });
       } else {

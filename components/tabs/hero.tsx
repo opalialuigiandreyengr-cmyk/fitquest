@@ -2,7 +2,9 @@
 
 import { HunterPortrait } from "@/components/art/hunter-portrait";
 import { RankCrest } from "@/components/art/rank-crest";
+import { BodyStatusPanel } from "@/components/body-status";
 import { useGame } from "@/components/game";
+import { GoalPanel } from "@/components/goal-panel";
 import { Icon } from "@/components/icons";
 import { RowLink, Rows } from "@/components/rows";
 import { DoctorNote, TargetList } from "@/components/targets";
@@ -31,6 +33,10 @@ export default function HeroPage() {
         <XpMeter progress={progress} />
         {upcoming && <p className="mt-2 text-base text-mist">Rank {upcoming.rank} opens at level {upcoming.from}.</p>}
       </Panel>
+
+      <GoalPanel />
+
+      <BodyStatusPanel />
 
       <Panel className="space-y-5">
         <PanelTitle icon="target">Daily targets</PanelTitle>
