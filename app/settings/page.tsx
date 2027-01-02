@@ -65,6 +65,7 @@ export default function Settings() {
       <div className="space-y-6">
         <Rows title="Features">
           <RowLink href="/settings/ai" icon="ai" label="AI assistant" value={ai} />
+          <RowLink href="/settings/reminders" icon="bell" label="Reminders" value={session.hero.reminders?.on ? "On" : "Off"} />
         </Rows>
         <div>
           <Rows title="App">

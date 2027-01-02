@@ -128,15 +128,19 @@ Update this file whenever a step is finished.
 - Fasting timer (`/log/fasting`, from the Log tab): 12, 14 or 16 hours, from now or the last meal. It stops counting at 16 hours,
   and the next fast has to leave 8 hours to eat, so fasts can't be joined. Off for every health flag and under a healthy
   weight; the server checks too. No XP, streak or praise for longer ones. Kept on the hero (`fasting`), limits in
-  `lib/fasting.ts`. It can't send a notification yet.
+  `lib/fasting.ts`.
+- Reminders (`/settings/reminders`): daily quests at a chosen time, water (off for heart and kidney conditions) and the end of
+  a fast, each with its own switch, plus a test. Nothing from 10 PM to 7 AM, and nothing private on the lock screen. Vercel's
+  scheduler calls `api/tick` every 15 minutes, so they can be up to half an hour late. Vercel Schedules is in beta.
 
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
 2. Loading a full copy back in.
-3. Reminders and offline mode (service worker).
+3. Offline mode. `public/sw.js` only shows reminders so far.
 
 ## Not done or not tested
-- No service worker yet, so the app needs a connection.
+- No offline mode yet, so the app needs a connection.
+- Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.
 - The graphics, tab spacing and chart were tested in desktop Chrome and a simulated iPhone size.
   Only the owner can confirm them on the real phone.
 - Old quest hints stay until midnight, because each day's quests are saved once the day starts.

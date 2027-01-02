@@ -949,3 +949,20 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 /* Fasting timer */
 .sand { animation: sand 700ms linear infinite; }
 @keyframes sand { to { stroke-dashoffset: -10; } }
+
+/* Reminders */
+.switch-row { display: flex; align-items: center; gap: 1rem; min-height: 3.75rem; padding: 0.65rem 0; cursor: pointer; }
+.switch { appearance: none; flex: none; position: relative; width: 3.4rem; height: 1.9rem; cursor: pointer; background: #0a1738; border: 2px solid var(--color-line); transition: background-color 160ms, border-color 160ms; }
+.switch::after { content: ""; position: absolute; inset: 3px auto 3px 4px; width: 1.25rem; background: #a9bfe3; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); transition: transform 200ms var(--ease-out-strong), background-color 160ms; }
+.switch:checked { background: #8a5a14; border-color: var(--color-gold); }
+.switch:checked::after { transform: translateX(1.45rem); background: #ffe08a; }
+.switch:disabled { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .bell-swing { transform-origin: 110px 34px; animation: bell-swing 3.6s ease-in-out infinite; }
+  .bell-clap { transform-origin: 110px 60px; animation: bell-clap 3.6s ease-in-out infinite; }
+  .ring-wave { opacity: 0; animation: ring-wave 3.6s ease-out infinite; }
+  .ring-wave-2 { animation-delay: 160ms; }
+}
+@keyframes bell-swing { 0%, 40%, 100% { transform: none; } 5% { transform: rotate(13deg); } 12% { transform: rotate(-12deg); } 19% { transform: rotate(8deg); } 26% { transform: rotate(-5deg); } 33% { transform: rotate(2deg); } }
+@keyframes bell-clap { 0%, 44%, 100% { transform: none; } 8% { transform: rotate(-10deg); } 15% { transform: rotate(10deg); } 22% { transform: rotate(-7deg); } 29% { transform: rotate(4deg); } }
+@keyframes ring-wave { 0%, 45%, 100% { opacity: 0; } 6%, 22% { opacity: 1; } }

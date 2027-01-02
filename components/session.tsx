@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
+import { refreshPhone } from "@/lib/push";
 import { Splash } from "./splash";
 
 type Session =
@@ -100,6 +101,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       stopHero();
     };
   }, [attempt]);
+
+  // Tapping a reminder while the app is open.
+  useEffect(() => {
+    const open = (e: MessageEvent) => { if (typeof e.data?.open === "string") router.push(e.data.open); };
+    navigator.serviceWorker?.addEventListener("message", open);
+    return () => navigator.serviceWorker?.removeEventListener("message", open);
+  }, [router]);
+
+  // Phones sometimes replace the address that reminders go to.
+  const reminded = session.status === "ready" && !!session.hero.reminders?.on;
+  useEffect(() => { if (reminded) refreshPhone(); }, [reminded]);
 
   return (
     <Context.Provider value={{ ...session, retry: () => setAttempt((n) => n + 1) }}>

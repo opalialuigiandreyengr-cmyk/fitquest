@@ -5,6 +5,7 @@ import type { Food, RecentFood } from "./foods";
 import type { Measured } from "./measure";
 import type { Progress } from "./game";
 import type { Profile } from "./profile";
+import type { Reminders } from "./reminders";
 import type { Shop } from "./shop";
 import type { Streak } from "./streak";
 import type { Targets } from "./targets";
@@ -30,6 +31,8 @@ export type Hero = {
   measured?: Measured[];
   /** The fasting timer. Missing until the first one. */
   fasting?: Fasting;
+  /** What to send to the phone. Missing until first turned on. The phones themselves are in private/push. */
+  reminders?: Reminders;
   /** Missing until something is bought or added in the shop. */
   shop?: Shop;
   /** Missing until the first change after bosses arrived. Read it through lib/boss.ts. */

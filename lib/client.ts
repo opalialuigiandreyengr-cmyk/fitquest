@@ -6,6 +6,7 @@ import {
   clearIndexedDbPersistence, connectFirestoreEmulator, getFirestore, initializeFirestore,
   persistentLocalCache, persistentMultipleTabManager, terminate,
 } from "firebase/firestore";
+import { forgetPhone } from "./push";
 
 const emulated = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
 
@@ -45,6 +46,8 @@ export async function leave() {
   const { auth, db } = firebase();
   // First, so closing the app as soon as the sign-in screen shows leaves nothing behind.
   clearPhone();
+  // Needs the sign-in, so it goes before signing out.
+  await forgetPhone();
   await signOut(auth);
   await terminate(db);
   // Another open tab can hold on to the copy. Signing out must still finish.
