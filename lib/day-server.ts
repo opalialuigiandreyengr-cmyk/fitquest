@@ -1,5 +1,6 @@
 import "server-only";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, type DocumentReference, type Transaction } from "firebase-admin/firestore";
+import { moveTally, tallyFrom } from "./badges";
 import { hitBoss } from "./boss";
 import { canSave, LATE_DAYS } from "./changes";
 import { today } from "./date";
@@ -10,6 +11,9 @@ import { db, fail } from "./server";
 import { updateStreak } from "./streak";
 
 type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods" | "feats" | "boss"> } | null | Response;
+
+/** Counts all saved days for the badges. Needed once, for a hero from before them. */
+export const countTally = async (tx: Transaction, hero: DocumentReference) => tallyFrom((await tx.get(hero.collection("days"))).docs.map((d) => d.data() as QuestDay));
 
 /**
  * Applies a change to a day and the hero together. Null means nothing to save. The day is today, or an earlier one
@@ -37,10 +41,11 @@ export async function changeToday(
     if (result instanceof Response) return result;
     let progress = hero.progress;
     if (result) {
+      const tally = moveTally(hero.tally ?? (await countTally(tx, heroRef)), current, result.day);
       const next = updateStreak(result.progress, hero.streak, day, current, result.day);
       progress = next.progress;
       const updatedAt = FieldValue.serverTimestamp();
-      tx.update(heroRef, { boss: hitBoss(hero.boss, day, result.day), ...result.hero, progress, streak: next.streak, updatedAt });
+      tx.update(heroRef, { boss: hitBoss(hero.boss, day, result.day), ...result.hero, progress, streak: next.streak, tally, updatedAt });
       tx.set(dayRef, { ...result.day, updatedAt });
     }
     const { level } = progress;

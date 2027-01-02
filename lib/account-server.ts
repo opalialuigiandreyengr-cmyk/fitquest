@@ -1,5 +1,6 @@
 import "server-only";
 import { FieldValue, type DocumentReference, type WriteBatch } from "firebase-admin/firestore";
+import { noTally } from "./badges";
 import { today } from "./date";
 import { startingProgress } from "./game";
 import type { Hero } from "./hero";
@@ -25,7 +26,7 @@ export async function clearRecords(uid: string): Promise<boolean> {
   if (!hero) return false;
   await Promise.all(["days", "weights", "chats"].map((name) => db().recursiveDelete(user.collection(name))));
   const day = today(), { profile, reminders } = hero, updatedAt = FieldValue.serverTimestamp();
-  const fresh: Hero = { profile, targets: computeTargets(profile, day), progress: startingProgress(profile), startWeightKg: profile.weightKg, startedOn: day, ...(reminders && { reminders }) };
+  const fresh: Hero = { profile, targets: computeTargets(profile, day), progress: startingProgress(profile), startWeightKg: profile.weightKg, startedOn: day, tally: noTally(), ...(reminders && { reminders }) };
   const batch = db().batch();
   batch.delete(user.collection("private").doc("chats"));
   batch.set(user.collection("weights").doc(day), { kg: profile.weightKg, updatedAt });

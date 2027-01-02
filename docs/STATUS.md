@@ -145,10 +145,13 @@ Update this file whenever a step is finished.
   anew. Days go in parts, the hero last, and only then is anything else removed, so a lost connection can be tried again.
 - Clear or delete (`/settings/erase`): clearing starts over at level 1 and keeps the profile, reminders and AI key. Deleting
   erases all records, the AI key and the sign-in, then signs out. Both need a typed word (`lib/account-server.ts`).
+- Badges and titles (`/hero/badges`): ten families (streak, quests, full clears, gates, bosses, steps, water, protein, sleep, level) with
+  four tiers each. They are worked out from the hero (`lib/badges.ts`), so undoing takes one back exactly. The counts are in `tally`,
+  and older heroes get their days counted once. A note tells about a new one, and its title can be worn under the name. None are
+  for weight, calories or fasting, and they give no XP or gold.
 
 ## Next, in small steps
-1. Titles and badges for milestones.
-2. The main story toward the goal weight.
+1. The main story toward the goal weight.
 
 ## Not done or not tested
 - Deleting the sign-in on the live project. It was tested with the emulator. If Firebase ever refuses, the records are still

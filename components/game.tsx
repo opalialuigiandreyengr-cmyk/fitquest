@@ -12,6 +12,7 @@ import { finishSending, forgetSent, keep, onLevelUp, pending, useOutbox } from "
 import type { QuestDay } from "@/lib/quests";
 import { MINIMUM } from "@/lib/streak";
 import type { Workout } from "@/lib/workout";
+import { BadgeNews } from "./badge-news";
 import { LevelUp } from "./level-up";
 import { hasUpdate } from "@/lib/version";
 import { Panel, Skeleton } from "./ui";
@@ -163,6 +164,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
   return (
     <Context.Provider value={game}>
       {children}
+      <BadgeNews hero={hero} />
       {newLevel && <LevelUp level={newLevel} onClose={() => setNewLevel(undefined)} />}
     </Context.Provider>
   );

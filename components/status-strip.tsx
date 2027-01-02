@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { titleOf } from "@/lib/badges";
 import { rankFor, xpToNext } from "@/lib/game";
 import { HunterPortrait } from "./art/hunter-portrait";
 import night from "./art/pictures/night.webp";
@@ -15,6 +16,7 @@ import { XpMeter } from "./xp-meter";
 export function StatusStrip() {
   const { day, saved, isDone, hero } = useGame();
   const { profile, progress } = hero;
+  const title = titleOf(hero);
   const streak = saved === undefined ? undefined : streakToday(hero, day, saved, isDone);
   return (
     <header className="hero-banner flex items-center gap-3">
@@ -25,6 +27,7 @@ export function StatusStrip() {
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="min-w-0">
+            {title && <p className="truncate text-base leading-tight font-medium text-gold">{title}</p>}
             <p className="truncate font-display text-lg leading-tight font-semibold">{profile.heroName}</p>
             <p className="flex items-center gap-3 text-base leading-tight text-mist">
               Level {progress.level}

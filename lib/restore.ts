@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALL_BADGES, badgeById, noTally } from "./badges";
 import { BOSS_IDS } from "./boss";
 import { CHAT_SPACE, savedChatSchema, type ChatMessage } from "./chats";
 import { today } from "./date";
@@ -98,6 +99,8 @@ const bossSchema = z.object({
   now: z.object({ week: date, from: date, hits: z.record(date, whole(200)), claimed: z.boolean().optional() }),
   owed: z.array(boss).max(60).optional(), trophies: z.partialRecord(boss, whole(5000)).optional(), escaped: boss.optional(),
 });
+const tallySchema = z.object(Object.fromEntries(Object.keys(noTally()).map((k) => [k, whole(200_000)])) as Record<keyof ReturnType<typeof noTally>, z.ZodInt>);
+const badge = z.string().refine((b) => !!badgeById(b));
 const kg = z.number().positive().max(KG_LIMITS.max), fast = { start: whole(8e15), hours: z.union(FAST_IDS.map((h) => z.literal(h))) };
 const receiptSchema = z.object({ id: z.uuid(), name: z.string().max(60), price: whole(9999), day: date, treat: z.boolean().optional() });
 
@@ -108,7 +111,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
   if (!profile || !progress.success) return null;
   const weight = z.number().min(WEIGHT_LIMITS.min).max(WEIGHT_LIMITS.max);
   const started = date.safeParse(h.startedOn), streak = streakSchema.safeParse(h.streak), log = bossSchema.safeParse(h.boss);
-  const from = weight.safeParse(h.goalFromKg);
+  const from = weight.safeParse(h.goalFromKg), tally = tallySchema.safeParse(h.tally), title = badge.safeParse(h.badges?.title);
 
   const feats = h.feats && z.object({ gates: whole(100_000), minutes: whole(10_000_000) }).safeParse(h.feats);
   const load = named(keysOf(MOVES), kg, h.feats?.load);
@@ -141,6 +144,9 @@ export function cleanHero(value: unknown, now: number): Hero | null {
     ...(h.recentFoods && { recentFoods: list(z.object({ id: z.string().max(40), qty: z.number().positive().max(50) }), h.recentFoods, 30, true) }),
     // Left out when it isn't right. The next workout then counts them again from the days.
     ...(feats?.success && { feats: { ...feats.data, best: named(keysOf(MOVES), z.object({ amount: whole(600, 1), day: date, kg: kg.optional() }), h.feats.best), ...(Object.keys(load).length && { load }) } }),
+    // The same goes for these counts. A title only shows while its badge is earned.
+    ...(tally.success && { tally: tally.data }),
+    ...(h.badges && { badges: { ...(title.success && { title: title.data }), ...(h.badges.seen && { seen: [...new Set(list(badge, h.badges.seen, ALL_BADGES.length))] }) } }),
     ...(measured.length && { measured }),
     ...(fasting && { fasting: fasting as Fasting }),
     ...(shop && { shop: { ...shop, ...wears("wearing", gear.auras), ...wears("blade", gear.blades), ...wears("outfit", gear.outfits) } }),

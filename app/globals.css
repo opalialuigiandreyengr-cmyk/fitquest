@@ -995,3 +995,19 @@ body:has(.tab-bar) .offline-note { bottom: calc(4.1rem + max(0px, env(safe-area-
 html[data-offline]:not([data-typing]) .chat-box { bottom: calc(calc(4.35rem + max(0px, env(safe-area-inset-bottom) - 1.1rem)) + 3.7rem); }
 html[data-typing] .offline-note { visibility: hidden; }
 html[data-offline] body { padding-bottom: 3.5rem; }
+
+/* Badges and titles */
+.medal { display: block; overflow: visible; }
+.medal[data-locked] { filter: grayscale(1) brightness(0.42) sepia(1) hue-rotate(185deg) saturate(2.2); }
+.badge-slot { position: relative; display: block; width: 100%; padding: 0.35rem 0.25rem; background: #0a1738; border: 2px solid var(--color-line); cursor: pointer; transition: transform 140ms var(--ease-out-strong); }
+.badge-slot:active { transform: scale(0.95); }
+.badge-slot[aria-pressed="true"] { border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }
+.badge-tag { position: absolute; left: 50%; bottom: -0.45rem; padding: 0 0.4rem; font-size: 0.875rem; line-height: 1.3; font-weight: 600; color: #06122e; background: var(--color-gold); border: 2px solid #070a1e; transform: translateX(-50%); }
+.badge-tag[data-new] { background: var(--color-glow); }
+.badge-meter { display: block; height: 0.6rem; margin-top: 0.35rem; background: #070f26; border: 2px solid #070a1e; outline: 1px solid var(--color-line); }
+.badge-meter i { display: block; height: 100%; background: linear-gradient(#ffe9a8 0 35%, var(--color-gold) 36%); }
+.title-ribbon { display: inline-block; max-width: 100%; padding: 0.1rem 0.95rem; line-height: 1.35; font-family: var(--font-display); font-weight: 700; color: #2c1a02; background: linear-gradient(112deg, #ffe9a8 0 42%, var(--color-gold) 42.5%); clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 50%, 100% 100%, 0 100%, 0.6rem 50%); }
+/* Starts below the top bar, so iPhones don't blur the top of the screen. */
+.badge-news { position: fixed; z-index: 8; top: calc(env(safe-area-inset-top) + 0.9rem); left: 50%; display: flex; align-items: center; gap: 0.75rem; width: min(calc(100% - 1.5rem), 30rem); padding: 0.5rem 0.9rem 0.5rem 0.6rem; background: linear-gradient(112deg, #2b2a3c 0 30%, #142350 30.3%); border: 2px solid var(--color-gold); box-shadow: 0 6px 0 #04070f99; transform: translateX(-50%); animation: badge-in 320ms var(--ease-out-strong); }
+@keyframes badge-in { from { opacity: 0; transform: translate(-50%, -1rem); } }
+@media (prefers-reduced-motion: reduce) { .badge-news { animation: none; } }

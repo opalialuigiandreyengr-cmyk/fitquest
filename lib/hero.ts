@@ -1,3 +1,4 @@
+import type { Tally, Worn } from "./badges";
 import type { BossLog } from "./boss";
 import type { Fasting } from "./fasting";
 import type { Feats } from "./feats";
@@ -37,4 +38,7 @@ export type Hero = {
   shop?: Shop;
   /** Missing until the first change after bosses arrived. Read it through lib/boss.ts. */
   boss?: BossLog;
+  /** Counts for the badges. Missing until the app next opens, for heroes from before them. */
+  tally?: Tally;
+  badges?: Worn;
 };

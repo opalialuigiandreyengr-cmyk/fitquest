@@ -15,6 +15,7 @@ const hero = {
   foods: [{ id: "my-lugaw", name: "Lugaw", portion: "1 bowl", kcal: 200, proteinG: 5 }], favoriteFoods: ["rice"], recentFoods: [{ id: "rice", qty: 1.5 }],
   feats: { gates: 3, minutes: 60, best: { goblet: { amount: 10, day: "2027-01-02", kg: 8 } }, load: { goblet: 8 } },
   measured: [{ day: "2027-01-03", waist: 88.5 }], fasting: { now: { start: NOW - 3_600_000, hours: 14 }, past: [{ start: NOW - 90_000_000, hours: 12, end: NOW - 46_000_000 }] },
+  tally: { quests: 90, full: 3, steps: 8, water: 20, protein: 11, sleep: 14 }, badges: { title: "water-1", seen: ["water-1", "streak-1"] },
   shop: { auras: ["jade"], wearing: "jade", blades: ["kalis"], outfits: [], treats: [{ id: u(1), name: "Movie night", price: 150 }], receipts: [{ id: u(2), name: "Jade aura", price: 150, day: "2027-01-02" }] },
 };
 const day = {
@@ -53,10 +54,12 @@ describe("loading a full copy", () => {
     expect([copy.weights.length, copy.chats.length, copy.skipped]).toEqual([1, 0, 7]);
   });
   it("never takes more than it knows from the file", () => {
-    const got = cleanHero({ ...hero, email: "x", reminders: { on: true }, private: { key: 1 }, shop: { ...hero.shop, auras: ["jade", "nope"], blade: "moon" }, feats: { ...hero.feats, best: { ...hero.feats.best, gone: { amount: 1, day: TODAY } } } }, NOW)!;
+    const got = cleanHero({ ...hero, email: "x", badges: { title: "nope-9", seen: ["nope-9", "water-1"] }, tally: { quests: "many" }, reminders: { on: true }, private: { key: 1 }, shop: { ...hero.shop, auras: ["jade", "nope"], blade: "moon" }, feats: { ...hero.feats, best: { ...hero.feats.best, gone: { amount: 1, day: TODAY } } } }, NOW)!;
     expect(Object.keys(got)).not.toEqual(expect.arrayContaining(["email"]));
     expect(got).not.toHaveProperty("reminders");
     expect(got).not.toHaveProperty("private");
+    expect(got).not.toHaveProperty("tally");
+    expect(got.badges).toEqual({ seen: ["water-1"] });
     expect(got.shop).toMatchObject({ auras: ["jade"], wearing: "jade" });
     expect(got.shop).not.toHaveProperty("blade");
     expect(Object.keys(got.feats!.best)).toEqual(["goblet"]);

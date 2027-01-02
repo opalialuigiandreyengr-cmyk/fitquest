@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
+import { noTally } from "@/lib/badges";
 import { turnsAround } from "@/lib/body";
 import { today } from "@/lib/date";
 import { startingProgress } from "@/lib/game";
@@ -42,6 +43,7 @@ export function PUT(req: Request) {
           progress: startingProgress(profile),
           startWeightKg: profile.weightKg,
           startedOn: day,
+          tally: noTally(),
         };
         tx.set(userRef, { ...hero, createdAt: updatedAt, updatedAt });
       }
