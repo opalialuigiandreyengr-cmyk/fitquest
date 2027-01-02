@@ -5,12 +5,16 @@ import { rankFor, xpToNext } from "@/lib/game";
 import { HunterPortrait } from "./art/hunter-portrait";
 import { RankCrest } from "./art/rank-crest";
 import { useGame } from "./game";
+import { Icon } from "./icons";
+import { streakToday } from "./streak-panel";
 import { openTab } from "./tabs";
 import { XpMeter } from "./xp-meter";
 
 /** Compact hero summary for the top of the action tabs. */
 export function StatusStrip() {
-  const { profile, progress } = useGame().hero;
+  const { day, saved, isDone, hero } = useGame();
+  const { profile, progress } = hero;
+  const streak = saved === undefined ? undefined : streakToday(hero, day, saved, isDone);
   return (
     <header className="flex items-center gap-3">
       <Link href="/hero" prefetch={false} onClick={(e) => { e.preventDefault(); openTab("/hero"); }} aria-label="Open hero" className="shrink-0">
@@ -20,7 +24,10 @@ export function StatusStrip() {
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate font-display text-lg leading-tight font-semibold">{profile.heroName}</p>
-            <p className="text-base leading-tight text-mist">Level {progress.level}</p>
+            <p className="flex items-center gap-3 text-base leading-tight text-mist">
+              Level {progress.level}
+              {!!streak?.count && <span className={`flex items-center gap-1 ${streak.counted ? "text-gold" : ""}`}><Icon name="flame" className="size-5" />{streak.count}<span className="sr-only">-day streak</span></span>}
+            </p>
           </div>
           <RankCrest rank={rankFor(progress.level)} className="w-14 shrink-0" />
         </div>

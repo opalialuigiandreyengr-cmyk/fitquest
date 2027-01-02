@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Hero } from "@/lib/hero";
 import type { Quest, QuestDay } from "@/lib/quests";
 import { COMEBACK, DAY_GOAL, dayCounts, hasComeback, MAX_SHIELDS, MINIMUM, SHIELD_EVERY, streakNow, streakOn } from "@/lib/streak";
 import { StreakFlame } from "./art/streak-flame";
@@ -19,6 +20,10 @@ function tally(saved: QuestDay | null, isDone: (id: string) => boolean) {
 // Before the first save of the day there is no list yet, but a tap already counts.
 const QUEST_IDS: Quest["id"][] = ["train", "recover", "steps", "protein", "water", "sleep"];
 
+/** The streak with today in it, including taps still being saved. */
+export const streakToday = (hero: Hero, day: string, saved: QuestDay | null, isDone: (id: string) => boolean) =>
+  streakNow({ ...streakOn(hero.streak, day), counted: tally(saved, isDone).counted });
+
 /** The streak and its shields. */
 export function StreakPanel() {
   const { day, hero, saved, isDone } = useGame();
@@ -28,7 +33,7 @@ export function StreakPanel() {
 
   const { cleared, counted } = tally(saved, isDone);
   const start = streakOn(hero.streak, day);
-  const now = streakNow({ ...start, counted });
+  const now = streakToday(hero, day, saved, isDone);
   const left = DAY_GOAL - cleared;
   const toward = now.count % SHIELD_EVERY || (counted && now.count ? SHIELD_EVERY : 0);
   const comeback = hasComeback(start);

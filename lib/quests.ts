@@ -3,6 +3,7 @@ import type { Hero } from "./hero";
 import type { Meal } from "./meals";
 import type { Profile } from "./profile";
 import type { Drink } from "./water";
+import type { Workout } from "./workout";
 
 export type Quest = {
   id: "train" | "recover" | "steps" | "water" | "protein" | "sleep";
@@ -16,7 +17,7 @@ export type Quest = {
 };
 
 /** The document at users/{uid}/days/{YYYY-MM-DD}. `minimum` is the easy quest in lib/streak.ts. Quests are fixed once the first one is cleared. */
-export type QuestDay = { quests: Quest[]; done: string[]; minimum?: boolean; drinks?: Drink[]; meals?: Meal[] };
+export type QuestDay = { quests: Quest[]; done: string[]; minimum?: boolean; workout?: Workout; drinks?: Drink[]; meals?: Meal[] };
 
 export const CLEAR_BONUS = { xp: 20, gold: 10 };
 /** Clearing this many quests of one stat raises that stat by 1. */

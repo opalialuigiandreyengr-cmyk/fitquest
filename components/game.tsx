@@ -45,6 +45,8 @@ type Game = {
   /** Reusing the same id makes a retry safe. */
   addMeal: (id: string, food: Food, qty: number) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
+  /** Saves today's cleared gate. Repeating it is safe. */
+  saveWorkout: (result: object) => Promise<void>;
   /** Gets the newest app if there is one, otherwise the newest data. */
   refresh: () => Promise<void>;
 };
@@ -150,6 +152,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     removeDrink: (id) => send("/api/water", { remove: id }),
     addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
     removeMeal: (id) => send("/api/meals", { remove: id }),
+    saveWorkout: (result) => send("/api/workout", result),
     refresh,
   };
 

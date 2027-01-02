@@ -52,9 +52,15 @@ Update this file whenever a step is finished.
   earns a shield (2 at most), which covers a missed day by itself. Losing a streak of 3 days or more
   brings a comeback quest worth 30 XP and 10 gold. Levels are never lost. Days before this was released
   don't count. Kept on the hero's document (`streak`), so no new rules need publishing.
+- Workouts as a dungeon gate on the Quests tab. Each day has a guardian, and every finished set hits it.
+  The plan follows the hero's path, experience, equipment, session length, injuries and training days.
+  A health condition limits it to gentle moves. Set and rest timers, swap, skip, and a fight that can be
+  picked up later. Clearing it pays 15 XP and 10 gold, and clears the training quest. Once a day.
+- Game effects: drifting mana, living monsters, slashes, damage numbers, quest-clear and level-up bursts.
+  They are calm or off with Reduce Motion.
 
 ## Next, in small steps
-1. Workouts with timers and personal records, weekly bosses, rewards shop.
+1. Workout history and personal records, then weekly bosses, then the rewards shop.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 

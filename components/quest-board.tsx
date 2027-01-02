@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { STATS } from "@/lib/game";
 import { CLEAR_BONUS, questsFor, type Quest } from "@/lib/quests";
+import { Embers } from "./art/embers";
 import { DayLoading, useGame } from "./game";
 import { Icon } from "./icons";
 import { ErrorText, Panel, PanelTitle } from "./ui";
@@ -12,6 +13,7 @@ export function QuestBoard() {
   const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
+  const [justDone, setJustDone] = useState<string>();
 
   if (saved === undefined) return <DayLoading />;
 
@@ -23,6 +25,7 @@ export function QuestBoard() {
     setBusy((b) => [...b, quest.id]);
     setError("");
     setNews("");
+    setJustDone(done ? quest.id : undefined);
     try {
       await toggleQuest(quest.id, done);
       if (done) setNews(`${quest.title}: cleared, +${quest.xp} XP.`);
@@ -43,7 +46,7 @@ export function QuestBoard() {
         {quests.map((q) => {
           const done = isDone(q.id);
           return (
-            <li key={q.id}>
+            <li key={q.id} className="relative">
               <label className="quest">
                 <input
                   type="checkbox"
@@ -66,6 +69,13 @@ export function QuestBoard() {
                   {done && <path className="tick" d="m7.5 12.2 3 3 6-6.2" />}
                 </svg>
               </label>
+              {justDone === q.id && done && (
+                <div aria-hidden className="quest-burst">
+                  <Embers count={0} burst={1} from={[0.88, 0.5]} className="absolute -inset-x-5 -inset-y-12 h-[calc(100%+6rem)] w-[calc(100%+2.5rem)]" />
+                  <i />
+                  <b onAnimationEnd={() => setJustDone(undefined)}>+{q.xp} XP</b>
+                </div>
+              )}
             </li>
           );
         })}
