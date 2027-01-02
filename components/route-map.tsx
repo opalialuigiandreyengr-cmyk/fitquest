@@ -4,8 +4,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as StreetMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { MAP_SOURCE, mapStyle } from "@/lib/map-style";
+import { boundsOf, loadMaps } from "@/lib/street-map";
 import { RouteArt } from "./art/route-art";
 import { Icon } from "./icons";
+import { Sheet } from "./sheet";
 
 type Points = readonly (readonly number[])[];
 const INK = "#070a1e", PATIENCE = 12_000;
@@ -14,10 +16,6 @@ const END = `<svg width="32" height="36" viewBox="0 0 32 36" stroke="${INK}" str
 const HERE = `<svg class="map-here" width="44" height="44" viewBox="0 0 44 44"><circle class="route-ping" cx="22" cy="22" r="9" fill="none" stroke="#ffc348" stroke-width="3"/><circle cx="22" cy="22" r="8" fill="#ffc348" stroke="${INK}" stroke-width="3"/></svg>`;
 
 const lineOf = (points: Points) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: points.map((p) => [p[1], p[0]]) } });
-function boundsOf(points: Points): [[number, number], [number, number]] {
-  const lats = points.map((p) => p[0]), lngs = points.map((p) => p[1]);
-  return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
-}
 
 /** Draws the street map into `box`, and says when it can be seen. */
 function useStreets(box: React.RefObject<HTMLDivElement | null>, points: Points, live: boolean, free: boolean) {
@@ -31,9 +29,8 @@ function useStreets(box: React.RefObject<HTMLDivElement | null>, points: Points,
     let gone = false, seen = false, street: StreetMap | undefined;
     const timer = setTimeout(() => { if (!seen && !gone) setState("failed"); }, PATIENCE);
     (async () => {
-      const { Map, Marker, setWorkerUrl } = await import("maplibre-gl");
+      const { Map, Marker } = await loadMaps();
       if (gone || !box.current) return;
-      setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
       const at = latest.current, still = !document.documentElement.matches('[data-effects="full"]');
       street = new Map({
         container: box.current, style: mapStyle, bounds: boundsOf(at), fitBoundsOptions: { padding: 36, maxZoom: 16 }, maxZoom: 18,
@@ -99,27 +96,8 @@ export function RouteMap({ points, live = false, label, free = false }: { points
       {/* Under the map, never on it: a wide box on top made Chrome cut off the map's edges. */}
       {state === "ready" && <Credit />}
       {state === "failed" && points.length > 0 && <p role="status" className="p-3 text-base text-mist">The street map couldn&apos;t load, so this is the drawn route. Your route is safe.</p>}
-      {big && <BigMap points={points} live={live} label={label} onClose={() => setBig(false)} />}
+      {/* To move around and zoom with two fingers. It stays where it is moved, even while recording. */}
+      {big && <Sheet title="Map" full onClose={() => setBig(false)}><RouteMap points={points} live={live} label={label} free /></Sheet>}
     </div>
-  );
-}
-
-/** The whole screen, to move around and zoom with two fingers. */
-function BigMap({ onClose, ...map }: { points: Points; live: boolean; label: string; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), [leaving, setLeaving] = useState(false);
-  useEffect(() => ref.current?.showModal(), []);
-  function close() {
-    setLeaving(true);
-    setTimeout(() => ref.current?.close(), 240);
-  }
-  return (
-    <dialog ref={ref} onClose={onClose} onCancel={(e) => { e.preventDefault(); close(); }} aria-label="Map" className={`sheet map-sheet ${leaving ? "sheet-leaving" : ""}`}>
-      <div className="sheet-head mx-0!">
-        <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight font-semibold">Map</h2>
-        <button type="button" className="sheet-nav" aria-label="Close" onClick={close}><Icon name="close" /></button>
-      </div>
-      {/* A live map follows you. This one stays where you move it. */}
-      <RouteMap {...map} free />
-    </dialog>
   );
 }

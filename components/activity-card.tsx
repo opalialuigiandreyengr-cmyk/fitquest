@@ -5,6 +5,7 @@ import { clock, kindOf, kmText, nameOf, setText, speedText, summaryOf, type Acti
 import { openRoute } from "@/lib/track";
 import { Icon } from "./icons";
 import { RouteMap } from "./route-map";
+import { ShareWalk } from "./share-walk";
 
 /** Minutes for each kilometre. A longer bar is a faster one. */
 export function Splits({ type, splits }: { type: Activity["type"]; splits: number[] }) {
@@ -25,6 +26,7 @@ export function Splits({ type, splits }: { type: Activity["type"]; splits: numbe
 /** One exercise. Opens to show its route, kilometres, sets and note. */
 export function ActivityCard({ act, when, record, onRemove }: { act: Activity; when?: string; record?: string; onRemove?: () => Promise<void> }) {
   const [sure, setSure] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // The map only loads once it is wanted.
   const [opened, setOpened] = useState(false);
   const { gps } = act, route = useMemo(() => (gps?.route ? openRoute(gps.route) : []), [gps?.route]);
@@ -53,6 +55,8 @@ export function ActivityCard({ act, when, record, onRemove }: { act: Activity; w
         {act.sets && <ul>{act.sets.map((s, i) => <li key={i} className="flex justify-between gap-4 py-1"><span className="min-w-0 break-words">{s.name}</span><span className="shrink-0 text-right text-mist tabular-nums">{setText(s)}</span></li>)}</ul>}
         {act.note && act.type !== "other" && <p className="break-words">{act.note}</p>}
         {!gps && !act.sets && (!act.note || act.type === "other") && <p className="text-mist">Entered by hand.</p>}
+        {gps && <button type="button" className="btn w-full" onClick={() => setSharing(true)}><Icon name="share" className="size-5" />Share as a picture</button>}
+        {sharing && <ShareWalk act={act} route={route} onClose={() => setSharing(false)} />}
         {onRemove && <button type="button" className="text-link" onClick={() => (sure ? void onRemove() : setSure(true))}><Icon name="trash" className="size-5" />{sure ? "Tap again to remove" : "Remove"}</button>}
       </div>
     </details>

@@ -33,17 +33,20 @@ const DRESSED: Record<Profile["path"], Record<OutfitId, string>> = {
   sentinel: { wanderer: sentinelWanderer.src, wolf: sentinelWolf.src, eclipse: sentinelEclipse.src, sun: sentinelSun.src },
 };
 
+/** The hero's picture in what is worn, and the colours behind it. */
+export function useHeroLook(path: Profile["path"], look?: Parameters<typeof useGear>[0]) {
+  const { aura, outfit } = useGear(look), { sky, ray } = aura ? AURAS[aura] : LOOKS[path];
+  return { src: outfit ? DRESSED[path][outfit] : LOOKS[path].src, sky, ray };
+}
+
 /** The hero alone, large, in the clothes they wear. */
 export function HeroFace({ path }: { path: Profile["path"] }) {
-  const { outfit } = useGear();
-  return <Living src={outfit ? DRESSED[path][outfit] : LOOKS[path].src} motion="face" />;
+  return <Living src={useHeroLook(path).src} motion="face" />;
 }
 
 /** The hero inside a ring that fills as XP grows. `live` makes it breathe, for where it is shown large. */
 export function HunterPortrait({ path, progress, live = false, look, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; /** Shows this instead of what is worn. */ look?: Parameters<typeof useGear>[0]; className?: string }) {
-  const { aura, outfit } = useGear(look);
-  const src = outfit ? DRESSED[path][outfit] : LOOKS[path].src;
-  const { sky, ray } = aura ? AURAS[aura] : LOOKS[path];
+  const { src, sky, ray } = useHeroLook(path, look);
   return (
     <div aria-hidden className={`relative aspect-square ${className}`}>
       <svg viewBox="-20 -20 240 240" className="absolute inset-0 size-full">

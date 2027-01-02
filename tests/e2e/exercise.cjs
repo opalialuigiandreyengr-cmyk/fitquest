@@ -179,6 +179,49 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await big.getByRole("button", { name: "Close" }).click();
     await big.waitFor({ state: "detached" });
     ok("closing it goes back to the walk", await panel.locator("details[open]").count() === 1);
+
+    // The picture to share
+    await p.evaluate(() => {
+      window.shared = [];
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (q === "(pointer: coarse)" ? { matches: true } : real(q));
+      navigator.canShare = () => true;
+      navigator.share = async ({ files: [f] }) => { shared.push({ name: f.name, type: f.type, bytes: Array.from(new Uint8Array(await f.arrayBuffer())) }); };
+    });
+    await btn("Share as a picture").click();
+    const win = p.getByRole("dialog", { name: "Share picture" }), share = win.getByRole("button", { name: "Share or save" });
+    const take = async (name) => {
+      await share.click({ timeout: 25000 });
+      await p.waitForFunction(() => shared.length);
+      const f = await p.evaluate(() => shared.pop()), png = Buffer.from(f.bytes);
+      require("node:fs").writeFileSync(S + "/" + name + ".png", png);
+      return { ...f, png, size: [png.readUInt32BE(16), png.readUInt32BE(20)].join("x") };
+    };
+    const safe = await take("x-share-streets");
+    ok("a picture with streets goes to the share sheet", safe.size === "1080x1350" && safe.type === "image/png" && await win.getByText("Your name and start time are not in", { exact: false }).isVisible());
+    await p.screenshot({ path: S + "/x-share-window.png" });
+    ok("home is hidden unless asked", await win.getByRole("switch").isChecked());
+    await win.getByRole("switch").click();
+    await win.getByText("People may see where you live", { exact: false }).waitFor();
+    const whole = await take("x-share-whole");
+    ok("turning that off shows the whole way", !whole.png.equals(safe.png));
+    await win.getByRole("switch").click();
+    await win.getByRole("button", { name: "Line only" }).click();
+    await take("x-share-line");
+    await win.getByRole("button", { name: "No route" }).click();
+    await take("x-share-none");
+    ok("the route can be left out", await win.getByRole("switch").count() === 0);
+    await p.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+    await win.getByRole("button", { name: "Street map" }).click();
+    await win.getByText("The street map couldn't load", { exact: false }).waitFor({ timeout: 20000 });
+    ok("without the map server it still makes one, and says so", await share.isEnabled());
+    await p.unroute("https://tiles.openfreemap.org/**");
+    await p.setViewportSize({ width: 320, height: 568 });
+    ok("the share window fits a small phone", await win.evaluate((e) => e.scrollWidth <= e.clientWidth));
+    await p.screenshot({ path: S + "/x-share-small.png" });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await win.getByRole("button", { name: "Close" }).click();
+    await win.waitFor({ state: "detached" });
     const d = await dayDoc(), w = d.acts.find((a) => a.type === "walk");
     ok(`the walk is saved with its route and splits (${w.km} km)`, w.km > 1.1 && w.km < 1.3 && w.gps.route.length > 5 && w.gps.route.length < 400 && w.gps.splits.length === 1 && w.gps.best1 > 0);
     ok("nothing of it stays on the phone", await p.evaluate(() => localStorage.getItem("fitquest:track")) === null);
@@ -213,7 +256,7 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await p.setViewportSize({ width: 390, height: 844 });
     const last = all.locator("details").last();
     await last.locator("summary").click();
-    ok("an old one can't be removed any more", await last.getByRole("button").count() === 0);
+    ok("an old one can't be removed any more", await last.getByRole("button", { name: "Remove" }).count() === 0 && await last.getByRole("button", { name: "Share as a picture" }).isVisible());
     const three = all.locator("details", { hasText: "5 km, 30:00" });
     await three.getByRole("button", { name: "Remove" }).click();
     await three.getByRole("button", { name: "Tap again to remove" }).click();

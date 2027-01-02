@@ -64,6 +64,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Street maps are MapLibre with OpenStreetMap data from OpenFreeMap (no key), styled in `lib/map-style.ts` and shown by
   `components/route-map.tsx`. The map server only learns which area is looked at. `RouteArt` takes over when it can't load. Keep the
   credit visible and under the map. `exercise.cjs` needs `tiles.openfreemap.org` to be reachable.
+- The picture for sharing a walk is drawn on the phone in `components/art/walk-picture.ts`, never sent to our server. `hideEnds` in
+  `lib/share-route.ts` leaves out the start and end, often home. Keep that on unless the owner of the walk turns it off, and keep the
+  name, note and start time out of the picture. `components/sheet.tsx` is the full-screen window for new features.
 - A new field on the hero or a day must also be added to `lib/restore.ts`, or loading a full copy drops it. `clearRecords` in
   `lib/account-server.ts` lists what stays after clearing, and new subcollections must be cleared there too.
 - Offline: `public/sw.js` keeps one full copy of the app per version, `lib/offline.ts` lists the screens (add new ones there), and

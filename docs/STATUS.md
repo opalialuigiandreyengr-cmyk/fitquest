@@ -156,6 +156,8 @@ Update this file whenever a step is finished.
   where they fit, and walks, runs, hikes and rides recorded with GPS (`/log/record`). Recording shows distance, time, pace, the
   route on a real street map (OpenStreetMap, drawn in our own night colours) and each kilometre, can pause, and survives closing the app. Records show the farthest, and the fastest 1 and 5 km (not for
   anyone with a health flag). 10 minutes or more pays 20 XP and 5 gold once a day. Walks and runs can clear the steps quest.
+- Share a walk, run or ride as a picture: a button on each recorded one. The picture has the street map, only the line, or no route, with
+  the distance, time, pace, date, level and hunter. About 250 m around the start and the end are hidden unless turned off.
 
 ## Next, in small steps
 1. To be chosen with the owner. Ideas: badges for distance, and the coach knowing about today's exercise.

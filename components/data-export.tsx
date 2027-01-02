@@ -6,6 +6,7 @@ import type { ChatList, ChatMessage } from "@/lib/chats";
 import { api, firebase } from "@/lib/client";
 import { today } from "@/lib/date";
 import { dailySheet, daysIn, fullCopy, sizeText, type Records } from "@/lib/export";
+import { handOver } from "@/lib/hand-over";
 import type { Hero } from "@/lib/hero";
 import type { QuestDay } from "@/lib/quests";
 import { finishSaving } from "./coach-chat";
@@ -35,20 +36,6 @@ async function collect(uid: string, withChats: boolean): Promise<Records> {
     weights: weights.docs.map((d) => ({ day: d.id, kg: d.data().kg as number })),
     chats,
   };
-}
-
-/** Phones open their share sheet, which has Save to Files. Everything else downloads. */
-async function hand(file: File) {
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      return await navigator.share({ files: [file] });
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-    }
-  }
-  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
 export function DataExport({ uid }: { uid: string }) {
@@ -91,7 +78,7 @@ function Choice({ uid, kind, icon, title, children }: { uid: string; kind: "shee
       {ready ? (
         <>
           <p role="status" className="readout">Ready: {ready.days} {ready.days === 1 ? "day" : "days"}, {sizeText(ready.file.size)}.</p>
-          <button type="button" className="btn btn-primary w-full" onClick={() => hand(ready.file)}>Save the {kind === "sheet" ? "spreadsheet" : "full copy"}</button>
+          <button type="button" className="btn btn-primary w-full" onClick={() => handOver(ready.file)}>Save the {kind === "sheet" ? "spreadsheet" : "full copy"}</button>
         </>
       ) : (
         <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={prepare}>{busy ? "Gathering…" : `Make ${kind === "sheet" ? "a spreadsheet" : "a full copy"}`}</button>
