@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWorkout, featsFrom, newRecords, noFeats, pastFrom, weekGrid, weekStart } from "@/lib/feats";
+import { addWorkout, featsFrom, newRecords, noFeats, pastFrom, setsText, weekGrid, weekStart } from "@/lib/feats";
 import type { QuestDay } from "@/lib/quests";
 
 const w = (id: string, ...sets: number[]) => ({ minutes: 10, moves: [{ id, sets }] });
@@ -18,7 +18,7 @@ describe("records", () => {
     const feats = featsFrom([past("2027-01-01", "squat", 10)]);
     expect(newRecords(feats, w("squat", 10))).toEqual([]);
     expect(newRecords(feats, w("pushup", 10))).toEqual([]);
-    expect(newRecords(feats, w("squat", 9, 11))).toEqual([{ id: "squat", amount: 11, before: 10 }]);
+    expect(newRecords(feats, w("squat", 9, 11))).toEqual([{ id: "squat", amount: 11, before: { amount: 10, day: "2027-01-01" } }]);
   });
   it("ignores stretches and moves that no longer exist", () => {
     expect(addWorkout(noFeats(), { minutes: 3, moves: [{ id: "child", sets: [60] }, { id: "gone", sets: [5] }, { id: "toString", sets: [5] }] }, "2027-01-01")).toEqual({ gates: 1, minutes: 3, best: {} });
@@ -41,5 +41,32 @@ describe("history", () => {
     expect(weekStart("2027-01-04")).toBe("2027-01-04");
     const grid = weekGrid("2027-01-02", 12);
     expect([grid.length, grid[0][0], grid[11][6]]).toEqual([12, "2026-10-12", "2027-01-03"]);
+  });
+});
+
+describe("dumbbells", () => {
+  const lift = (sets: number[], kg?: number[]) => ({ minutes: 10, moves: [{ id: "press", sets, ...(kg && { kg }) }] });
+  const after = (...all: ReturnType<typeof lift>[]) => all.reduce((f, x, i) => addWorkout(f, x, `2027-01-0${i + 1}`), noFeats());
+  it("puts heavier first, then more repetitions", () => {
+    expect(after(lift([12, 6, 7], [8, 10, 10])).best.press).toEqual({ amount: 7, kg: 10, day: "2027-01-01" });
+    const feats = after(lift([8], [10]));
+    expect(newRecords(feats, lift([20], [8]))).toEqual([]);
+    expect(newRecords(feats, lift([8], [10]))).toEqual([]);
+    expect(newRecords(feats, lift([9], [10]))).toHaveLength(1);
+    expect(newRecords(feats, lift([5], [12.5]))).toMatchObject([{ amount: 5, kg: 12.5 }]);
+  });
+  it("takes the first weight as a starting mark, not a record", () => {
+    const feats = after(lift([12]));
+    expect(newRecords(feats, lift([8], [5]))).toEqual([]);
+    expect(addWorkout(feats, lift([8], [5]), "2027-01-02").best.press).toEqual({ amount: 8, kg: 5, day: "2027-01-02" });
+    expect(newRecords(after(lift([8], [5])), lift([30]))).toEqual([]);
+  });
+  it("remembers the last dumbbell used, and keeps it when one isn't given", () => {
+    expect(after(lift([8, 8, 8], [10, 12, 0]), lift([8])).load).toEqual({ press: 12 });
+  });
+  it("says the sets in words", () => {
+    expect(setsText("press", [8, 8, 6], [10, 10, 12])).toBe("8, 8 reps at 10 kg, then 6 at 12 kg");
+    expect(setsText("press", [8, 6])).toBe("8, 6 reps");
+    expect(setsText("plank", [30])).toBe("30 s");
   });
 });

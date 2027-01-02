@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { rankFor } from "@/lib/game";
 import { fullEffects, setEffects, useEffects } from "@/lib/effects";
-import { canRecord, newRecords } from "@/lib/feats";
+import { beats, canRecord, isRecord, markText, newRecords } from "@/lib/feats";
 import { play, setSound, soundOn, wakeSound } from "@/lib/sound";
-import { choicesFor, GATE_BONUS, MONSTERS, moveOf, statFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
+import { bigJump, choicesFor, GATE_BONUS, KG_LIMITS, MONSTERS, moveOf, parseLoad, statFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
 import { Dungeon, HunterBack } from "./art/dungeon";
 import { Embers } from "./art/embers";
 import { Monster } from "./art/monsters";
@@ -14,6 +14,7 @@ import { useGame } from "./game";
 import { canWin, changeStep, finishNow, hold, READY_MS, resultOf, setsDone, setsLeft, skipMove, startRun, stopTimer, strike, type Run } from "./gate-run";
 import { Icon } from "./icons";
 import { useFeats } from "./use-workouts";
+import { Mark } from "./mark";
 import { ErrorText } from "./ui";
 
 export const TONES = { golem: "#4cc3ff", wolf: "#b18cff", knight: "#ff5f86", wisp: "#ffcb5c" };
@@ -29,6 +30,8 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   const [now, setNow] = useState(() => Date.now());
   const [blow, setBlow] = useState<{ n: number; damage: number; big: boolean; record?: boolean }>({ n: 0, damage: 0, big: false });
   const [help, setHelp] = useState(false);
+  /** The weight as typed. Undefined shows the saved one. */
+  const [typedKg, setTypedKg] = useState<string>();
   const [sound, setSoundOn] = useState(soundOn);
   const [sure, setSure] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -78,9 +81,10 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     const next = strike(r, Date.now());
     const big = next.phase === "won" || next.at !== r.at;
     const power = hero.progress.stats[statFor(m.slot)];
-    const mark = canRecord(s.move) && !s.warmup && feats.best[s.move]?.amount;
-    const record = !!mark && s.amount > Math.max(mark, ...r.log[r.at]);
-    setBlow((b) => ({ n: b.n + 1, record, damage: Math.round((m.unit === "secs" ? s.amount / 3 : s.amount) * power * (big ? 1.5 : 1)), big }));
+    const set = { amount: s.amount, kg: m.load && s.kg };
+    const record = canRecord(s.move) && !s.warmup && isRecord(set, feats.best[s.move]) && r.log[r.at].every((amount, i) => beats(set, { amount, kg: r.kgs?.[r.at]?.[i] }));
+    setTypedKg(undefined);
+    setBlow((b) => ({ n: b.n + 1, record, damage: Math.round((m.unit === "secs" ? s.amount / 3 : s.amount) * power * (1 + ((m.load && s.kg) || 0) / 20) * (big ? 1.5 : 1)), big }));
     setNow(Date.now());
     setHelp(false);
     save(next);
@@ -123,10 +127,18 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     setTimeout(() => ref.current?.close(), 240);
   }
 
+  const lastLoad = (id: Plan["steps"][number]["move"]) => (feats.load?.[id] ? { kg: feats.load[id] } : {});
+  function setKg(text: string) {
+    if (!run) return;
+    setTypedKg(text);
+    save(changeStep(run, { kg: parseLoad(text) ?? undefined }));
+  }
+
   function begin() {
     wakeSound();
     setError("");
-    save(startRun(plan, day, Date.now()));
+    // Each dumbbell move starts from the weight used last time.
+    save(startRun({ ...plan, steps: plan.steps.map((s) => ({ ...s, ...lastLoad(s.move) })) }, day, Date.now()));
   }
 
   function swap() {
@@ -134,7 +146,8 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     const choices = choicesFor(move.slot, hero.profile).filter((id) => id === step.move || !run.steps.some((s) => s.move === id));
     const next = choices[(choices.indexOf(step.move) + 1) % choices.length];
     const amount = moveOf(next).amount[hero.profile.experience];
-    if (amount) save(changeStep(run, { move: next, amount }));
+    setTypedKg(undefined);
+    if (amount) save(changeStep(run, { move: next, amount, kg: undefined, ...lastLoad(next) }));
   }
   const canSwap = !!run && !!step && !!move && !step.warmup && !run.log[run.at].length
     && choicesFor(move.slot, hero.profile).some((id) => !run.steps.some((s) => s.move === id));
@@ -153,9 +166,12 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
     }
   }
 
-  const best = step && !step.warmup && canRecord(step.move) ? feats.best[step.move]?.amount : undefined;
+  const best = step && !step.warmup && canRecord(step.move) ? feats.best[step.move] : undefined;
   // Nobody with a health condition is pushed to do more.
-  const beating = !!best && !!step && step.amount > best && !hero.profile.healthFlags.length;
+  const beating = !!step && isRecord({ amount: step.amount, kg: move?.load && step.kg }, best) && !hero.profile.healthFlags.length;
+  const kgText = typedKg ?? step?.kg?.toString() ?? "";
+  const badKg = !!move?.load && !!kgText.trim() && parseLoad(kgText) === null;
+  const nudgeKg = (by: number) => setKg(String(Math.min(KG_LIMITS.max, Math.max(KG_LIMITS.min, Math.round(((step?.kg ?? 1) + by) * 10) / 10))));
   const records = run?.phase === "won" ? newRecords(feats, resultOf(run)) : [];
   const hurt = strainsIn(hero.profile.injuries);
   const nudge = move?.unit === "secs" ? 5 : 1;
@@ -212,7 +228,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                 <li key={s.move + s.warmup} className="flex items-center gap-3 py-2">
                   <MoveFigure move={s.move} className="w-20 shrink-0" />
                   <span className="min-w-0 flex-1 font-medium">{s.warmup ? "Warm-up march" : moveOf(s.move).name}</span>
-                  <span className="text-right text-mist tabular-nums">{s.sets} × {s.amount}{moveOf(s.move).unit === "secs" ? " s" : ""}</span>
+                  <span className="text-right text-mist tabular-nums">{s.sets} × {s.amount}{moveOf(s.move).unit === "secs" ? " s" : ""}{moveOf(s.move).load && feats.load?.[s.move] && <span className="block text-base">{feats.load[s.move]} kg</span>}</span>
                 </li>
               ))}
             </ul>
@@ -238,10 +254,30 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                   {run.phase === "hold" ? (readying ? Math.min(READY_MS / 1000, Math.ceil((left - step.amount * 1000) / 1000)) : secsLeft) : step.amount}
                   <span className="ml-1.5 text-lg font-medium text-mist">{readying ? "get ready" : unit(step.move)}</span>
                 </p>
-                {best && <p className={`flex items-center gap-1.5 text-base ${beating ? "text-gold" : "text-mist"}`}><Icon name="record" className="size-4" />{beating ? `Beats your best of ${best}` : `Your best: ${best}`}</p>}
+                {best && <p className={`flex items-center gap-1.5 text-base ${beating ? "text-gold" : "text-mist"}`}><Icon name="record" className="size-4" />{beating ? best.kg ? `Beats ${markText(best)}` : `Beats your best of ${markText(best)}` : `Your best: ${markText(best)}`}</p>}
                 {move.eachSide && <p className="text-base text-mist">{move.unit === "secs" ? "Switch sides halfway" : "On each side"}</p>}
               </div>
             </div>
+            {move.load && (
+              <div className="kg-row">
+                <div className="flex items-stretch gap-2">
+                  <button type="button" className="btn w-14 px-0!" aria-label="1 kg lighter" disabled={!step.kg || step.kg <= KG_LIMITS.min} onClick={() => nudgeKg(-1)}><Icon name="minus" /></button>
+                  <label className="relative min-w-0 flex-1">
+                    <span className="sr-only">{move.load === "each" ? "Weight of each dumbbell in kg" : "Weight of the dumbbell in kg"}</span>
+                    <input className="field h-full text-center font-display text-xl font-semibold tabular-nums" inputMode="decimal" autoComplete="off" enterKeyHint="done" placeholder="Add weight" value={kgText} aria-invalid={badKg} aria-describedby="kg-note" onChange={(e) => setKg(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+                    {kgText && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-mist">{move.load === "each" ? "kg each" : "kg"}</span>}
+                  </label>
+                  <button type="button" className="btn w-14 px-0!" aria-label="1 kg heavier" disabled={step.kg === KG_LIMITS.max} onClick={() => nudgeKg(1)}><Icon name="add" /></button>
+                </div>
+                <p id="kg-note" role="status" className={`mt-1 text-base empty:hidden ${badKg ? "text-alert" : bigJump(feats.load?.[step.move], step.kg) ? "text-gold" : "text-mist"}`}>
+                  {badKg
+                    ? `Enter a weight from ${KG_LIMITS.min} to ${KG_LIMITS.max} kg.`
+                    : bigJump(feats.load?.[step.move], step.kg)
+                      ? `A big jump from ${feats.load![step.move]} kg. Check the number, and go lighter if your form slips.`
+                      : kgText ? "" : `${move.load === "each" ? "Each dumbbell, if" : "If"} you like. In lb? Divide by 2.2.`}
+                </p>
+              </div>
+            )}
             {run.phase === "hold" ? (
               <button type="button" className="btn w-full" onClick={() => save(stopTimer(run))}>Stop the timer</button>
             ) : (
@@ -249,14 +285,14 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                 <button type="button" className="btn w-14 px-0!" aria-label={`Fewer ${unit(step.move)}`} disabled={step.amount <= nudge} onClick={() => save(changeStep(run, { amount: step.amount - nudge }))}><Icon name="minus" /></button>
                 {move.unit === "secs"
                   ? <button type="button" className="btn btn-primary gate-go min-w-0 flex-1" onClick={() => { wakeSound(); setNow(Date.now()); save(hold(run, Date.now())); }}>Start</button>
-                  : <button type="button" className="btn btn-primary gate-go min-w-0 flex-1" onClick={() => { wakeSound(); attack(run); }}>Done, strike!</button>}
+                  : <button type="button" className="btn btn-primary gate-go min-w-0 flex-1" disabled={badKg} onClick={() => { wakeSound(); attack(run); }}>Done, strike!</button>}
                 <button type="button" className="btn w-14 px-0!" aria-label={`More ${unit(step.move)}`} disabled={step.amount >= 300} onClick={() => save(changeStep(run, { amount: step.amount + nudge }))}><Icon name="add" /></button>
               </div>
             )}
             <div className="flex flex-wrap gap-x-5">
               <button type="button" className="text-link" aria-expanded={help} onClick={() => setHelp(!help)}>{help ? "Hide the steps" : "How to do it"}</button>
               {canSwap && run.phase === "set" && <button type="button" className="text-link" onClick={swap}>Swap move</button>}
-              <button type="button" className="text-link" onClick={() => { setHelp(false); save(skipMove(run, Date.now())); }}>Skip move</button>
+              <button type="button" className="text-link" onClick={() => { setHelp(false); setTypedKg(undefined); save(skipMove(run, Date.now())); }}>Skip move</button>
               {canWin(run) && <button type="button" className="text-link" onClick={() => { play("win"); save(finishNow(run, Date.now())); }}>Finish now</button>}
             </div>
             {help && <ol className="list-decimal space-y-1 pl-6 marker:text-glow">{move.how.map((h) => <li key={h}>{h}</li>)}</ol>}
@@ -297,8 +333,8 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                 {records.map((r) => (
                   <li key={r.id} className="record">
                     <Icon name="record" className="size-8 text-gold" />
-                    <span className="min-w-0 flex-1"><span className="block font-medium">New record: {moveOf(r.id).name.toLowerCase()}</span><span className="block text-base text-mist">Your best was {r.before}</span></span>
-                    <span className="font-display text-2xl font-bold whitespace-nowrap text-gold tabular-nums">{r.amount}<span className="ml-1 text-base font-medium">{moveOf(r.id).unit === "secs" ? "s" : "reps"}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block font-medium">New record: {moveOf(r.id).name.toLowerCase()}</span><span className="block text-base text-mist">Your best was {markText(r.before)}</span></span>
+                    <Mark id={r.id} amount={r.amount} kg={r.kg} />
                   </li>
                 ))}
               </ul>

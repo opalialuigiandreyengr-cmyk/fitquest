@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { canRecord, featsFrom, weekGrid, weekStart } from "@/lib/feats";
+import { canRecord, featsFrom, setsText, weekGrid, weekStart } from "@/lib/feats";
 import { guardianOn, MONSTERS, moveOf, MOVES, type MoveId } from "@/lib/workout";
 import { guardianPicture } from "./art/monsters";
 import { MoveFigure } from "./art/move-figure";
 import { useGame } from "./game";
 import { TONES } from "./gate-battle";
 import { Icon } from "./icons";
+import { Mark } from "./mark";
 import { openTab } from "./tabs";
 import { Panel, PanelTitle, Skeleton } from "./ui";
 import { useWorkouts } from "./use-workouts";
 
 const MAP_WEEKS = 12;
 const date = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-PH", { ...options, timeZone: "UTC" }).format(Date.parse(day));
-const amountOf = (id: MoveId, n: number | string) => `${n} ${moveOf(id).unit === "secs" ? "s" : "reps"}`;
 
 /** Twelve weeks of cleared gates, one slanted cell a day. */
 function GateMap({ day, trained, rested }: { day: string; trained: Set<string>; rested: Set<string> }) {
@@ -120,7 +120,7 @@ export function WorkoutLog() {
                   </summary>
                   <ul className="border-t border-line px-3 py-2">
                     {p.workout.moves.filter((m) => m.id in MOVES).map((m, i) => (
-                      <li key={i} className="flex justify-between gap-4 py-1"><span>{moveOf(m.id as MoveId).name}</span><span className="text-right text-mist tabular-nums">{amountOf(m.id as MoveId, m.sets.join(", "))}</span></li>
+                      <li key={i} className="flex justify-between gap-4 py-1"><span>{moveOf(m.id as MoveId).name}</span><span className="text-right text-mist tabular-nums">{setsText(m.id as MoveId, m.sets, m.kg)}</span></li>
                     ))}
                   </ul>
                 </details>
@@ -145,12 +145,12 @@ export function WorkoutLog() {
                   <span className="block font-medium">{moveOf(b.id).name}</span>
                   <span className="block text-base text-mist">{b.day === day ? "Today" : date(b.day, { month: "short", day: "numeric", year: "numeric" })}</span>
                 </span>
-                <span className="font-display text-2xl font-bold whitespace-nowrap text-gold tabular-nums">{b.amount}<span className="ml-1 text-base font-medium">{moveOf(b.id).unit === "secs" ? "s" : "reps"}</span></span>
+                <Mark id={b.id} amount={b.amount} kg={b.kg} />
               </li>
             ))}
           </ul>
           {bests.length > 4 && <button type="button" className="btn w-full" aria-expanded={allBests} onClick={() => setAllBests(!allBests)}>{allBests ? "Show fewer" : `Show all ${bests.length}`}</button>}
-          <p className="text-base text-mist">Your best single set of each move. Good form counts more than a higher number.</p>
+          <p className="text-base text-mist">Your best single set of each move. With dumbbells, heavier comes first. Good form counts more than a higher number.</p>
         </Panel>
       )}
     </>

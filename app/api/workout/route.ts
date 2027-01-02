@@ -3,7 +3,7 @@ import { changeToday } from "@/lib/day-server";
 import { addWorkout, featsFrom, pastFrom } from "@/lib/feats";
 import type { QuestDay } from "@/lib/quests";
 import { db, fail, withGuest } from "@/lib/server";
-import { finishWorkout, MOVES, type MoveId } from "@/lib/workout";
+import { finishWorkout, KG_LIMITS, moveOf, MOVES, type MoveId } from "@/lib/workout";
 
 const bodySchema = z
   .object({
@@ -11,10 +11,11 @@ const bodySchema = z
     planned: z.int().min(1).max(60),
     minutes: z.int().min(0).max(300),
     moves: z
-      .array(z.object({ id: z.enum(Object.keys(MOVES) as [MoveId, ...MoveId[]]), sets: z.array(z.int().min(1).max(600)).min(1).max(10) }))
+      .array(z.object({ id: z.enum(Object.keys(MOVES) as [MoveId, ...MoveId[]]), sets: z.array(z.int().min(1).max(600)).min(1).max(10), kg: z.array(z.number().min(0).max(KG_LIMITS.max)).optional() }))
       .min(1)
       .max(12),
   })
+  .refine((w) => w.moves.every((m) => !m.kg || m.kg.length === m.sets.length))
   // Half the gate is enough, so stopping early for pain or time still counts.
   .refine((w) => w.moves.reduce((n, m) => n + m.sets.length, 0) * 2 >= w.planned);
 
@@ -23,7 +24,10 @@ export function POST(req: Request) {
   return withGuest(req, async (uid) => {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(400, "That workout couldn't be saved. Finish at least half the sets first.");
-    const { day, minutes, moves } = parsed.data;
+    const { day, minutes } = parsed.data;
+    const moves = parsed.data.moves.map(({ id, sets, kg }) => ({
+      id, sets, ...(kg?.some(Boolean) && moveOf(id).load && { kg: kg.map((n) => Math.round(n * 10) / 10) }),
+    }));
     const workout = { minutes, moves };
     // Workouts from before records existed are counted in once.
     const ref = db().doc(`users/${uid}`);

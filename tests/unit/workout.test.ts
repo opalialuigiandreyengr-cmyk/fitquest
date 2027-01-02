@@ -3,7 +3,7 @@ import { canWin, changeStep, finishNow, resultOf, setsDone, setsLeft, skipMove, 
 import type { Progress } from "@/lib/game";
 import { EQUIPMENT, HEALTH_FLAGS, PATHS, type Profile } from "@/lib/profile";
 import type { QuestDay } from "@/lib/quests";
-import { choicesFor, finishWorkout, moveOf, planFor, strainsIn, whyThisPlan } from "@/lib/workout";
+import { bigJump, choicesFor, finishWorkout, moveOf, parseLoad, planFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
 
 const base = { path: "vanguard", experience: "new", equipment: [], sessionMinutes: 30, injuries: "", healthFlags: [], weightKg: 70, goalWeightKg: 70, trainingDays: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] } as unknown as Profile;
 const DAYS = Array.from({ length: 12 }, (_, i) => `2027-01-${String(i + 1).padStart(2, "0")}`);
@@ -128,6 +128,24 @@ describe("the fight", () => {
     r = strike(changeStep(r, { amount: 3 }), 0);
     expect(r.log[1]).toEqual([3]);
     expect(r.steps[1].amount).toBe(3);
+  });
+});
+
+describe("dumbbell weight", () => {
+  const plan: Plan = { kind: "train", monster: "golem", goal: "gain", minutes: 5, steps: [{ move: "press", sets: 2, amount: 8, rest: 10, kg: 10 }, { move: "squat", sets: 1, amount: 8, rest: 10, kg: 10 }] };
+  it("is kept for each set, and only for dumbbell moves", () => {
+    let r = strike(startRun(plan, "2027-01-04", 0), 0);
+    r = strike(changeStep(r, { kg: 12 }), 0);
+    r = strike(r, 0);
+    expect(resultOf(r).moves).toEqual([{ id: "press", sets: [8, 8], kg: [10, 12] }, { id: "squat", sets: [8] }]);
+  });
+  it("works in a fight that started before weights were saved", () => {
+    const { kgs: _, ...old } = strike(changeStep(startRun(plan, "2027-01-04", 0), { kg: undefined }), 0);
+    expect(resultOf(strike(changeStep(old, { kg: 9 }), 0)).moves[0].kg).toEqual([0, 9]);
+  });
+  it("reads typed weights", () => {
+    expect(["12,5", " 7.25 ", "0", "101", "abc", ""].map(parseLoad)).toEqual([12.5, 7.3, null, null, null, null]);
+    expect([bigJump(10, 12), bigJump(10, 20), bigJump(undefined, 50)]).toEqual([false, true, false]);
   });
 });
 

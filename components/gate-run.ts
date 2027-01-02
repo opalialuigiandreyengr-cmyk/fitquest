@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PHONE_KEY } from "@/lib/client";
-import type { MoveId, Plan, Step } from "@/lib/workout";
+import { moveOf, type MoveId, type Plan, type Step } from "@/lib/workout";
 
 /** A fight in progress. Kept on this phone, so a call or a closed app doesn't lose it. */
 export type Run = {
@@ -11,6 +11,8 @@ export type Run = {
   steps: Step[];
   /** What was done in each set of each step. */
   log: number[][];
+  /** The dumbbell used in each of those sets, or 0. Missing in fights started before weights were saved. */
+  kgs?: number[][];
   at: number;
   /** "hold" is a timed set. "short" means too much was skipped to win. */
   phase: "set" | "hold" | "rest" | "won" | "short";
@@ -28,7 +30,7 @@ export const setsLeft = (r: Run) => r.steps.reduce((n, s, i) => n + Math.max(0, 
 export const canWin = (r: Run) => setsDone(r) > 0 && setsDone(r) * 2 >= r.planned;
 
 export const startRun = (plan: Plan, day: string, now: number): Run => ({
-  day, monster: plan.monster, steps: plan.steps, log: plan.steps.map(() => []), at: 0, phase: "set", until: 0,
+  day, monster: plan.monster, steps: plan.steps, log: plan.steps.map(() => []), kgs: plan.steps.map(() => []), at: 0, phase: "set", until: 0,
   planned: plan.steps.reduce((n, s) => n + s.sets, 0), started: now,
 });
 
@@ -42,11 +44,15 @@ function onward(r: Run, now: number, restSecs: number): Run {
   return restSecs ? { ...r, at, phase: "rest", until: now + restSecs * 1000 } : { ...r, at, phase: "set", until: 0 };
 }
 
+/** A weight for every set done so far, whatever version of the app the fight was started in. */
+const loadsOf = (r: Run, i: number) => r.log[i].map((_, n) => r.kgs?.[i]?.[n] ?? 0);
+
 /** One finished set: a hit on the guardian, then a rest. */
 export function strike(r: Run, now: number): Run {
   const step = r.steps[r.at];
   const log = r.log.map((l, i) => (i === r.at ? [...l, step.amount] : l));
-  return onward({ ...r, log }, now, step.rest);
+  const kgs = r.steps.map((_, i) => (i === r.at ? [...loadsOf(r, i), (moveOf(step.move).load && step.kg) || 0] : loadsOf(r, i)));
+  return onward({ ...r, log, kgs }, now, step.rest);
 }
 export const skipMove = (r: Run, now: number): Run =>
   onward({ ...r, steps: r.steps.map((s, i) => (i === r.at ? { ...s, sets: r.log[i].length } : s)) }, now, 0);
@@ -59,7 +65,7 @@ export const changeStep = (r: Run, patch: Partial<Step>): Run => ({ ...r, steps:
 export const resultOf = (r: Run) => ({
   planned: r.planned,
   minutes: Math.min(300, Math.round(((r.ended ?? r.started) - r.started) / 60_000)),
-  moves: r.steps.flatMap((s, i) => (r.log[i].length ? [{ id: s.move as MoveId, sets: r.log[i] }] : [])),
+  moves: r.steps.flatMap((s, i) => (r.log[i].length ? [{ id: s.move as MoveId, sets: r.log[i], ...(loadsOf(r, i).some(Boolean) && { kg: loadsOf(r, i) }) }] : [])),
 });
 
 const KEY = (uid: string) => `${PHONE_KEY}gate:${uid}`;

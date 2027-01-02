@@ -71,10 +71,14 @@ Update this file whenever a step is finished.
 - Workout history and personal records on the Progress tab: totals, a 12-week map, every past gate with its sets, and
   the best single set of each move. The fight shows the best and celebrates beating it, but doesn't push anyone with a
   health condition. Records pay no extra XP. Totals and bests are kept on the hero's document (`feats`), and workouts
-  from before are counted in with the first new one. Dumbbell weight is not recorded yet, only reps and seconds.
+  from before are counted in with the first new one.
+
+- Dumbbell weight in kg for each set of the four dumbbell moves. It is optional, remembered for next time, and warns
+  about big jumps. Records put heavier first, then more reps. The first weight is a starting mark. Shown in the history.
+  Backpack weight, bands and machines are not recorded, and a saved workout can't be edited yet.
 
 ## Next, in small steps
-1. Dumbbell weight in kg for each set, then weekly bosses, then the rewards shop.
+1. Weekly bosses, then the rewards shop.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 

@@ -782,6 +782,8 @@ html[data-typing] .tab-bar { visibility: hidden; }
 .gate-rest { position: relative; display: grid; flex: none; place-items: center; width: 7.5rem; }
 .gate-rest svg, .gate-rest span { grid-area: 1 / 1; }
 
+/* Room for the weight row above the button on a short phone. */
+@media (max-height: 600px) { .gate:has(.kg-row) .gate-scene { flex: none; height: 9.5rem; } }
 .gate-record { display: block; margin-top: 0.35rem; font-size: 1.5rem; color: var(--color-gold); white-space: nowrap; translate: -30% 0; }
 
 /* Workout history and records */
