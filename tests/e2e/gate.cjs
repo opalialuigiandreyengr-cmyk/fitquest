@@ -40,7 +40,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     const health = async () => Number(await gate.getByRole("progressbar").getAttribute("aria-valuenow"));
     const shot = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: `${S}/${n}.png` }); };
     await p.locator(".splash").waitFor({ state: "detached" });
-    await p.locator(".gate-card h2").waitFor();
+    await p.locator(".gate-card:not(.boss-card, .story-card) h2").waitFor();
     await shot("g1-card");
     const today = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", weekday: "short" }).format(new Date()).toLowerCase();
     const put = (over) => api("/api/hero", { ...profile, ...over }, "PUT");
@@ -53,7 +53,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await put({});
     await p.getByText("Today's gate").waitFor();
     await btn("Enter").click();
-    ok("the gate card stays still when tapped", await p.locator(".gate-card:not(.boss-card)").evaluate((e) => { e.scrollTop = 50; return e.scrollTop === 0; }));
+    ok("the gate card stays still when tapped", await p.locator(".gate-card:not(.boss-card, .story-card)").evaluate((e) => { e.scrollTop = 50; return e.scrollTop === 0; }));
     const moves = await gate.getByRole("list", { name: "Moves" }).getByRole("listitem").count();
     await shot("g2-plan");
     ok("the gate shows its moves first", moves >= 4 && await fits());

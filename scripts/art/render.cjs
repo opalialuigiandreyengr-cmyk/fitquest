@@ -17,6 +17,10 @@ const ALL = {
   tortoise: { kind: 11, tone: [0.25, 0.95, 0.8], yaw: 0.2, zoom: 1.86, camy: -0.1, lift: -0.2 },
   // The shopkeeper.
   owl: { kind: 12, tone: [1, 0.78, 0.3], yaw: 0.12, zoom: 1.62, camy: 0, lift: -0.2 },
+  // The main story: the guide, the one who waits at the end, and the places on the road.
+  tala: { kind: 13, tone: [1, 0.78, 0.34], yaw: 0.24, zoom: 1.56, camy: 0, lift: -0.16 },
+  king: { kind: 14, tone: [0.62, 0.95, 0.9], yaw: 0.12, zoom: 1.78, camy: -0.1, lift: -0.06 },
+  ...Object.fromEntries(["village", "forest", "river", "pass", "dawn"].map((name, i) => [`place-${name}`, { kind: 7, scene: i + 1, tone: [1, 0.7, 0.3], yaw: 0, zoom: 1, camy: 0, lift: 0 }])),
   // The hero's face, for the portrait.
   vanguard: { kind: 6, look: 0, tone: [0.2, 0.72, 1], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
   ranger: { kind: 6, look: 1, tone: [0.25, 0.9, 0.75], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
@@ -26,7 +30,7 @@ const ALL = {
   night: { kind: 7, gate: 0, moon: "vec2(.42,.5)", tone: [0.3, 0.78, 1], yaw: 0, zoom: 1, camy: 0, lift: 0 },
 };
 // Each guardian has its own hall, lit by the colour of its gate.
-for (const name of ["golem", "wolf", "knight", "wisp", "toad"]) ALL[`hall-${name}`] = { kind: 5, tone: name === "toad" ? [0.35, 0.95, 0.4] : ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
+for (const name of ["golem", "wolf", "knight", "wisp", "toad", "king"]) ALL[`hall-${name}`] = { kind: 5, tone: name === "toad" ? [0.35, 0.95, 0.4] : ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
 // Gear from the shop: the hero from behind and each portrait in every outfit, and each blade by itself.
 const OUTFITS = { wanderer: [1, 0.66, 0.3], wolf: [0.5, 0.92, 1], eclipse: [0.68, 0.38, 1], sun: [1, 0.8, 0.36] };
 Object.entries(OUTFITS).forEach(([name, tone], i) => {
@@ -45,10 +49,10 @@ Object.entries(BLADES).forEach(([name, tone], blade) => { ALL[`blade-${name}`] =
   const queue = [...names];
   await Promise.all([1, 2, 3].map(async () => { for (let name; (name = queue.shift()); ) await draw(name); }));
   async function draw(name) {
-    const { kind, look = 0, outfit = 0, blade, gate = 0, moon = "vec2(0)", tone, yaw, zoom, camy, lift } = ALL[name];
+    const { kind, look = 0, outfit = 0, blade, gate = 0, scene = 0, moon = "vec2(0)", tone, yaw, zoom, camy, lift } = ALL[name];
     const f = (n) => n.toFixed(4);
     const frames = 1;
-    const shader = `#version 300 es\n#define KIND ${kind}\n#define LOOK ${look}\n#define OUTFIT ${outfit}\n${blade === undefined ? "" : `#define BLADE ${blade}\n`}#define GATE_ON ${gate}\n#define MOON ${moon}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
+    const shader = `#version 300 es\n#define KIND ${kind}\n#define LOOK ${look}\n#define OUTFIT ${outfit}\n${blade === undefined ? "" : `#define BLADE ${blade}\n`}#define GATE_ON ${gate}\n#define SCENE ${scene}\n#define MOON ${moon}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
     const page = await browser.newPage();
     page.setDefaultTimeout(0);
     const url = await page.evaluate(async ({ shader, size, tone, frames }) => {

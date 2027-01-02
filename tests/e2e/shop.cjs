@@ -138,7 +138,7 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await p.getByRole("navigation").getByRole("link", { name: "Quests", exact: true }).click();
     await p.getByRole("img", { name: "2 of 2 shields" }).waitFor();
     ok("the quest tab shows the two shields", true);
-    await p.locator(".gate-card:not(.boss-card)").getByRole("button").click();
+    await p.locator(".gate-card:not(.boss-card, .story-card)").getByRole("button").click();
     await p.waitForTimeout(1500);
     ok("the fight shows the blade and outfit", /blade-kalis.*hunter-wanderer/.test(await shown()));
     await p.screenshot({ path: S + "/s-blade.png" });

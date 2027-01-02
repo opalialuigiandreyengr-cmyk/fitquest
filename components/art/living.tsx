@@ -61,6 +61,18 @@ const MOVES = {
     d.x += .012 * sin(t * .9) * near(u, vec2(.49, .3), .24);
     d.y += .02 * sin(t * 2.1) * near(u, vec2(.81, .36), .14);
     d.y -= (u.y - .31) * blink * 2.2 * step(abs(u.y - .31), .05) * (near(u, vec2(.4, .31), .07) + near(u, vec2(.56, .31), .07));`,
+  tala: `
+    d.y -= .008 * b * (1. - u.y) * 1.3;
+    d.x += .008 * sin(t * .8) * near(u, vec2(.45, .32), .22);
+    float hair = smoothstep(.34, .8, u.y) * (near(u, vec2(.3, .66), .12) + near(u, vec2(.63, .66), .12));
+    d.x += .016 * sin(t * 1.9 - u.y * 7.) * hair;
+    d.x += .022 * sin(t * 1.5) * smoothstep(.18, .44, u.y) * near(u, vec2(.8, .34), .11);
+    d.y -= (u.y - .365) * blink * 2.2 * step(abs(u.y - .365), .045) * (near(u, vec2(.41, .365), .06) + near(u, vec2(.53, .365), .06));`,
+  king: `
+    d.y -= .012 * b * (1. - u.y) * 1.3;
+    d += vec2(.006 * sin(t * .6), .008 * sin(t * .6 + 1.)) * near(u, vec2(.5, .3), .3);
+    d.x += .012 * sin(t * 1.3 + u.y * 8.) * smoothstep(.65, 1., u.y) * (1. - smoothstep(.55, .7, u.x));
+    d.y -= (u.y - .31) * blink * 2. * step(abs(u.y - .31), .04) * near(u, vec2(.51, .31), .12);`,
   hunter: `
     d.y -= .007 * b * (1. - u.y);
     d.x += .017 * sin(t * 3.1 - u.y * 15. + u.x * 7.) * smoothstep(.45, .24, u.y) * (1. - smoothstep(.66, .74, u.x));

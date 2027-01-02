@@ -14,6 +14,7 @@ import { minHealthyWeight, profileSchema, type Profile } from "./profile";
 import type { QuestDay } from "./quests";
 import { AURAS, BLADES, MAX_TREATS, OUTFITS, treatSchema } from "./shop";
 import { SLEEP_LIMITS } from "./sleep";
+import { CHAPTERS } from "./story";
 import { MAX_SHIELDS } from "./streak";
 import { computeTargets } from "./targets";
 import { DAILY_LIMIT_ML, totalMl } from "./water";
@@ -147,6 +148,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
     // The same goes for these counts. A title only shows while its badge is earned.
     ...(tally.success && { tally: tally.data }),
     ...(h.badges && { badges: { ...(title.success && { title: title.data }), ...(h.badges.seen && { seen: [...new Set(list(badge, h.badges.seen, ALL_BADGES.length))] }) } }),
+    ...(h.story && { story: { read: whole(CHAPTERS.length).safeParse(h.story.read).data ?? 0 } }),
     ...(measured.length && { measured }),
     ...(fasting && { fasting: fasting as Fasting }),
     ...(shop && { shop: { ...shop, ...wears("wearing", gear.auras), ...wears("blade", gear.blades), ...wears("outfit", gear.outfits) } }),

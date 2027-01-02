@@ -8,6 +8,7 @@ import type { Progress } from "./game";
 import type { Profile } from "./profile";
 import type { Reminders } from "./reminders";
 import type { Shop } from "./shop";
+import type { Story } from "./story";
 import type { Streak } from "./streak";
 import type { Targets } from "./targets";
 
@@ -41,4 +42,6 @@ export type Hero = {
   /** Counts for the badges. Missing until the app next opens, for heroes from before them. */
   tally?: Tally;
   badges?: Worn;
+  /** Chapters finished. Missing until the first one. */
+  story?: Story;
 };

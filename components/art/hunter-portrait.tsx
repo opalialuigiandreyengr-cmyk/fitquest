@@ -33,6 +33,12 @@ const DRESSED: Record<Profile["path"], Record<OutfitId, string>> = {
   sentinel: { wanderer: sentinelWanderer.src, wolf: sentinelWolf.src, eclipse: sentinelEclipse.src, sun: sentinelSun.src },
 };
 
+/** The hero alone, large, in the clothes they wear. */
+export function HeroFace({ path }: { path: Profile["path"] }) {
+  const { outfit } = useGear();
+  return <Living src={outfit ? DRESSED[path][outfit] : LOOKS[path].src} motion="face" />;
+}
+
 /** The hero inside a ring that fills as XP grows. `live` makes it breathe, for where it is shown large. */
 export function HunterPortrait({ path, progress, live = false, look, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; /** Shows this instead of what is worn. */ look?: Parameters<typeof useGear>[0]; className?: string }) {
   const { aura, outfit } = useGear(look);

@@ -5,7 +5,7 @@ import { VERSION } from "./version";
 /** Every screen, so all of them open without internet. `tests/unit/offline.test.ts` checks that none is missing. */
 export const PAGES = [
   "/", "/awaken", "/quests", "/log", "/coach", "/progress", "/hero",
-  "/log/fasting", "/progress/body", "/progress/calendar", "/progress/report", "/hero/badges", "/hero/edit", "/hero/goal", "/hero/shop",
+  "/log/fasting", "/quests/story", "/progress/body", "/progress/calendar", "/progress/report", "/hero/badges", "/hero/edit", "/hero/goal", "/hero/shop",
   "/settings", "/settings/ai", "/settings/erase", "/settings/export", "/settings/reminders",
 ];
 
