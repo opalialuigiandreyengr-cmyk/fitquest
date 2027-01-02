@@ -117,12 +117,17 @@ Update this file whenever a step is finished.
   and eating disorder history. No XP for it.
 
 - The exercise hunter (`components/art/move-figure.tsx`) has one-piece limbs, a face, hands, clothes and shoes, and is turned a
-  little toward us. Hands and hair follow late, feet roll, and it breathes and blinks. `StandingHunter` is the same
+  little toward us. Hands and hair follow late, feet roll, and it breathes and blinks. The spine is a soft S, the
+  weight drifts while standing, and `pace` lowers slowly and drives up fast. `StandingHunter` is the same
   hunter facing us, used by the measuring tape.
+
+- Save my data (`/settings/export`): a spreadsheet with one row a day, and a full copy as JSON with the coach chats. Made on the
+  phone from the server's records (`lib/export.ts`), so no route sends it out. The email and AI key are never included,
+  and the spreadsheet leaves out body numbers where the app hides them. Phones get the share sheet, others a download.
 
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Fasting timer, data export.
+2. Fasting timer, loading a full copy back in.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

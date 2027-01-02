@@ -8,14 +8,14 @@ type P = [number, number];
  * A position for the figure, seen from the side and facing right. Only hips, shoulders, hands and feet are
  * given. Knees and elbows are worked out, so limbs keep their length while it moves.
  */
-type Pose = { p: P; s: P; f: P; w: P; f2?: P; w2?: P; bend?: number };
+type Pose = { p: P; s: P; f: P; w: P; f2?: P; w2?: P; bend?: number; /** Rests on one leg, for someone just standing. */ relaxed?: boolean };
 type Prop = "chair" | "wall" | "bar" | "weight" | "bag" | "band";
 type Figure = { a: Pose; b: Pose; knee?: 1 | -1; knee2?: 1 | -1; elbow?: 1 | -1; elbow2?: 1 | -1; prop?: Prop; secs?: number; front?: boolean; /** How far the hands swing out to the sides on the way. */ sweep?: number };
 
-const STAND: Pose = { p: [60, 54], s: [60, 28], f: [60, 92], w: [63, 53] };
+const STAND: Pose = { p: [60.6, 52.9], s: [59.6, 27.2], f: [60, 92], w: [63, 53] };
 const MARCH: Figure = {
-  a: { p: [60, 54], s: [60, 28], f: [60, 92], f2: [76, 74], w: [75, 40], w2: [52, 51] },
-  b: { p: [60, 54], s: [60, 28], f: [76, 74], f2: [60, 92], w: [52, 51], w2: [75, 40] },
+  a: { p: [60, 53], s: [61.4, 27.2], f: [60, 92], f2: [76, 74], w: [75, 40], w2: [52, 51] },
+  b: { p: [60, 53], s: [61.4, 27.2], f: [76, 74], f2: [60, 92], w: [52, 51], w2: [75, 40] },
   secs: 1.1,
 };
 
@@ -42,7 +42,7 @@ const FIGURES: Record<MoveId, Figure> = {
   steady: { ...MARCH, secs: 0.8 },
   stepjack: { a: { p: [60, 54], s: [60, 28], f: [56, 92], f2: [64, 92], w: [50, 52], w2: [70, 52] }, b: { p: [60, 57], s: [60, 31], f: [42, 91], f2: [78, 91], w: [46, 9], w2: [74, 9] }, knee: -1, knee2: 1, elbow: 1, elbow2: -1, front: true, secs: 1.3, sweep: 17 },
   climber: { a: { p: [57, 73], s: [82, 66], f: [22, 89], f2: [62, 87], w: [84, 91] }, b: { p: [57, 73], s: [82, 66], f: [62, 87], f2: [22, 89], w: [84, 91] }, secs: 0.9 },
-  chestopen: { a: { ...STAND, w: [66, 52] }, b: { p: [60, 54], s: [62, 28], f: [60, 92], w: [41, 43] }, secs: 4 },
+  chestopen: { a: { ...STAND, w: [66, 51] }, b: { p: [61.4, 53], s: [59, 27.4], f: [60, 92], w: [41, 43] }, secs: 4 },
   sidereach: { a: { p: [60, 54], s: [60, 28], f: [52, 92], f2: [68, 92], w: [56, 3], w2: [69, 51] }, b: { p: [58, 54], s: [67, 30], f: [52, 92], f2: [68, 92], w: [82, 11], w2: [72, 54] }, knee: -1, elbow: 1, elbow2: -1, front: true, secs: 4 },
   calfstretch: { a: { p: [56, 58], s: [67, 35], f: [70, 92], f2: [34, 91], w: [91, 38] }, b: { p: [60, 60], s: [72, 38], f: [70, 92], f2: [36, 91], w: [91, 40] }, prop: "wall", secs: 4 },
   catcow: { a: { p: [48, 68], s: [74, 67], f: [29, 89], w: [76, 91], bend: -11 }, b: { p: [48, 68], s: [74, 67], f: [29, 89], w: [76, 91], bend: 9 }, secs: 4 },
@@ -301,13 +301,17 @@ function backdrop(pen: CanvasRenderingContext2D, time: number) {
 
 /** Draws one moment of a move in a 120 by 108 space that starts at (0, -8). `when` gives how far along the move is, a little later for parts that follow. */
 function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number) {
-  const t = when(0), late = when(0.035);
+  const t = when(0), late = when(0.05);
   const sides = front ? 0 : 1;
   const marching = move === "march" || move === "steady";
   const bob = marching || move === "stepjack" ? Math.sin(Math.PI * t) * 1.3 : 0;
   const lift = ([x, y]: P): P => [x, y + bob];
-  const p = lift(mix(a.p, b.p, t));
-  const s = lift(mix(a.s, b.s, when(0.015)));
+  // Nobody stands perfectly still: the weight drifts between the feet, and the shoulders follow the hips.
+  const upright = 1 - smooth(57, 68, a.p[1]), relaxed = !!a.relaxed;
+  const drift = (late: number) => (Math.sin(time * 1.15 - late) * 0.55 + Math.sin(time * 0.53 - late) * 0.45) * (relaxed ? 0 : upright);
+  const swayed = ([x, y]: P, by: number): P => [x + by, y];
+  const p = swayed(lift(mix(a.p, b.p, t)), drift(0));
+  const s = swayed(lift(mix(a.s, b.s, when(0.03))), drift(0.7) * 1.3);
   const aside = ([x, y]: P, by: number, up = 0): P => [x + by * sides, y - up * sides];
   // Marching lowers one foot before it lifts the other.
   const f = aside(mix(a.f, b.f, marching ? Math.max(0, t * 2 - 1) : t), -TURN.foot);
@@ -363,13 +367,16 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
 
   const up = Math.atan2(s[0] - p[0], p[1] - s[1]);
   const across = (side: number, wide: number, turned: number): P => (front ? [Math.cos(up) * wide * side, Math.sin(up) * wide * side] : [turned * side, 0]);
-  const shoulder = (side: number): P => { const [x, y] = across(side, 7.8, TURN.shoulder); return [s[0] + x + Math.sin(-up) * 2, s[1] + y + Math.cos(up) * 2]; };
-  const hip = (side: number): P => { const [x, y] = across(side, 3.8, TURN.hip); return [p[0] + x, p[1] + y]; };
+  // Marching turns the shoulders one way and the hips the other.
+  const twist = marching ? (0.5 - t) * 4 : 0;
+  const tipped = ([x, y]: P, by: number): P => [x * Math.cos(by) - y * Math.sin(by), x * Math.sin(by) + y * Math.cos(by)];
+  const shoulder = (side: number): P => { const [x, y] = tipped(across(side, relaxed ? 7.1 : 7.8, TURN.shoulder - twist), relaxed ? 0.12 : 0); return [s[0] + x + Math.sin(-up) * 2, s[1] + y + Math.cos(up) * 2]; };
+  const hip = (side: number): P => { const [x, y] = tipped(across(side, 3.8, TURN.hip + twist * 0.5), relaxed ? -0.06 : 0); return [p[0] + x, p[1] + y]; };
   const tone = (color: Ink, far: boolean) => (far && !front ? FAR.get(color)! : color);
 
   const legOf = (q: P, from: P, side: number) => {
     // From the front, a bent knee points at us, so the leg looks almost straight.
-    const bone = front ? Math.min(THIGH, Math.hypot(q[0] - from[0], q[1] - from[1]) * 0.501) : THIGH;
+    const bone = front ? Math.min(THIGH, Math.hypot(q[0] - from[0], q[1] - from[1]) * (relaxed && side < 0 && from[0] < p[0] ? 0.516 : 0.501)) : THIGH;
     const first = joint(from, q, bone, side), far = Math.hypot(q[0] - first[0], q[1] - first[1]) || 1;
     const shin: P = [(q[0] - first[0]) / far, (q[1] - first[1]) / far];
     // Standing, the shoe is flat and rolls onto its toes as it lifts. Otherwise it follows the shin.
@@ -423,9 +430,11 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     // Near the shoulder there is no line, so the arm grows out of the body.
     const edges = (of: Slice[], from: number) => { for (const x of [1, -1]) stroke(pen, curve(new Path2D(), of.slice(from).map((c) => on(c, x))), OUTLINE); };
     const kind = flat(q) ? "flat" : prop || marching || move === "climber" ? "fist" : "open";
+    // Loose wrists hang a little and trail behind the arm.
+    const back = q[0] < e[0] ? -1 : 1, aim = Math.atan2(q[1] - e[1], q[0] - e[0]) + (kind === "open" ? 0.2 * back * (front ? -1 : 1) + (when(0.1) - t) * 0.9 : 0);
     pen.save();
     pen.translate(...q);
-    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : Math.atan2(q[1] - e[1], q[0] - e[0]));
+    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : aim);
     // Thumbs point forward or up.
     if (kind !== "flat" && q[0] < e[0]) pen.scale(1, -1);
     stroke(pen, HANDS[kind], OUTLINE);
@@ -433,7 +442,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     edges(list, 5);
     pen.save();
     pen.translate(...q);
-    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : Math.atan2(q[1] - e[1], q[0] - e[0]));
+    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : aim);
     if (kind !== "flat" && q[0] < e[0]) pen.scale(1, -1);
     pen.fillStyle = skin[1];
     pen.fill(HANDS[kind]);
@@ -474,15 +483,17 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
 
   // Body: chest, waist and seat have their own curves. The hunch bends the spine.
   const tail: P = [p[0] + Math.sin(-up) * 3, p[1] + Math.cos(up) * 3];
-  const body = slices(14, (x) => { const c = mix(s, tail, x); return [c[0], c[1] + bend * 4 * x * (1 - x)]; },
+  // The spine is a soft S: rounded at the shoulders, hollow at the lower back. Resting on one leg it leans into a C.
+  const curl = (x: number) => (front ? (relaxed ? 1.5 : 0) * Math.sin(Math.PI * x) : -1.35 * Math.sin(2 * Math.PI * x) * (1 - smooth(1.1, 1.5, Math.abs(up))));
+  const body = slices(14, (x) => { const c = mix(s, tail, x), out = curl(x); return [c[0] + Math.cos(up) * out, c[1] + Math.sin(up) * out + bend * 4 * x * (1 - x)]; },
     front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.4, 6 + breath, 7.4 + breath, 6.7, 5.4, 4.9, 5.4, 5.6],
     front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.8, 5.7, 6.1, 5.3, 4.3, 4.3, 6, 6.7]);
   const torso = shape(body, [0.25, 0.5]);
   // On the back, the head rests on the floor instead of sinking into it.
   const lying = smooth(1.1, 1.5, -up);
-  const neck: P = [s[0] + Math.sin(up) * 1.5, s[1] - Math.cos(up) * 1.5 - bend * 0.1 - lying * 3];
-  const sway = Math.sin(time * 2.8) * 0.5 + (when(0.09) - t) * 7;
-  const tilt = (up > 0 ? up * 0.74 + bend * 0.03 : up * (1 - lying * 0.14)) + Math.sin(time * 1.3) * 0.015;
+  const neck: P = [s[0] + Math.sin(up) * 1.5 + (front ? 0 : 1.1 * upright), s[1] - Math.cos(up) * 1.5 - bend * 0.1 - lying * 3];
+  const sway = Math.sin(time * 2.8) * 0.5 + Math.max(-1.4, Math.min(1.4, (when(0.06) - t) * 5));
+  const tilt = (up > 0 ? up * 0.74 + bend * 0.03 : up * (1 - lying * 0.14)) + (Math.sin(time * 0.9) * 0.03 + Math.sin(time * 0.37) * 0.04) * (1 - lying) + (when(0.1) - t) * 0.25;
   if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58);
 
   const arms = front ? [farArm, nearArm] : [nearArm];
@@ -523,7 +534,7 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee 
     stroke(pen, collar, 3.4);
     stroke(pen, collar, 1.6, TRIM);
   }
-  if (front) head(pen, neck, up, true, sway, time % 3.7 > 3.58);
+  if (front) head(pen, neck, up * 0.7 + (relaxed ? 0.05 : 0) + Math.sin(time * 0.6) * 0.035, true, sway, time % 3.7 > 3.58);
 
   // Hips and legs are one shape. The belt sits on top of the shirt.
   const seat = body.slice(10), pelvis = shape(seat, [0.1, 0.7]);
@@ -596,6 +607,21 @@ function play(canvas: HTMLCanvasElement, [left, top, wide]: number[], tall: numb
   };
 }
 
+const WORKS_ON_THE_WAY_OUT = new Set<MoveId>(["press", "calf", "bridge", "bagrow", "dbrow", "bandrow", "pullup"]);
+/**
+ * How far along a move is, from 0 to 1. People go down slowly, gather, drive up fast and settle, so strength
+ * moves do too. Parts that follow the body are asked for a little late.
+ */
+function pace(move: MoveId, turn: number): number {
+  const slot = MOVES[move].slot;
+  if (slot === "cardio" || slot === "stretch" || slot === "core") return Math.min(1, Math.max(0, 0.5 - 0.56 * Math.cos(turn * 2 * Math.PI)));
+  const x = ((turn % 1) + 1) % 1;
+  const slow = (v: number) => smooth(0, 1, v);
+  const drive = (v: number) => { const k = Math.min(1, Math.max(0, v)) - 1; return 1 + 2.1 * k ** 3 + 1.1 * k ** 2; };
+  if (WORKS_ON_THE_WAY_OUT.has(move)) return x < 0.42 ? drive(x / 0.32) : 1 - slow((x - 0.42) / 0.46);
+  return x < 0.5 ? slow(x / 0.44) : 1 - drive((x - 0.5) / 0.32);
+}
+
 /**
  * The hunter showing how a move is done, on a loop, with the working muscles glowing. It moves with Reduce
  * Motion on too, because the movement is the instruction.
@@ -603,14 +629,13 @@ function play(canvas: HTMLCanvasElement, [left, top, wide]: number[], tall: numb
 export function MoveFigure({ move, at, className = "" }: { move: MoveId; /** Holds one moment, from 0 to 1. */ at?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => play(ref.current!, [0, -8, 120], 0.9, (pen, time) => {
-    const figure = FIGURES[move], turn = time / (figure.secs ?? 2.2);
-    // Eases in and out, with a short pause at each end. Parts that follow are asked for a little late.
-    paint(pen, move, figure, (late) => at ?? Math.min(1, Math.max(0, 0.5 - 0.58 * Math.cos((turn - late) * 2 * Math.PI))), time);
+    const figure = FIGURES[move], turn = time / (figure.secs ?? 2.7);
+    paint(pen, move, figure, (late) => at ?? pace(move, turn - late), time);
   }), [move, at]);
   return <canvas ref={ref} aria-hidden className={`move-figure aspect-[10/9] ${className}`} />;
 }
 
-const FACING: Pose = { p: [60, 54], s: [60, 28], f: [54, 92], f2: [66, 92], w: [44, 53], w2: [76, 53] };
+const FACING: Pose = { p: [61.2, 53.4], s: [59.4, 27.6], f: [51.5, 92.3], f2: [65.2, 91.6], w: [46.6, 54], w2: [74.4, 51.4], relaxed: true };
 
 /** The hunter standing and facing us, breathing. Anything inside is drawn on top, in the same space. */
 export function StandingHunter({ className = "", children }: { className?: string; children?: React.ReactNode }) {

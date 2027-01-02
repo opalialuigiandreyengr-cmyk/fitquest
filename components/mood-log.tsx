@@ -25,7 +25,7 @@ export function MoodLog() {
   const changed = note.trim() !== (mood?.note ?? "");
   const urgent = urgentNote(note);
 
-  async function send(what: string, next: Mood | null) {
+  async function send(what: string, next: Partial<Mood> | null) {
     setBusy(what);
     setError("");
     try {
@@ -45,7 +45,7 @@ export function MoodLog() {
       <div role="group" aria-label="How do you feel today?" className="grid grid-cols-5 gap-1.5">
         {MOODS.map((label, i) => (
           <button key={label} type="button" className="mood" aria-pressed={level === i + 1} disabled={!!busy}
-            onClick={() => { setTapped(i + 1); send("level", { level: i + 1, note: mood?.note }); }}>
+            onClick={() => { setTapped(i + 1); send("level", { level: i + 1 }); }}>
             <MoodWisp level={i + 1} className="mx-auto w-full max-w-14" />{label}
           </button>
         ))}
@@ -53,7 +53,7 @@ export function MoodLog() {
       <p role="status" className={level ? "" : "text-mist"}>{level ? moodReply(level) : "Tap one. There is no wrong answer, and no XP for it."}</p>
 
       {mood && (
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send("note", { level: mood.level, note }); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send("note", { note }); }}>
           <label className="block">
             <span className="mb-1.5 block font-medium">Note <span className="text-mist">(if you like)</span></span>
             <textarea className="field min-h-20 py-2.5" rows={2} maxLength={NOTE_MAX} placeholder="What made today like this?" value={note} onChange={(e) => { setText(e.target.value); setError(""); }} />

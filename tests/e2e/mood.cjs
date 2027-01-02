@@ -68,6 +68,11 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await on("Great");
     const s = await stored();
     ok("changing the mood keeps the note", s.level.integerValue === "5" && s.note.stringValue === "Nag-jog ako, ang saya");
+    const quick = await Promise.all([api("/api/mood", { day, mood: { level: 2 } }), api("/api/mood", { day, mood: { note: "Sabay" } })]);
+    const both = await stored();
+    ok("a mood and a note saved together both stay", quick.every((r) => r.ok()) && both.level.integerValue === "2" && both.note.stringValue === "Sabay");
+    await api("/api/mood", { day, mood: { level: 5, note: "Nag-jog ako, ang saya" } });
+    await on("Great");
     ok("it gives no XP", await p.getByText("0 / 100 XP", { exact: true }).count() > 0);
     await p.waitForTimeout(500);
     await panel.screenshot({ path: S + "/m-good.png" });

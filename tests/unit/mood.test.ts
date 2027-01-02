@@ -14,6 +14,9 @@ describe("mood", () => {
     expect(a.mood).toEqual({ level: 4, note: "Long walk" });
     expect(setMood(a, { level: 4, note: "Long walk" })).toBeNull();
     expect(setMood(a, { level: 4, note: "" })!.mood).toStrictEqual({ level: 4 });
+    expect(setMood(a, { level: 2 })!.mood).toEqual({ level: 2, note: "Long walk" });
+    expect(setMood(a, { note: "Rain" })!.mood).toEqual({ level: 4, note: "Rain" });
+    expect(setMood(empty, { note: "No mood yet" })).toBeNull();
     expect(setMood(a, null)).toStrictEqual(empty);
     expect(setMood(empty, null)).toBeNull();
   });

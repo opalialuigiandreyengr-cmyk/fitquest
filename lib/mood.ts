@@ -9,12 +9,16 @@ export type Mood = { level: number; note?: string };
 
 export const moodLabel = (level: number) => MOODS[Math.min(5, Math.max(1, Math.round(level))) - 1];
 
-/** Sets or removes the day's mood. Returns null when nothing would change. */
-export function setMood(day: QuestDay, mood: Mood | null): QuestDay | null {
+/**
+ * Changes or removes the day's mood. A part that is left out stays as it was, so a quick tap never undoes a note
+ * that was just saved. Returns null when nothing would change.
+ */
+export function setMood(day: QuestDay, change: Partial<Mood> | null): QuestDay | null {
   const { mood: before, ...rest } = day;
-  const note = mood?.note?.trim();
-  if (mood ? before?.level === mood.level && (before.note ?? "") === (note ?? "") : !before) return null;
-  return mood ? { ...rest, mood: { level: mood.level, ...(note && { note }) } } : rest;
+  if (!change) return before ? rest : null;
+  const level = change.level ?? before?.level, note = change.note === undefined ? before?.note : change.note.trim();
+  if (!level || (before?.level === level && (before.note ?? "") === (note ?? ""))) return null;
+  return { ...rest, mood: { level, ...(note && { note }) } };
 }
 
 export const moodReply = (level: number) =>

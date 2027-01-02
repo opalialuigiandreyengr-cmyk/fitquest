@@ -48,8 +48,8 @@ type Game = {
   removeMeal: (id: string) => Promise<void>;
   /** Saves last night's sleep, or removes it with null. Repeating it is safe. */
   saveSleep: (times: { bed: string; wake: string } | null) => Promise<void>;
-  /** Saves how today feels, or removes it with null. Repeating it is safe. */
-  saveMood: (mood: Mood | null) => Promise<void>;
+  /** Changes only the given parts of how today feels, or removes it with null. Repeating it is safe. */
+  saveMood: (change: Partial<Mood> | null) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
   saveWorkout: (result: object) => Promise<void>;
   /** Picks up the reward for a beaten boss. Repeating it is safe. */

@@ -5,7 +5,7 @@ import { fail, withGuest } from "@/lib/server";
 
 const bodySchema = z.object({
   day: z.string(),
-  mood: z.object({ level: z.int().min(1).max(5), note: z.string().trim().max(NOTE_MAX).optional() }).nullable(),
+  mood: z.object({ level: z.int().min(1).max(5).optional(), note: z.string().trim().max(NOTE_MAX).optional() }).nullable(),
 });
 
 /** Saves or removes how today feels. Sending the same mood again changes nothing. */
