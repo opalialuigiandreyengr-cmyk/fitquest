@@ -1,4 +1,5 @@
 import { MealLog } from "@/components/meal-log";
+import { MoodLog } from "@/components/mood-log";
 import { SleepLog } from "@/components/sleep-log";
 import { StatusStrip } from "@/components/status-strip";
 import { WaterTracker } from "@/components/water-tracker";
@@ -12,6 +13,7 @@ export default function LogPage() {
       <WaterTracker />
       <MealLog />
       <SleepLog />
+      <MoodLog />
       <WeightLog />
     </>
   );

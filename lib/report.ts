@@ -31,6 +31,8 @@ export type ReportDay = {
   proteinG: number;
   /** Minutes slept the night before. */
   slept: number;
+  /** 1 to 5, or 0 without a check-in. */
+  mood: number;
 };
 
 const habitOf = (quest: string) => (quest === "train" || quest === "recover" ? "move" : (quest as Exclude<Quest["id"], "train" | "recover">));
@@ -48,6 +50,7 @@ function dayOf(day: string, today: string, hero: Pick<Hero, "profile" | "started
     minutes: d?.workout?.minutes ?? 0,
     ml: totalMl(d?.drinks),
     slept: d?.sleep?.minutes ?? 0,
+    mood: d?.mood?.level ?? 0,
     ...totalsOf(d?.meals),
   };
 }
@@ -74,7 +77,7 @@ export function reportOf(hero: Pick<Hero, "profile" | "targets" | "startedOn">, 
     days,
     habits,
     score: of ? Math.round((hits / of) * 100) : null,
-    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.ml || d.kcal || d.slept),
+    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.ml || d.kcal || d.slept || d.mood),
     best: enough ? best : null,
     focus: enough && !perfect ? weak : null,
     workouts: live.filter((d) => d.trained).length,

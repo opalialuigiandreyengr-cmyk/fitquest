@@ -6,6 +6,7 @@ import { api, firebase } from "@/lib/client";
 import { today } from "@/lib/date";
 import type { Food } from "@/lib/foods";
 import type { Hero } from "@/lib/hero";
+import type { Mood } from "@/lib/mood";
 import type { QuestDay } from "@/lib/quests";
 import { MINIMUM } from "@/lib/streak";
 import type { Drink } from "@/lib/water";
@@ -47,6 +48,8 @@ type Game = {
   removeMeal: (id: string) => Promise<void>;
   /** Saves last night's sleep, or removes it with null. Repeating it is safe. */
   saveSleep: (times: { bed: string; wake: string } | null) => Promise<void>;
+  /** Saves how today feels, or removes it with null. Repeating it is safe. */
+  saveMood: (mood: Mood | null) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
   saveWorkout: (result: object) => Promise<void>;
   /** Picks up the reward for a beaten boss. Repeating it is safe. */
@@ -157,6 +160,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
     removeMeal: (id) => send("/api/meals", { remove: id }),
     saveSleep: (sleep) => send("/api/sleep", { sleep }),
+    saveMood: (mood) => send("/api/mood", { mood }),
     saveWorkout: (result) => send("/api/workout", result),
     claimBoss: () => send("/api/boss", {}, 3200) /* The win gets its moment before a level up. */,
     refresh,

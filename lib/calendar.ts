@@ -24,4 +24,4 @@ export function levelOf(day: QuestDay | undefined): 0 | 1 | 2 | 3 {
 }
 
 /** Whether anything at all was saved that day. Undoing everything leaves an empty document behind. */
-export const hasEntries = (day: QuestDay | undefined) => !!day && !!(day.done.length || day.minimum || day.workout || day.meals?.length || day.drinks?.length || day.sleep);
+export const hasEntries = (day: QuestDay | undefined) => !!day && !!(day.done.length || day.minimum || day.workout || day.meals?.length || day.drinks?.length || day.sleep || day.mood);

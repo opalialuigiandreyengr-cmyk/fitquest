@@ -929,3 +929,14 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 .month-tick { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; color: #06122e; border: 2px solid var(--color-line); }
 .month-tick[data-done] { background: var(--color-glow); border-color: var(--color-glow); }
 .month-day[data-level], .month-key[data-level] { background-origin: border-box; }
+
+/* Mood */
+.mood { min-width: 0; padding: 0.4rem 0.1rem 0.5rem; cursor: pointer; line-height: 1.2; color: var(--color-mist); background: #0a1738; border: 2px solid var(--color-line); transition: transform 140ms var(--ease-out-strong); }
+.mood:active { transform: scale(0.95); }
+.mood:disabled { cursor: default; }
+.mood[aria-pressed="true"] { color: #fff; font-weight: 600; border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }
+.mood[aria-pressed="true"] svg { animation: mood-hop 420ms var(--ease-out-strong); }
+@keyframes mood-hop { 40% { transform: translateY(-14%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .mood[aria-pressed="true"] svg { animation: none; } }
+.mood-none { display: block; width: 0.6rem; height: 0.6rem; margin: 1rem auto 0.9rem; transform: rotate(45deg); background: #21407c; }
+.mood { font-size: min(1.0625rem, 4.3vw); }

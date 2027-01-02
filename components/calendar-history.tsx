@@ -8,11 +8,13 @@ import { setsText } from "@/lib/feats";
 import type { Hero } from "@/lib/hero";
 import { totalsOf } from "@/lib/meals";
 import type { QuestDay } from "@/lib/quests";
+import { moodLabel } from "@/lib/mood";
 import { sleepText } from "@/lib/sleep";
 import { MINIMUM } from "@/lib/streak";
 import { totalMl } from "@/lib/water";
 import { guardianOn, MONSTERS, moveOf, MOVES, type MoveId } from "@/lib/workout";
 import { guardianPicture } from "./art/monsters";
+import { MoodWisp } from "./art/mood-wisp";
 import { Icon, type IconName } from "./icons";
 import { Panel, PanelTitle, Skeleton } from "./ui";
 import { useDays } from "./use-days";
@@ -144,6 +146,11 @@ function DayDetail({ uid, hero, day, isToday, data }: { uid: string; hero: Hero;
       )}
       {ml > 0 && <Part icon="water" title="Water" aside={`${number.format(ml / 1000)} L`} />}
       {data?.sleep && <Part icon="sleep" title="Sleep, the night before" aside={sleepText(data.sleep.minutes)} />}
+      {data?.mood && (
+        <Part icon="mood" title="Mood" aside={moodLabel(data.mood.level)}>
+          <div className="mt-2 flex items-center gap-3"><MoodWisp level={data.mood.level} className="w-14 shrink-0" />{data.mood.note && <p className="min-w-0 break-words whitespace-pre-line">{data.mood.note}</p>}</div>
+        </Part>
+      )}
       {kg !== undefined && <Part icon="scale" title="Weight" aside={`${kg} kg`} />}
     </Panel>
   );

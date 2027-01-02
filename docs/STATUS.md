@@ -106,9 +106,14 @@ Update this file whenever a step is finished.
   profile. 7 hours clears the sleep quest, and changing or removing the night takes it back. Kept on the day of waking up
   (`sleep` on the day's document), and shown in the weekly report and the calendar. Naps aren't counted.
 
+- Mood check-in on the Log tab: one tap from Rough to Great and an optional note (`mood` on the day's document). No XP, so
+  there is no reason to pretend. Shown in the calendar and the weekly report, which also compares mood with sleep and
+  workouts over six weeks once there are three days on each side. Never sent to the coach. A note that sounds urgent, or
+  four low days in a week, shows where to get help (`urgentNote` in `lib/coach.ts`).
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Mood, body measurements, fasting timer, data export.
+2. Body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested
