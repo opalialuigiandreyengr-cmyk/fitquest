@@ -43,11 +43,15 @@ export async function leave() {
   await terminate(db);
   // Another open tab can hold on to the copy. Signing out must still finish.
   await clearIndexedDbPersistence(db).catch(() => {});
+  for (const key of Object.keys(localStorage)) if (key.startsWith(PHONE_KEY)) localStorage.removeItem(key);
   location.replace("/");
 }
 
+/** Keys for things kept only on this phone. Signing out removes everything under this prefix. */
+export const PHONE_KEY = "fitquest:";
+
 /** Calls our API as the signed-in user. Throws an Error with a readable message. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown; large?: boolean } = {}): Promise<T> {
+export async function send(path: string, init: { method?: string; body?: unknown; large?: boolean; signal?: AbortSignal } = {}): Promise<Response> {
   const token = await firebase().auth.currentUser?.getIdToken();
   let res: Response;
   try {
@@ -56,6 +60,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       // Lets a save finish even if the app is closed right after a tap.
       // Browsers refuse that for bodies over 64 KB, such as photos.
       keepalive: init.method !== undefined && !init.large,
+      signal: init.signal,
       headers: {
         authorization: `Bearer ${token ?? ""}`,
         ...(init.body === undefined ? {} : { "content-type": "application/json" }),
@@ -65,7 +70,13 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   } catch {
     throw new Error("Can't reach FitQuest. Check your connection and try again.");
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Try again.");
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Something went wrong. Try again.");
+  return res;
+}
+
+/** Like `send`, for answers in JSON. */
+export async function api<T>(path: string, init: Parameters<typeof send>[1] = {}): Promise<T> {
+  const data = await (await send(path, init)).json().catch(() => null);
+  if (data === null) throw new Error("Something went wrong. Try again.");
   return data as T;
 }

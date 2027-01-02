@@ -5,15 +5,16 @@ import { useState } from "react";
 import { useGame } from "../game";
 import { PullRefresh } from "../pull-refresh";
 import { Screen } from "../screen";
+import CoachTab from "./coach";
 import HeroTab from "./hero";
 import LogTab from "./log";
 import ProgressTab from "./progress";
 import QuestsTab from "./quests";
 
-const TABS = { "/quests": QuestsTab, "/log": LogTab, "/progress": ProgressTab, "/hero": HeroTab };
+const TABS = { "/quests": QuestsTab, "/log": LogTab, "/coach": CoachTab, "/progress": ProgressTab, "/hero": HeroTab };
 const ORDER = Object.keys(TABS);
 
-/** Switches tab without asking the server for a page, because all four are already loaded. */
+/** Switches tab without asking the server for a page, because all of them are already loaded. */
 export function openTab(href: string) {
   window.history.pushState(null, "", href);
   window.scrollTo(0, 0);

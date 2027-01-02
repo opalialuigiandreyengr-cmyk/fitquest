@@ -8,6 +8,7 @@ import { openTab } from "./tabs";
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/quests", label: "Quests", icon: "quest" },
   { href: "/log", label: "Log", icon: "log" },
+  { href: "/coach", label: "Coach", icon: "coach" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/hero", label: "Hero", icon: "name" },
 ];

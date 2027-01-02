@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { api } from "@/lib/client";
+import { CHAT, SHARE, type Share } from "@/lib/coach";
+import { AiCore } from "../art/ai-core";
+import { answer, clearChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
+import { useGame } from "../game";
+import { Icon } from "../icons";
+import { RowButton, RowLink, Rows } from "../rows";
+import { Choices, ErrorText } from "../ui";
+
+const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start"];
+
+export default function CoachTab() {
+  const { uid } = useGame();
+  const { messages, share, busy, error } = useChat(uid);
+  const [hasKey, setHasKey] = useState<boolean>();
+  const [options, setOptions] = useState(false);
+  const last = messages[messages.length - 1];
+
+  useEffect(() => {
+    // If this check fails, sending a message explains the problem instead.
+    api<{ saved: boolean }>("/api/ai/key").then((r) => setHasKey(r.saved), () => {});
+  }, []);
+
+  // Follow the newest words, unless the person has scrolled up to read.
+  const near = useRef(true);
+  useEffect(() => {
+    const look = () => {
+      near.current = document.documentElement.scrollHeight - innerHeight - scrollY < 160;
+    };
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, []);
+  useLayoutEffect(() => {
+    if (messages.length && near.current) window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [messages, busy, error]);
+
+  const sharing = (
+    <Choices
+      label="What may the coach see?"
+      hint="It goes to OpenRouter and a free AI model, which may keep it. Your name, email, health conditions, injuries and allergies are never added."
+      columns="grid-cols-1"
+      options={SHARE}
+      value={share}
+      onChange={(v) => setShare(v as Share)}
+    />
+  );
+
+  return (
+    <div className="chat">
+      <header className="flex items-center gap-3">
+        <AiCore awake={hasKey !== false} className="w-16 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl leading-tight font-bold">Coach</h1>
+          <p className="text-base text-mist">Can see: {SHARE[share].label.toLowerCase()}</p>
+        </div>
+        {hasKey !== false && messages.length > 0 && (
+          <button type="button" className="sheet-nav" aria-label="Coach options" aria-expanded={options} onClick={() => { setOptions(!options); window.scrollTo(0, 0); }}>
+            <Icon name={options ? "close" : "settings"} />
+          </button>
+        )}
+      </header>
+
+      {hasKey === false ? (
+        <div className="space-y-4">
+          <p>The coach needs your OpenRouter key first. Everything else in FitQuest works without it.</p>
+          <Link href="/settings/ai" transitionTypes={["push"]} className="btn btn-primary w-full">Open AI settings</Link>
+        </div>
+      ) : (
+        <>
+          {options && messages.length > 0 && (
+            <div className="space-y-4">
+              {sharing}
+              <Rows>
+                <RowLink href="/settings/ai" icon="ai" label="AI model and key" />
+                <RowButton icon="close" danger label="Clear this chat" onClick={() => { clearChat(); setOptions(false); }} />
+              </Rows>
+            </div>
+          )}
+
+          {messages.length === 0 && (
+            <>
+              <p>Ask about food, workouts or staying on track, in English or Filipino.</p>
+              {sharing}
+              <div className="space-y-2">
+                <p className="font-medium">Try asking</p>
+                {IDEAS.map((idea) => (
+                  <button key={idea} type="button" className="food-row" onClick={() => say(idea)}><span className="flex-1">{idea}</span><Icon name="chevron" className="size-5 text-mist" /></button>
+                ))}
+              </div>
+              <p className="text-base text-mist">The coach is AI. It can be wrong, it isn't a doctor, and it can't log or change anything. This chat is kept only on this phone.</p>
+            </>
+          )}
+
+          {messages.length > 0 && (
+            <ol aria-label="Chat" className="flex flex-col gap-4">
+              {messages.map((m) => (
+                <li key={m.id} className="flex flex-col gap-2">
+                  {m.text && <p className={m.role === "user" ? "chat-mine" : "chat-coach"}><span className="sr-only">{m.role === "user" ? "You: " : "Coach: "}</span>{m.text}</p>}
+                  {m.note && <p role="alert" className="chat-note flex gap-3"><Icon name="warning" className="size-6 text-gold" /><span>{m.note}</span></p>}
+                </li>
+              ))}
+            </ol>
+          )}
+          {busy && last?.role === "user" && <div role="status" className="chat-coach"><span className="sr-only">The coach is thinking</span><span aria-hidden className="dots"><i /><i /><i /></span></div>}
+          <p role="status" className="sr-only">{!busy && last?.role === "assistant" ? "The coach has answered." : ""}</p>
+          {error && (
+            <div>
+              <ErrorText>{error}</ErrorText>
+              {last?.role === "user" && <button type="button" className="text-link" onClick={() => answer()}><Icon name="undo" className="size-5" />Try again</button>}
+            </div>
+          )}
+          <Composer busy={busy} onSend={(text) => { near.current = true; setOptions(false); say(text); }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Composer({ busy, onSend }: { busy: boolean; onSend: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const box = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  // Grows with the text.
+  useLayoutEffect(() => {
+    const el = field.current!;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [text]);
+
+  // An iPhone's keyboard covers the page instead of shrinking it, so lift the box by its height.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const place = () => {
+      const covered = window.innerHeight - view.height - view.offsetTop;
+      const typing = document.activeElement === field.current && window.innerHeight - view.height > 120;
+      box.current!.style.bottom = typing ? `${Math.max(0, covered)}px` : "";
+      document.documentElement.toggleAttribute("data-typing", typing);
+    };
+    view.addEventListener("resize", place);
+    view.addEventListener("scroll", place);
+    return () => {
+      view.removeEventListener("resize", place);
+      view.removeEventListener("scroll", place);
+      document.documentElement.removeAttribute("data-typing");
+    };
+  }, []);
+
+  function submit() {
+    if (busy || !text.trim()) return;
+    onSend(text.trim());
+    setText("");
+  }
+
+  return (
+    <form ref={box} className="chat-box" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <textarea
+        ref={field}
+        className="field min-w-0 flex-1"
+        rows={1}
+        maxLength={CHAT.max}
+        aria-label="Message to the coach"
+        placeholder="Ask your coach"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          // On a phone, return makes a new line.
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) {
+            e.preventDefault();
+            submit();
+          }
+        }}
+      />
+      {busy
+        ? <button type="button" className="btn w-12 shrink-0 px-0!" aria-label="Stop the answer" onClick={stopAnswer}><Icon name="stop" /></button>
+        : <button className="btn btn-primary w-12 shrink-0 px-0!" aria-label="Send" disabled={!text.trim()}><Icon name="send" /></button>}
+    </form>
+  );
+}

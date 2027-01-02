@@ -44,11 +44,13 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   the feature needs, never the name, email or profile. AI answers are untrusted: check every field in
   code (`lib/estimate.ts`), and save nothing until the owner confirms.
 - Photos go through `shrinkPhoto` in `lib/photo.ts`, which also removes their location. Never store them.
-- `settings.cjs`, `ai-meal.cjs` and `ai-photo.cjs` share one pretend OpenRouter port, so run them one
+- The coach streams through `askLive`. `about` in `lib/coach.ts` is the only place that decides what it is
+  told, and the safety checks there run in code. Keep both covered by `tests/unit/coach.test.ts`.
+- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs` and `coach.cjs` share one pretend OpenRouter port, so run them one
   after the other.
 - `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
 - Every page is wrapped in `SubScreen`, and its links carry `transitionTypes`: `push` or
-  `pop`. The four tabs live in `components/tabs` and switch with `openTab`, without loading a page. Motion is in `globals.css`. Put `:hover` styles inside
+  `pop`. The five tabs live in `components/tabs` and switch with `openTab`, without loading a page. Motion is in `globals.css`. Put `:hover` styles inside
   `@media (hover: hover)`, or they stick after a tap on a phone.
 - Firestore keeps a copy on the phone so the app opens at once. Always sign out with `leave` in
   `lib/client.ts`, which removes it.

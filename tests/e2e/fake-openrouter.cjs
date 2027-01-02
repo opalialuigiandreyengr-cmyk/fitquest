@@ -16,8 +16,18 @@ exports.start = (state = {}) =>
         for await (const chunk of req) body += chunk;
         (state.asked ??= []).push(body);
         await new Promise((r) => setTimeout(r, state.delay ?? 300));
-        // Each test queues the answers it wants: text, or { status, error }.
+        // Each test queues the answers it wants: text, { status, error }, or { cut: text } to break off.
         const next = state.answers?.shift() ?? '{"items":[]}';
+        if (JSON.parse(body).stream && !next.status) {
+          res.writeHead(200, { "content-type": "text/event-stream" });
+          res.write(": OPENROUTER PROCESSING\n\n");
+          for (const word of (next.cut ?? next).match(/\S+\s*/g)) {
+            res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: word } }] })}\n\n`);
+            await new Promise((r) => setTimeout(r, state.pace ?? 20));
+          }
+          if (next.cut) return res.destroy();
+          return res.end("data: [DONE]\n\n");
+        }
         if (typeof next !== "string") return send(next.status, { error: next.error });
         return send(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: next } }] });
       }

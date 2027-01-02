@@ -8,7 +8,7 @@ Update this file whenever a step is finished.
 - Five daily quests, XP, gold, levels, ranks E to S, stats, exact undo, all-clear bonus.
 - Water log: a potion that fills and clears the water quest by itself.
 - Weight log and a 7-day average trend chart. The main-quest mountain follows real weight.
-- Four tabs (Quests, Log, Progress, Hero), custom SVG art and icons, opening scene.
+- Five tabs (Quests, Log, Coach, Progress, Hero), custom SVG art and icons, opening scene.
 - Installed from Safari on the owner's iPhone, where sign-in works.
 - Meal log in the Log tab: about 80 Filipino and everyday foods in local portions, search in English
   or Filipino, half portions, and calories and protein for the day against the targets.
@@ -34,10 +34,16 @@ Update this file whenever a step is finished.
   away, press feedback, and pull down on a tab to refresh, which also loads a newer version if there is
   one. Settings is a phone-style list, with AI on its own screen and sign out moved there. The
   owner reported delay and a stuck loading bar, so the app now opens from a copy on the phone, tabs
-  switch without loading a page, and the bar follows real steps. That fix is unconfirmed on the iPhone.
+  switch without loading a page, and the bar follows real steps. The owner says that fixed it.
+- Coach chat in its own tab. Answers appear as they are written. The owner chooses what it sees: nothing
+  (the start), goals, or goals and today's log. Name, email, health conditions, injuries and allergies are
+  never added. The chat is kept only on the phone and removed at sign-out. Code, not the AI, answers
+  self-harm messages with the 1553 hotline, warns about chest pain and fainting, and flags answers that
+  suggest eating too little or risky methods. These checks look for known words, so they can miss things.
+  Not yet tried with a real AI model.
 
 ## Next, in small steps
-1. AI, details in PLAN.md. Suggested order: the coach chat in its own tab.
+1. Let the coach log water or meals after the owner taps to confirm.
 2. Streaks: minimum quest for bad days, earned shields, comeback quest.
 3. Workouts with timers and personal records, weekly bosses, rewards shop.
 4. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.

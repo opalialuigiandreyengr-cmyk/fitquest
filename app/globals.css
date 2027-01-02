@@ -456,14 +456,14 @@ html:has(.sheet[open]) { overflow: hidden; }
 /* One light that slides to the open tab. */
 .tab-light {
   position: absolute;
-  inset: 0 75% 0 0;
+  inset: 0 80% 0 0;
   background: radial-gradient(60% 90% at 50% 0, rgb(76 195 255 / 0.28), transparent);
   transition: transform 320ms var(--ease-drawer);
 }
 .tab-light::before {
   content: "";
   position: absolute;
-  inset: -1px 18% auto;
+  inset: -1px 14% auto;
   height: 3px;
   background: var(--color-glow);
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%);
@@ -621,3 +621,44 @@ body:has(.sub-head) .top-rail { height: max(11px, env(safe-area-inset-top)); bor
 .tab-next, .tab-prev { animation: tab-in 200ms var(--ease-out-strong); }
 @keyframes tab-in { from { opacity: 0; transform: translateX(var(--x)); } }
 @media (prefers-reduced-motion: reduce) { .tab-next, .tab-prev { --x: 0; } }
+
+/* Coach chat */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  /* Fills the screen, so the message box sits at the bottom even in an empty chat. */
+  min-height: calc(100dvh - 6.25rem - env(safe-area-inset-top));
+  margin-bottom: -3rem;
+}
+.chat-mine {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  background: #10395c;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.chat-coach { padding-left: 0.9rem; border-left: 2px solid var(--color-glow); }
+.chat-mine, .chat-coach { white-space: pre-line; overflow-wrap: anywhere; }
+.chat-note { padding: 0.75rem 0.85rem; border: 1px solid var(--color-gold); background: rgb(255 203 92 / 0.08); }
+.chat-box {
+  position: sticky;
+  /* Just above the tab bar. The keyboard code in coach.tsx changes this while typing. */
+  bottom: calc(4.35rem + max(0px, env(safe-area-inset-bottom) - 1.1rem));
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin: auto -1rem 0;
+  padding: 1rem 1rem 0.6rem;
+  background: linear-gradient(transparent, #050b17 1rem);
+  /* Hides words that would peek out between this and the tab bar. */
+  box-shadow: 0 1rem 0 #050b17;
+}
+.chat-box textarea { max-height: 9rem; resize: none; }
+html[data-typing] .tab-bar { visibility: hidden; }
+.dots { display: inline-flex; gap: 0.35rem; padding-block: 0.5rem; }
+.dots i { width: 0.5rem; height: 0.5rem; background: var(--color-glow); transform: rotate(45deg); animation: dot 1s ease-in-out infinite alternate; }
+.dots i:nth-child(2) { animation-delay: 180ms; }
+.dots i:nth-child(3) { animation-delay: 360ms; }
+@keyframes dot { from { opacity: 0.2; } }
