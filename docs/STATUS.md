@@ -83,8 +83,13 @@ Update this file whenever a step is finished.
 - Body status: BMI from height and the latest weight, with the Asian adult ranges (healthy 18.5 to 22.9) and the healthy
   weights for that height. Hidden for pregnancy, breastfeeding and eating disorder history. It can't tell muscle from fat.
 
+- Weekly boss on the Quests tab, Monday to Sunday, four in turn. Each cleared quest hits for 10, its weak habit (water,
+  sleep, protein or steps) for 20, and a cleared gate or the easy quest adds 10. Undoing a quest takes its hit back.
+  Winning pays 80 XP, 50 gold and a trophy, and waits until it is claimed. Losing costs nothing. The first one is sized
+  for the days left in its week. Kept on the hero's document (`boss`), so no new rules need publishing.
+
 ## Next, in small steps
-1. Weekly bosses, then the rewards shop.
+1. The rewards shop, to spend gold.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 

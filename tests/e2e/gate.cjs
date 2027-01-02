@@ -53,7 +53,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await put({});
     await p.getByText("Today's gate").waitFor();
     await btn("Enter").click();
-    ok("the gate card stays still when tapped", await p.locator(".gate-card").evaluate((e) => { e.scrollTop = 50; return e.scrollTop === 0; }));
+    ok("the gate card stays still when tapped", await p.locator(".gate-card:not(.boss-card)").evaluate((e) => { e.scrollTop = 50; return e.scrollTop === 0; }));
     const moves = await gate.getByRole("list", { name: "Moves" }).getByRole("listitem").count();
     await shot("g2-plan");
     ok("the gate shows its moves first", moves >= 4 && await fits());

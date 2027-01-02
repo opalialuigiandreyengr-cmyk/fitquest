@@ -3,13 +3,16 @@
 import { useState } from "react";
 import { STATS } from "@/lib/game";
 import { CLEAR_BONUS, questsFor, type Quest } from "@/lib/quests";
+import { BOSSES } from "@/lib/boss";
 import { Embers } from "./art/embers";
+import { useBoss } from "./boss-card";
 import { DayLoading, useGame } from "./game";
 import { Icon } from "./icons";
 import { ErrorText, Panel, PanelTitle } from "./ui";
 
 export function QuestBoard() {
   const { day, hero, saved, isDone, toggleQuest } = useGame();
+  const boss = useBoss();
   const [busy, setBusy] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
@@ -74,6 +77,7 @@ export function QuestBoard() {
                   <Embers count={0} burst={1} from={[0.88, 0.5]} className="absolute -inset-x-5 -inset-y-12 h-[calc(100%+6rem)] w-[calc(100%+2.5rem)]" />
                   <i />
                   <b onAnimationEnd={() => setJustDone(undefined)}>+{q.xp} XP</b>
+                  {!boss.log.now.claimed && <b className="quest-hit">Boss -{BOSSES[boss.id].weak === q.id ? 20 : 10}</b>}
                 </div>
               )}
             </li>

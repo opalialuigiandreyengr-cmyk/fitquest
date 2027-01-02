@@ -1,15 +1,17 @@
+import type { BossId } from "@/lib/boss";
 import type { MonsterId } from "@/lib/workout";
 import { Living } from "./living";
 import golem from "./pictures/hall-golem.webp";
 import knight from "./pictures/hall-knight.webp";
+import toad from "./pictures/hall-toad.webp";
 import wisp from "./pictures/hall-wisp.webp";
 import wolf from "./pictures/hall-wolf.webp";
 import hunter from "./pictures/hunter.webp";
 
-const HALLS: Record<MonsterId, string> = { golem: golem.src, wolf: wolf.src, knight: knight.src, wisp: wisp.src };
+const HALLS: Record<MonsterId | BossId, string> = { golem: golem.src, wolf: wolf.src, knight: knight.src, wisp: wisp.src, dragon: wisp.src, moth: wolf.src, toad: toad.src, tortoise: golem.src };
 
 /** The guardian's hall: torches that flicker, mist on the floor, and rays from the gate at the far end. */
-export function Dungeon({ id, className = "" }: { id: MonsterId; className?: string }) {
+export function Dungeon({ id, className = "" }: { id: MonsterId | BossId; className?: string }) {
   return (
     <div aria-hidden className={`overflow-hidden ${className}`}>
       <div className="hall">

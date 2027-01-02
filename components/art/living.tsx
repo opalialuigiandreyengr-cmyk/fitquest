@@ -34,6 +34,28 @@ const MOVES = {
     d.x += .02 * sin(t * 1.3 - .6) * smoothstep(.2, .0, u.y);
     d.y += .028 * sin(t * 2.1) * near(u, vec2(.1, .5), .14) + .028 * sin(t * 2.1 + 2.) * near(u, vec2(.87, .42), .14);
     d.y -= (u.y - .3) * blink * 2.5 * step(abs(u.y - .3), .045) * near(u, vec2(.48, .3), .12);`,
+  dragon: `
+    float wing = smoothstep(.16, .36, abs(u.x - .55)) * (1. - smoothstep(.55, .75, u.y));
+    d += vec2((u.x - .55) * -.07 * sin(t * 1.9), .026 * sin(t * 1.9 - .5)) * wing;
+    d.x += (u.x - .47) * .035 * b * near(u, vec2(.48, .7), .22);
+    d += vec2(.012 * sin(t * .9), -.01 * b) * near(u, vec2(.48, .28), .2);
+    d.y += .016 * (.5 + .5 * sin(t * 1.3)) * near(u, vec2(.43, .44), .06);`,
+  moth: `
+    d.y += .016 * sin(t * 1.3);
+    float wing = smoothstep(.1, .3, abs(u.x - .47)) * (1. - smoothstep(.75, .9, u.y)) * smoothstep(.12, .24, u.y);
+    d.x += (u.x - .47) * .15 * sin(t * 2.6) * wing;
+    d.y += .016 * cos(t * 2.6) * wing;
+    d.x += .016 * sin(t * 2.1 + u.x * 6.) * smoothstep(.18, .02, u.y);
+    d.x += .016 * sin(t * 1.7 + u.y * 9.) * smoothstep(.72, 1., u.y);`,
+  toad: `
+    d += vec2((u.x - .48) * .075, .014) * b * near(u, vec2(.48, .68), .25);
+    d.y -= .012 * b * (1. - u.y) * 1.5;
+    d.x += .014 * sin(t * 2.2) * near(u, vec2(.49, .55), .09);
+    d.y -= (u.y - .25) * blink * 2.2 * step(abs(u.y - .25), .05) * (near(u, vec2(.31, .25), .1) + near(u, vec2(.63, .25), .1));`,
+  tortoise: `
+    d.y -= .013 * b * (1. - u.y) * 1.4;
+    d += vec2(.017 * sin(t * .7), .01 * sin(t * .9)) * near(u, vec2(.45, .45), .2);
+    d.x += .006 * sin(t * .7) * smoothstep(.6, .9, u.y);`,
   hunter: `
     d.y -= .007 * b * (1. - u.y);
     d.x += .017 * sin(t * 3.1 - u.y * 15. + u.x * 7.) * smoothstep(.45, .24, u.y) * (1. - smoothstep(.66, .74, u.x));

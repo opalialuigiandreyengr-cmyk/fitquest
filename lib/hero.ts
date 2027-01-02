@@ -1,3 +1,4 @@
+import type { BossLog } from "./boss";
 import type { Feats } from "./feats";
 import type { Food, RecentFood } from "./foods";
 import type { Progress } from "./game";
@@ -22,4 +23,6 @@ export type Hero = {
   recentFoods?: RecentFood[];
   /** Missing until the first workout after records arrived. */
   feats?: Feats;
+  /** Missing until the first change after bosses arrived. Read it through lib/boss.ts. */
+  boss?: BossLog;
 };

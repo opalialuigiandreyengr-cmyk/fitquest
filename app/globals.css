@@ -865,3 +865,25 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 .goal-plate { display: grid; place-items: center; flex: none; width: 4rem; height: 4rem; color: #070a1e; background: linear-gradient(135deg, #ffe08a 0 48%, var(--color-gold) 48.5%); border: 3px solid #070a1e; outline: 2px solid var(--color-gold); clip-path: none; }
 .dial-needle { transition: transform 700ms var(--ease-out-strong); }
 .link-quiet { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.5rem; padding-inline: 0.5rem; color: var(--color-glow); font-weight: 500; }
+
+/* The weekly boss */
+.boss-card { display: block; width: 100%; height: 10.5rem; text-align: left; }
+.boss-card .gate-card-beast { width: 14.5rem; right: -1.5rem; top: -0.5rem; }
+.boss-card .gate-card-text { padding-right: 1.1rem; text-shadow: 0 0 4px #04070f, 0 1px 3px #04070f, 0 0 10px #04070f; }
+.boss-bar { position: relative; display: block; width: 100%; height: 0.85rem; overflow: hidden; background: #0a0f1c; border: 2px solid #070a1e; outline: 1px solid color-mix(in srgb, var(--tone) 70%, #fff 10%); transform: skewX(-20deg); }
+.boss-bar i, .boss-bar b { position: absolute; inset: 0; transform-origin: 0 50%; }
+.boss-bar i { background: #fff; transition: transform 700ms 350ms ease-in; }
+.boss-bar b { background: linear-gradient(#fff6, transparent 50%), var(--tone); transition: transform 180ms; }
+.boss-hit { position: absolute; z-index: 2; right: 6rem; top: 24%; font: italic 700 2.75rem/1 var(--font-display); color: #fff; -webkit-text-stroke: 6px #070a1e; paint-order: stroke fill; opacity: 0; pointer-events: none; }
+.boss-day { display: grid; gap: 0.3rem; justify-items: center; text-align: center; }
+.boss-day > span:first-child { display: grid; place-items: end stretch; width: 100%; height: 4.5rem; background: #0a1738; border: 2px solid var(--color-line); }
+.boss-day[data-today] > span:first-child { border-color: var(--color-gold); }
+.boss-day i { display: block; background: linear-gradient(#fff5, transparent 40%), var(--tone); }
+.trophy { position: relative; overflow: hidden; overflow: clip; aspect-ratio: 1; border: 2px solid var(--color-line); background: linear-gradient(125deg, color-mix(in srgb, var(--tone) 45%, #0a1738) 0 48%, color-mix(in srgb, var(--tone) 22%, #0a1738) 48.6%); }
+.trophy img { width: 100%; height: 100%; }
+.trophy[data-locked] img { filter: brightness(0) opacity(0.55); }
+.trophy b { position: absolute; right: 0.25rem; bottom: 0.1rem; font: 700 1.1rem/1.2 var(--font-display); color: var(--color-gold); -webkit-text-stroke: 4px #070a1e; paint-order: stroke fill; }
+:where(html[data-effects="full"]) {
+  .boss-hit { animation: damage 1100ms var(--ease-out-strong); }
+}
+.quest-burst .quest-hit { top: 1.65rem; font-size: 1.15rem; color: #fff; animation-delay: 120ms !important; }

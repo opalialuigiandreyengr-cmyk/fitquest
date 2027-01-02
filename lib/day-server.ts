@@ -1,5 +1,6 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
+import { hitBoss } from "./boss";
 import { today } from "./date";
 import type { Progress } from "./game";
 import type { Hero } from "./hero";
@@ -7,7 +8,7 @@ import { questsFor, type QuestDay } from "./quests";
 import { db, fail } from "./server";
 import { updateStreak } from "./streak";
 
-type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods" | "feats"> } | null | Response;
+type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods" | "feats" | "boss"> } | null | Response;
 
 /** Applies a change to today and the hero together. Null means nothing to save. */
 export async function changeToday(
@@ -35,7 +36,7 @@ export async function changeToday(
       const next = updateStreak(result.progress, hero.streak, day, current, result.day);
       progress = next.progress;
       const updatedAt = FieldValue.serverTimestamp();
-      tx.update(heroRef, { ...result.hero, progress, streak: next.streak, updatedAt });
+      tx.update(heroRef, { boss: hitBoss(hero.boss, day, result.day), ...result.hero, progress, streak: next.streak, updatedAt });
       tx.set(dayRef, { ...result.day, updatedAt });
     }
     const { level } = progress;

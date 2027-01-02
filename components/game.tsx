@@ -47,6 +47,8 @@ type Game = {
   removeMeal: (id: string) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
   saveWorkout: (result: object) => Promise<void>;
+  /** Picks up the reward for a beaten boss. Repeating it is safe. */
+  claimBoss: () => Promise<void>;
   /** Gets the newest app if there is one, otherwise the newest data. */
   refresh: () => Promise<void>;
 };
@@ -97,9 +99,9 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     [uid, day],
   );
 
-  async function send(path: string, body: object) {
+  async function send(path: string, body: object, levelAfter = 0) {
     const result = await api<{ level: number; leveledUp: boolean }>(path, { method: "POST", body: { day, ...body } });
-    if (result.leveledUp) setNewLevel(result.level);
+    if (result.leveledUp) setTimeout(() => setNewLevel(result.level), levelAfter);
     settle();
   }
 
@@ -153,6 +155,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
     removeMeal: (id) => send("/api/meals", { remove: id }),
     saveWorkout: (result) => send("/api/workout", result),
+    claimBoss: () => send("/api/boss", {}, 3200) /* The win gets its moment before a level up. */,
     refresh,
   };
 

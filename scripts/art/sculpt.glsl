@@ -15,6 +15,9 @@ uniform vec2 uSize; uniform vec2 uShift; uniform vec3 uTone;
 #define GOLD 9.
 #define CAPE 10.
 #define SKIN 11.
+#define HIDE 12.
+#define BELLY 13.
+#define WING 14.
 #define HERO (KIND==4||KIND==6)
 
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -230,6 +233,104 @@ vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
  return r;}
 #endif
 
+#if KIND>=8
+// Weekly bosses. A flat shape in the air, from corner points, for wings.
+float tri2(vec2 p,vec2 a,vec2 b,vec2 c){vec2 e0=b-a,e1=c-b,e2=a-c,v0=p-a,v1=p-b,v2=p-c;
+ vec2 q0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.),q1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.),q2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);
+ float s=sign(e0.x*e2.y-e0.y*e2.x);vec2 d=min(min(vec2(dot(q0,q0),s*(v0.x*e0.y-v0.y*e0.x)),vec2(dot(q1,q1),s*(v1.x*e1.y-v1.y*e1.x))),vec2(dot(q2,q2),s*(v2.x*e2.y-v2.y*e2.x)));return -sqrt(d.x)*sign(d.y);}
+float bend(vec3 p,vec3 a,vec3 b,vec3 c,float ra,float rb,float rc){return smin(cap(p,a,b,ra,rb),cap(p,b,c,rb,rc),.05);}
+#endif
+#if KIND==8
+// Cinderwyrm: a fire dragon with spread wings.
+vec2 map(vec3 p){vec3 o=p;p.x=abs(p.x);
+ float b=ell(p-vec3(0,-1.15,-.2),vec3(.72,.95,.5));b=smin(b,cap(p,vec3(0,-.8,-.1),vec3(0,.12,.08),.42,.3),.25);
+ b=smin(b,ell(p-vec3(.62,-.72,-.1),vec3(.36,.34,.32)),.15);
+ b=smin(b,cap(p,vec3(.78,-.8,.05),vec3(.9,-1.35,.42),.22,.17),.1);
+ float h=ell(p-vec3(0,.34,.18),vec3(.36,.3,.38));h=smin(h,cap(p,vec3(0,.24,.4),vec3(0,.05,1.),.24,.17),.14);
+ h=smin(h,ell(p-vec3(.09,.15,1.05),vec3(.085,.07,.11)),.05);
+ h=smin(h,cap(p,vec3(.07,.36,.62),vec3(.4,.6,.12),.07,.07),.07);h=smin(h,ell(p-vec3(.27,.12,.3),vec3(.17,.16,.24)),.1);
+ h=smax(h,-ell(p-vec3(.235,.3+(p.x-.2)*.5,.62),vec3(.15,.075,.15)),.04);
+ float d=smin(b,h,.08);vec2 r=vec2(d,HIDE);
+ // Plates down the throat and chest
+ float ba=ell(p-vec3(0,-1.1,-.02),vec3(.45,.9,.44));ba=smin(ba,cap(p,vec3(0,-.7,.1),vec3(0,-.1,.17),.3,.22),.15);ba+=.022*smoothstep(.35,.5,abs(fract(p.y*4.6)-.5));r=U(r,vec2(ba,BELLY));
+ r=U(r,vec2(cap(p,vec3(0,-.02,.35),vec3(0,-.25,.86),.17,.1),HIDE));r=U(r,vec2(cap(p,vec3(0,.06,.4),vec3(0,-.1,.92),.15,.12),DARK));
+ float t=cap(p,vec3(.1,.0,1.1),vec3(.1,-.2,1.12),.032,.003);t=min(t,cap(p,vec3(.17,.03,.92),vec3(.17,-.12,.93),.026,.003));t=min(t,cap(p,vec3(.2,.07,.76),vec3(.2,-.06,.77),.024,.003));t=min(t,cap(p,vec3(.07,-.22,.9),vec3(.07,-.06,.95),.026,.003));t=min(t,cap(p,vec3(.13,-.18,.76),vec3(.13,-.05,.79),.022,.003));
+ float hn=bend(p,vec3(.24,.52,.05),vec3(.55,.86,-.2),vec3(.5,1.3,-.1),.12,.08,.004);hn=min(hn,bend(p,vec3(.34,.3,.02),vec3(.66,.42,-.15),vec3(.86,.66,-.15),.08,.05,.003));hn=min(hn,cap(p,vec3(.34,.1,.1),vec3(.66,.02,-.05),.06,.003));
+ for(int i=0;i<3;i++){float k=float(i);hn=min(hn,cap(p,vec3(.82+k*.07,-1.45,.52),vec3(.8+k*.1,-1.66,.62),.06,.004));}
+ hn=min(hn,cap(p,vec3(.62,-.5,-.1),vec3(.74,-.12,-.2),.1,.004));hn=min(hn,cap(p,vec3(.86,-.6,-.1),vec3(1.06,-.32,-.18),.08,.004));
+ r=U(r,vec2(min(t,hn),BONE));
+ r=U(r,vec2(shard(o,vec3(0,.5,.4),vec3(0,.98,.05),.1),CRYSTAL));
+ r=U(r,vec2(ell(p-vec3(.21,.29+(p.x-.2)*.5,.54),vec3(.12,.055,.1)),EYE));
+ // Wings
+ vec2 W=vec2(1.05,1.02),S=vec2(.5,-.4),A=vec2(1.72,.62),B=vec2(1.74,-.28),C=vec2(1.28,-1.);float z=p.z+.55+.12*p.x;
+ float w=min(tri2(p.xy,S,W,A),min(tri2(p.xy,S,A,B),tri2(p.xy,S,B,C)));w=max(w,.34-length((p.xy-vec2(1.94,.18))*vec2(1.,.85)));w=max(w,.33-length(p.xy-vec2(1.66,-.76)));w=max(w,.3-length(p.xy-vec2(.86,-1.1)));
+ r=U(r,vec2(max(w,abs(z)-.02)*.8,WING));vec3 q=vec3(p.xy,z);
+ float f=cap(q,vec3(S,0),vec3(W,0),.1,.07);f=min(f,cap(q,vec3(W,0),vec3(A,0),.06,.012));f=min(f,cap(q,vec3(W,0),vec3(B,0),.05,.012));f=min(f,cap(q,vec3(W,0),vec3(C,0),.05,.012));r=U(r,vec2(f*.9,HIDE));
+ r=U(r,vec2(cap(q,vec3(W,0),vec3(W+vec2(.05,.28),.05),.07,.004),BONE));
+ return r;}
+#endif
+#if KIND==9
+// Nightveil Queen: a moth in a fur collar, with eyes on its wings.
+vec2 map(vec3 p){vec3 o=p;p.x=abs(p.x);
+ float h=ell(p-vec3(0,.42,.2),vec3(.3,.37,.3));h=smin(h,cap(p,vec3(0,.25,.32),vec3(0,.07,.38),.17,.07),.12);vec2 r=vec2(h,BONE);
+ r=U(r,vec2(ell(p-vec3(.145,.4+(p.x-.14)*.45,.43),vec3(.1,.13,.1)),EYE));
+ // Hood and crown
+ float hd=ell(p-vec3(0,.52,.02),vec3(.43,.5,.4));hd=smax(hd,-ell(p-vec3(0,.33,.5),vec3(.33,.5,.45)),.05);r=U(r,vec2(hd,CLOTH));
+ float cr=cap(p,vec3(0,.84,.34),vec3(0,1.24,.3),.05,.004);cr=min(cr,cap(p,vec3(.13,.8,.34),vec3(.2,1.1,.28),.045,.004));cr=min(cr,cap(p,vec3(.25,.7,.3),vec3(.4,.92,.22),.04,.004));cr=min(cr,cap(p,vec3(0,.8,.37),vec3(.28,.66,.33),.045,.04));r=U(r,vec2(cr,GOLD));r=U(r,vec2(shard(o,vec3(0,.84,.4),vec3(0,.66,.5),.07),CRYSTAL));
+ // Feathered antennae
+ float an=9.;vec3 a0=vec3(.2,.9,.05),a1=vec3(.48,1.3,0.),a2=vec3(.9,1.42,-.05);an=bend(p,a0,a1,a2,.035,.03,.01);
+ for(int i=0;i<9;i++){float k=(float(i)+.5)/9.;vec3 c=mix(mix(a0,a1,k),mix(a1,a2,k),k);an=min(an,cap(p,c,c+vec3(-.03+.1*k,.17*(1.-k*.5),0.),.02,.004));an=min(an,cap(p,c,c+vec3(.12,-.13*(1.-k*.5),0.),.02,.004));}r=U(r,vec2(an*.9,FUR));
+ // Collar of tufts
+ float fu=ell(o-vec3(0,-.16,.02),vec3(.52,.2,.36));for(int i=0;i<11;i++){float k=float(i),g=-1.65+k*.33;vec3 st=vec3(sin(g)*.38,-.12,.05+cos(g)*.24),e=vec3(sin(g)*.8,-.46-.1*hash(vec3(k,2.,3.)),.08+cos(g)*.48);fu=smin(fu,cap(o,st,e,.15,.006),.04);}r=U(r,vec2(fu*.9,FUR));
+ // Gown, and long hands folded around a dark jewel
+ float fold=.03*sin(atan(o.x,o.z)*11.);float g=cap(o,vec3(0,-.3,0),vec3(0,-1.9,-.05),.3,.72)+fold;g=smin(g,ell(p-vec3(.34,-.42,0),vec3(.22,.2,.2)),.1);r=U(r,vec2(g*.85,CLOTH));
+ float ar=bend(p,vec3(.46,-.45,.05),vec3(.62,-.92,.3),vec3(.2,-.98,.62),.12,.1,.07);r=U(r,vec2(ar,HIDE));float fi=9.;for(int i=0;i<4;i++){float k=float(i);fi=min(fi,bend(p,vec3(.22,-.94-k*.045,.64),vec3(.13,-.86-k*.09,.76),vec3(.03,-.84-k*.1,.72),.032,.026,.006));}r=U(r,vec2(fi,BONE));
+ r=U(r,vec2(length(o-vec3(0,-.98,.58))-.14,EYE));
+ // Wings
+ float z=p.z+.34+.1*p.x;vec2 u=p.xy-vec2(1.03,.33);u=rot(.55)*u;float w=length(u/vec2(.86,.52))-1.;w=min(w*.5,tri2(p.xy,vec2(.2,-.3),vec2(.75,.72),vec2(1.3,-.05))-.05);w=max(w,-p.x*0.-9.);
+ float edge=.035*sin(atan(u.y,u.x)*18.);r=U(r,vec2(max(w+edge*.6,abs(z)-.025)*.75,WING));
+ u=p.xy-vec2(.86,-.78);u=rot(-.75)*u;w=(length(u/vec2(.74,.42))-1.)*.42+.02*sin(atan(u.y,u.x)*14.);r=U(r,vec2(max(w,abs(z+.1)-.025)*.75,WING));
+ return r;}
+#endif
+#if KIND==10
+// King Gulpgut: a toad who ate his own kingdom.
+vec2 map(vec3 p){vec3 o=p;p.x=abs(p.x);
+ float b=ell(p-vec3(0,-.85,-.1),vec3(1.12,.86,.72));float h=ell(p-vec3(0,.02,.2),vec3(.86,.48,.6));b=smin(b,h,.2);
+ b=smin(b,ell(p-vec3(.47,.42,.36),vec3(.29,.3,.28)),.12);
+ b=smin(b,ell(p-vec3(1.06,-1.25,.15),vec3(.42,.5,.42)),.12);b=smin(b,cap(p,vec3(.95,-.5,.25),vec3(.86,-1.3,.68),.25,.17),.12);
+ float wr=9.;for(int i=0;i<12;i++){float k=float(i);vec3 w=vec3(.18+1.*hash(vec3(k,1.,7.)),-.6+.85*hash(vec3(k,2.,7.)),.0);w.z=.55*sqrt(max(0.,1.-w.x*w.x*.7));wr=min(wr,length(p-w)-.05-.05*hash(vec3(k,5.,1.)));}b=smin(b,wr,.05);
+ // Mouth, from ear to ear
+ float my=-.1+.16*p.x*p.x*1.3;b=smax(b,-max(abs(p.y-my)-.028,.25-p.z),.03);vec2 r=vec2(b*.9,HIDE);
+ r=U(r,vec2(max(ell(p-vec3(0,.02,.2),vec3(.83,.45,.57)),abs(p.y-my)-.05),DARK));
+ float be=ell(p-vec3(0,-.95,.16),vec3(.82,.68,.66));be=smin(be,ell(p-vec3(0,-.36,.44),vec3(.6,.24,.36)),.12);be+=.016*smoothstep(.38,.5,abs(fract(p.y*3.6)-.5));r=U(r,vec2(be,BELLY));
+ for(int i=0;i<4;i++){float k=float(i)-1.5;r=U(r,vec2(ell(p-vec3(.84+k*.125,-1.44,.84-abs(k)*.05),vec3(.075,.09,.15)),HIDE));}
+ // Heavy eyes with a slit
+ vec3 e=p-vec3(.49,.46,.47);r=U(r,vec2(length(e)-.22,EYE));r=U(r,vec2(ell(e-vec3(-.02,-.02,.19),vec3(.13,.04,.06)),DARK));
+ r=U(r,vec2(max(length(e)-.25,-(e.y-.045-.25*(e.x))),HIDE));
+ // Tongue
+ float to=bend(o,vec3(.3,-.08,.7),vec3(.34,-.3,.98),vec3(.28,-.62,.96),.1,.09,.08);to=min(to,length(o-vec3(.28,-.66,.96))-.11);r=U(r,vec2(to,CAPE));
+ // A crown that is far too small
+ vec3 c=o-vec3(0,.68,.1);c.xy=rot(.12)*c.xy;float an=atan(c.x,c.z);float up=.13+.12*abs(fract(an*.9549)-.5)*2.;float cr=max(abs(length(c.xz)-.25-c.y*.15)-.028,max(-c.y-.14,c.y-up));r=U(r,vec2(cr*.7,GOLD));r=U(r,vec2(length(c-vec3(.0,-.02,.28))-.05,CAPE));r=U(r,vec2(length(vec3(abs(c.x)-.19,c.y+.02,c.z-.2))-.04,EYE));
+ return r;}
+#endif
+#if KIND==11
+// Mossback Titan: a tortoise that carries a mountain and never hurries.
+vec2 map(vec3 p){vec3 o=p;p.x=abs(p.x);
+ float s=ell(o-vec3(0,-.25,-.5),vec3(1.4,1.25,.85));vec2 c=o.xy*1.75+vec2(.5,.2);float k=crack(c);s+=.07*smoothstep(.22,.0,k)-.03*smoothstep(.1,.6,k);vec2 r=vec2(s*.7,ROCK);
+ float rim=length(vec2(length((o.xy-vec2(0,-.3))/vec2(1.38,1.18))-1.,(o.z+.12)))-.1;rim+=.03*sin(atan(o.y+.3,o.x)*16.);r=U(r,vec2(max(rim,-o.y-1.5)*.7,BONE));
+ float cs=shard(p,vec3(.3,.72,-.35),vec3(.42,1.46,-.45),.2);cs=min(cs,shard(p,vec3(.75,.5,-.4),vec3(1.1,1.12,-.45),.17));cs=min(cs,shard(p,vec3(1.1,.12,-.4),vec3(1.6,.5,-.4),.14));cs=min(cs,shard(o,vec3(0,.85,-.3),vec3(-.06,1.3,-.35),.15));r=U(r,vec2(cs,CRYSTAL));
+ // Neck, head and beak
+ float h=cap(p,vec3(0,-.75,-.1),vec3(0,-.3,.35),.42,.32);h+=.02*sin(p.y*22.);h=smin(h,ell(p-vec3(0,-.1,.5),vec3(.42,.36,.44)),.12);h=smin(h,ell(p-vec3(.27,-.22,.6),vec3(.2,.2,.26)),.1);
+ h=smin(h,cap(p,vec3(.08,.07,.84),vec3(.38,.16,.6),.085,.08),.05);h=smax(h,-ell(p-vec3(.235,-.045+(p.x-.2)*.3,.9),vec3(.13,.06,.14)),.03);r=U(r,vec2(h,HIDE));
+ float be=cap(p,vec3(0,-.12,.8),vec3(0,-.3,1.1),.2,.07);be=smin(be,cap(p,vec3(0,-.25,1.06),vec3(0,-.42,1.1),.07,.008),.05);be=min(be,cap(p,vec3(0,-.4,.7),vec3(0,-.46,.94),.17,.09));r=U(r,vec2(be,BONE));r=U(r,vec2(cap(p,vec3(0,-.32,.72),vec3(0,-.38,.98),.16,.08),DARK));
+ r=U(r,vec2(ell(p-vec3(.225,-.05+(p.x-.2)*.3,.81),vec3(.1,.045,.08)),EYE));
+ float ho=cap(p,vec3(.2,.16,.55),vec3(.3,.46,.4),.08,.004);ho=min(ho,cap(p,vec3(.38,.02,.45),vec3(.6,.16,.35),.07,.004));r=U(r,vec2(ho,BONE));
+ // Pillar legs
+ float l=cap(p,vec3(.88,-.7,.1),vec3(1.,-1.5,.42),.36,.34);l=smin(l,ell(p-vec3(.92,-.75,.3),vec3(.3,.26,.22)),.08);l+=(noise(p*5.)-.5)*.05;r=U(r,vec2(l*.9,HIDE));
+ for(int i=0;i<3;i++){float n=float(i)-1.;r=U(r,vec2(ell(p-vec3(1.+n*.2,-1.56,.76-abs(n)*.05),vec3(.095,.11,.1)),BONE));}
+ float pl=ell(p-vec3(0,-1.1,-.05),vec3(.72,.62,.42));pl+=.02*smoothstep(.38,.5,abs(fract(p.y*3.)-.5));r=U(r,vec2(pl,BELLY));
+ return r;}
+#endif
 #if KIND==6
 // The hero's portrait. LOOK 0 vanguard: twin swords. 1 ranger: bow and scarf. 2 sentinel: heavy armour.
 float lock_(vec3 p,vec3 a,vec3 b,float w){return cap(p*vec3(1.,1.,1.),a,b,w,.004);}
@@ -424,6 +525,15 @@ void main(){
  if(m==FUR){a=vec3(.1,.07,.26);b=vec3(.25,.2,.5);c=vec3(.5,.42,.82);if(HERO){a=vec3(.09,.07,.2);b=vec3(.2,.17,.4);c=vec3(.42,.72,1.);}
   if(KIND==1&&p.z>.25&&p.y<.12-.2*abs(p.x)){a=vec3(.35,.3,.6);b=vec3(.72,.68,.93);c=vec3(.93,.92,1.);}}
  if(m==BONE){a=vec3(.56,.4,.5);b=vec3(.95,.86,.76);c=vec3(1.,1.,.96);}
+#if KIND>=8
+ if(KIND==8){if(m==HIDE){a=vec3(.3,.04,.12);b=vec3(.74,.16,.12);c=vec3(1.,.5,.22);}if(m==BELLY){a=vec3(.68,.3,.14);b=vec3(1.,.72,.3);c=vec3(1.,.93,.62);}if(m==WING){a=vec3(.24,.03,.16);b=vec3(.5,.07,.18);c=vec3(.5,.07,.18);if(length(p.xy*vec2(sign(p.x),1.)-vec2(.5,-.4))<.95)b=c=vec3(.66,.14,.17);}}
+ if(KIND==9){if(m==HIDE){a=vec3(.16,.09,.34);b=vec3(.32,.2,.6);c=vec3(.6,.46,.9);}if(m==CLOTH){a=vec3(.09,.05,.24);b=vec3(.21,.12,.48);c=vec3(.46,.32,.86);}if(m==FUR){a=vec3(.5,.36,.66);b=vec3(.9,.8,.96);c=vec3(1.);}
+  if(m==WING){vec2 q=vec2(abs(p.x),p.y);a=vec3(.2,.07,.36);b=vec3(.46,.17,.62);c=b;float d=length(q-vec2(1.16,.46)),e=length((q-vec2(.98,-.9))*vec2(1.,1.2));float f=min(d,e*1.25);float ve=abs(fract(atan(q.y+.35,q.x-.1)*5.)-.5);
+   if(ve<.035)a=b=c=vec3(.15,.05,.3);if(f<.34)a=b=c=vec3(.13,.05,.28);if(f<.28)a=b=c=uTone;if(f<.2)a=b=c=vec3(.07,.03,.16);if(f<.12)a=b=c=vec3(1.,.9,.6);if(length(q-vec2(1.12,.5))<.04)a=b=c=vec3(1.);
+   if(length((rot(.55)*(q-vec2(1.03,.33)))/vec2(.86,.52))>.86&&q.y>-.25&&q.x>.6)a=b=c=vec3(.93,.56,.72);}}
+ if(KIND==10){if(m==HIDE){a=vec3(.05,.2,.2);b=vec3(.2,.5,.26);c=vec3(.56,.83,.36);if(noise(p*3.2+2.)>.68)b=vec3(.11,.36,.26);}if(m==BELLY){a=vec3(.56,.5,.32);b=vec3(.93,.88,.58);c=vec3(1.,.99,.84);}}
+ if(KIND==11){if(m==HIDE){a=vec3(.08,.2,.27);b=vec3(.2,.44,.47);c=vec3(.48,.76,.68);}if(m==BELLY){a=vec3(.42,.35,.34);b=vec3(.78,.67,.5);c=vec3(.95,.88,.7);}if(m==ROCK){a=vec3(.13,.13,.27);b=vec3(.3,.31,.47);c=vec3(.52,.56,.7);if(crack(p.xy*1.75+vec2(.5,.2))<.1)a=b=c=vec3(.07,.07,.18);if(n.y>.3&&noise(p*4.)>.36||n.y>.1&&noise(p*6.)>.62){a=vec3(.08,.3,.2);b=vec3(.24,.56,.27);c=vec3(.56,.82,.36);}}if(m==BONE){a=vec3(.44,.36,.33);b=vec3(.84,.74,.55);c=vec3(1.,.95,.8);}}
+#endif
  float li=dot(n,key)*(sh>.35?1.:0.);
  vec3 col=li>.22?b:a;
  if(li>.86||(gloss<900.&&pow(max(dot(n,normalize(key+v)),0.),gloss)*sh>.55))col=c;

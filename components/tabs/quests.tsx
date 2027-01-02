@@ -1,3 +1,4 @@
+import { BossCard } from "@/components/boss-card";
 import { GateCard } from "@/components/gate-card";
 import { QuestBoard } from "@/components/quest-board";
 import { StatusStrip } from "@/components/status-strip";
@@ -9,6 +10,7 @@ export default function QuestsPage() {
       <h1 className="sr-only">Quests</h1>
       <StatusStrip />
       <GateCard />
+      <BossCard />
       <QuestBoard />
       <StreakPanel />
       <MinimumQuest />

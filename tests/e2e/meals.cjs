@@ -132,7 +132,13 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
     await sheet.getByText("Foods you add are kept here").waitFor();
     ok("own food can be deleted", true);
 
-    await btn("Back").click();
+    // A tap in the instant the old window closes
+    await p.evaluate(() => {
+      document.querySelector("dialog[open]").close();
+      [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add food").click();
+    });
+    await p.waitForTimeout(400);
+    ok("a quick tap on Add food is not lost", await sheet.count() === 1 && await sheet.isVisible());
     await btn("Rice & bread").click();
     await sheet.getByRole("button", { name: /White rice/ }).click();
     await btn("Correct the numbers").click();

@@ -10,6 +10,11 @@ const ALL = {
   knight: { kind: 2, tone: [1, 0.24, 0.4], yaw: 0.22, zoom: 1.9, camy: -0.3, lift: 0.12 },
   wisp: { kind: 3, tone: [1, 0.74, 0.25], yaw: 0.16, zoom: 1.7, camy: -0.2, lift: -0.12 },
   hunter: { kind: 4, tone: [0.3, 0.78, 1], yaw: -0.3, zoom: 1.7, camy: 0.5, lift: 0.1 },
+  // The weekly bosses.
+  dragon: { kind: 8, tone: [1, 0.55, 0.15], yaw: 0.22, zoom: 1.8, camy: -0.3, lift: -0.08 },
+  moth: { kind: 9, tone: [1, 0.42, 0.78], yaw: 0.14, zoom: 1.8, camy: -0.2, lift: -0.06 },
+  toad: { kind: 10, tone: [1, 0.85, 0.25], yaw: 0.2, zoom: 1.72, camy: 0, lift: -0.35 },
+  tortoise: { kind: 11, tone: [0.25, 0.95, 0.8], yaw: 0.2, zoom: 1.86, camy: -0.1, lift: -0.2 },
   // The hero's face, for the portrait.
   vanguard: { kind: 6, look: 0, tone: [0.2, 0.72, 1], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
   ranger: { kind: 6, look: 1, tone: [0.25, 0.9, 0.75], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
@@ -19,7 +24,7 @@ const ALL = {
   night: { kind: 7, gate: 0, moon: "vec2(.42,.5)", tone: [0.3, 0.78, 1], yaw: 0, zoom: 1, camy: 0, lift: 0 },
 };
 // Each guardian has its own hall, lit by the colour of its gate.
-for (const name of ["golem", "wolf", "knight", "wisp"]) ALL[`hall-${name}`] = { kind: 5, tone: ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
+for (const name of ["golem", "wolf", "knight", "wisp", "toad"]) ALL[`hall-${name}`] = { kind: 5, tone: name === "toad" ? [0.35, 0.95, 0.4] : ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
 (async () => {
   const size = Number(process.argv[2]) || 900;
   const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(ALL);

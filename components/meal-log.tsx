@@ -12,7 +12,8 @@ const number = new Intl.NumberFormat("en-PH");
 
 export function MealLog() {
   const { hero, saved, removeMeal } = useGame();
-  const [picking, setPicking] = useState(false);
+  // A number for each window, so one that is still closing can't close the next.
+  const [picking, setPicking] = useState(0);
   const [removing, setRemoving] = useState<string>();
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
@@ -77,7 +78,7 @@ export function MealLog() {
           </p>
         </div>
 
-        <button type="button" className="btn btn-primary w-full" onClick={() => { setNews(""); setError(""); setPicking(true); }}>
+        <button type="button" className="btn btn-primary w-full" onClick={() => { setNews(""); setError(""); setPicking((n) => Math.abs(n) + 1); }}>
           <Icon name="add" className="size-5" />Add food
         </button>
 
@@ -107,7 +108,7 @@ export function MealLog() {
         <p role="status" className="sr-only">{news}</p>
         <ErrorText>{error}</ErrorText>
       </Panel>
-      {picking && <FoodPicker onClose={() => setPicking(false)} />}
+      {picking > 0 && <FoodPicker key={picking} onClose={() => setPicking((n) => (n === picking ? -n : n))} />}
     </>
   );
 }
