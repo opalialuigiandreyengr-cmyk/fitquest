@@ -10,7 +10,7 @@ type P = [number, number];
  */
 type Pose = { p: P; s: P; f: P; w: P; f2?: P; w2?: P; bend?: number };
 type Prop = "chair" | "wall" | "bar" | "weight" | "bag" | "band";
-type Figure = { a: Pose; b: Pose; knee?: 1 | -1; knee2?: 1 | -1; elbow?: 1 | -1; elbow2?: 1 | -1; prop?: Prop; secs?: number; front?: boolean };
+type Figure = { a: Pose; b: Pose; knee?: 1 | -1; knee2?: 1 | -1; elbow?: 1 | -1; elbow2?: 1 | -1; prop?: Prop; secs?: number; front?: boolean; /** How far the hands swing out to the sides on the way. */ sweep?: number };
 
 const STAND: Pose = { p: [60, 54], s: [60, 28], f: [60, 92], w: [63, 53] };
 const MARCH: Figure = {
@@ -40,7 +40,7 @@ const FIGURES: Record<MoveId, Figure> = {
   plank: { a: { p: [56, 79], s: [80, 71], f: [20, 90], w: [94, 90] }, b: { p: [56, 77], s: [80, 70], f: [20, 90], w: [94, 90] }, secs: 3.4 },
   march: MARCH,
   steady: { ...MARCH, secs: 0.8 },
-  stepjack: { a: { p: [60, 54], s: [60, 28], f: [56, 92], f2: [64, 92], w: [50, 52], w2: [70, 52] }, b: { p: [60, 57], s: [60, 31], f: [42, 91], f2: [78, 91], w: [46, 9], w2: [74, 9] }, knee: -1, knee2: 1, elbow: 1, elbow2: -1, front: true, secs: 1.3 },
+  stepjack: { a: { p: [60, 54], s: [60, 28], f: [56, 92], f2: [64, 92], w: [50, 52], w2: [70, 52] }, b: { p: [60, 57], s: [60, 31], f: [42, 91], f2: [78, 91], w: [46, 9], w2: [74, 9] }, knee: -1, knee2: 1, elbow: 1, elbow2: -1, front: true, secs: 1.3, sweep: 17 },
   climber: { a: { p: [57, 73], s: [82, 66], f: [22, 89], f2: [62, 87], w: [84, 91] }, b: { p: [57, 73], s: [82, 66], f: [62, 87], f2: [22, 89], w: [84, 91] }, secs: 0.9 },
   chestopen: { a: { ...STAND, w: [66, 52] }, b: { p: [60, 54], s: [62, 28], f: [60, 92], w: [41, 43] }, secs: 4 },
   sidereach: { a: { p: [60, 54], s: [60, 28], f: [52, 92], f2: [68, 92], w: [56, 3], w2: [69, 51] }, b: { p: [58, 54], s: [67, 30], f: [52, 92], f2: [68, 92], w: [82, 11], w2: [72, 54] }, knee: -1, elbow: 1, elbow2: -1, front: true, secs: 4 },
@@ -61,162 +61,216 @@ function joint(a: P, b: P, bone: number, side: number): P {
   return [(a[0] + b[0]) / 2 + (dy / d) * out, (a[1] + b[1]) / 2 - (dx / d) * out];
 }
 const mix = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const smooth = (from: number, to: number, x: number) => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 
 /** Flat colours, as in anime: in shadow, in light, and where the lamp shines most. */
 type Ink = [shadow: string, base: string, light: string];
-const SKIN: Ink = ["#c9785f", "#f7bd94", "#ffe3c4"];
-const TOP: Ink = ["#1746a8", "#2f86ff", "#8fd0ff"];
-const PANTS: Ink = ["#20265c", "#3f4aa0", "#7683e0"];
-const BOOT: Ink = ["#8fa3cf", "#eaf2ff", "#ffffff"];
+const SKIN: Ink = ["#d1836a", "#f6bf98", "#ffe0c2"];
+const TOP: Ink = ["#174bb5", "#2f86ff", "#7cc2ff"];
+const PANTS: Ink = ["#1b2150", "#323b82", "#4f5cb4"];
+const SHOE: Ink = ["#9fb2dc", "#f1f6ff", "#ffffff"];
 const STEEL: Ink = ["#4d6291", "#9db6e0", "#eef6ff"];
 const GOLD: Ink = ["#c46a1d", "#ffb834", "#fff0a8"];
 const BAG: Ink = ["#8e2b3c", "#e2574c", "#ff9a7a"];
 /** The far arm and leg, which are in the shade. */
-const shaded = ([shadow]: Ink): Ink => [shadow, shadow, shadow];
+const FAR = new Map<Ink, Ink>([
+  [SKIN, ["#9a5650", "#c27a66", "#c27a66"]],
+  [TOP, ["#0f3384", "#1b55c4", "#1b55c4"]],
+  [PANTS, ["#12173b", "#1e2458", "#1e2458"]],
+  [SHOE, ["#6478a8", "#a9bade", "#a9bade"]],
+]);
 const LINE = "#070a1e";
+const TRIM = "#8fe3ff";
+const HAIR: Ink = ["#191a44", "#2f3078", "#6aa8ff"];
 
-/** Half widths along a body part, in front of its bone and behind it. */
-type Shape = { front: number[]; back: number[] };
-const SHAPES = {
-  thigh: { front: [5.2, 6.2, 5.6, 4.2, 3.7], back: [5.6, 5.4, 4.6, 3.6, 3.3] },
-  calf: { front: [3.7, 3.4, 2.9, 2.4, 2.1], back: [3.3, 4.7, 4.2, 2.6, 2.2] },
-  upper: { front: [3.9, 4, 3.7, 3, 2.6], back: [3.9, 3.7, 3.3, 2.8, 2.5] },
-  lower: { front: [2.6, 3.1, 2.7, 2.1, 1.7], back: [2.5, 2.8, 2.4, 2, 1.7] },
-  side: { front: [3.6, 7.2, 5.6, 4.6, 5], back: [4.2, 6.2, 4.8, 4.8, 6.4] },
-  facing: { front: [8, 9.6, 7.4, 6.4, 7.6], back: [8, 9.6, 7.4, 6.4, 7.6] },
-} satisfies Record<string, Shape>;
+/** A slice across a body part: its middle, which way is its front, and how far it reaches to the front and back. */
+type Slice = { c: P; n: P; f: number; b: number };
 
-type Part = { path: Path2D; fill: string | CanvasGradient };
-
-/** A smooth shape along a curved bone, with a hard edge between light and shadow. */
-function part(pen: CanvasRenderingContext2D, a: P, b: P, shape: Shape, [shadow, base, light]: Ink, bend: P = [0, 0]): Part {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const d: P = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-  const n: P = [d[1], -d[0]];
-  const last = shape.front.length - 1;
-  const at = (i: number, wide: number): P => {
-    const t = i / last;
-    const c = 4 * t * (1 - t);
-    return [a[0] + d[0] * length * t + bend[0] * c + n[0] * wide, a[1] + d[1] * length * t + bend[1] * c + n[1] * wide];
-  };
-  const ring: P[] = [];
-  shape.front.forEach((w, i) => ring.push(at(i, w)));
-  const end = (shape.front[last] + shape.back[last]) / 2;
-  ring.push([b[0] + d[0] * end, b[1] + d[1] * end]);
-  for (let i = last; i >= 0; i--) ring.push(at(i, -shape.back[i]));
-  const start = (shape.front[0] + shape.back[0]) / 2;
-  ring.push([a[0] - d[0] * start, a[1] - d[1] * start]);
-
-  const path = new Path2D();
-  ring.forEach((q, i) => {
-    const half = mix(q, ring[(i + 1) % ring.length], 0.5);
-    if (!i) path.moveTo(...mix(ring[ring.length - 1], q, 0.5));
-    path.quadraticCurveTo(q[0], q[1], half[0], half[1]);
+const pick = (list: number[], t: number) => {
+  const x = Math.min(list.length - 1, Math.max(0, t * (list.length - 1))), i = Math.min(list.length - 2, Math.floor(x));
+  return list[i] + (list[i + 1] - list[i]) * (x - i);
+};
+function slices(count: number, at: (t: number) => P, front: number[], back: number[]): Slice[] {
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const t = i / count, a = at(Math.max(0, t - 0.02)), b = at(Math.min(1, t + 0.02)), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return { c: at(t), n: [(b[1] - a[1]) / d, (a[0] - b[0]) / d] as P, f: pick(front, t), b: pick(back, t) };
   });
-  path.closePath();
-  // The lamp is up in front. Turning a limb toward it moves the shadow's edge smoothly.
-  const wide = Math.max(...shape.front, ...shape.back);
-  const c: P = [(a[0] + b[0]) / 2 + bend[0] * 0.7, (a[1] + b[1]) / 2 + bend[1] * 0.7];
-  const facing = n[0] * 0.62 - n[1] * 0.78;
-  const way = facing < 0 ? -1 : 1;
-  const fill = pen.createLinearGradient(c[0] - n[0] * wide * way, c[1] - n[1] * wide * way, c[0] + n[0] * wide * way, c[1] + n[1] * wide * way);
-  const edge = 0.12 + 0.26 * Math.abs(facing);
-  const shine = 1.08 - 0.3 * Math.abs(facing);
-  fill.addColorStop(0, shadow);
-  fill.addColorStop(edge, shadow);
-  fill.addColorStop(edge + 0.02, base);
-  if (shine < 0.97) {
-    fill.addColorStop(shine, base);
-    fill.addColorStop(shine + 0.02, light);
-  } else fill.addColorStop(1, base);
-  return { path, fill };
+}
+/** Two bones drawn as one limb. The bend is round, so there is no hinge to see. */
+const limb = (a: P, k: P, b: P, front: number[], back: number[]) =>
+  slices(18, (t) => {
+    const u = t * 2, soft = 0.3;
+    if (u < 1 - soft) return mix(a, k, u);
+    if (u > 1 + soft) return mix(k, b, u - 1);
+    const v = (u - 1 + soft) / (2 * soft), from = mix(a, k, 1 - soft), to = mix(k, b, soft);
+    return mix(mix(from, k, v), mix(k, to, v), v);
+  }, front, back);
+
+/** A point on a slice: 1 is its front edge, 0 the middle and -1 the back edge. */
+const on = ({ c, n, f, b }: Slice, x: number): P => { const w = x * (x > 0 ? f : b); return [c[0] + n[0] * w, c[1] + n[1] * w]; };
+
+function curve(path: Path2D, points: P[], closed = false) {
+  if (closed) {
+    points.forEach((q, i) => {
+      if (!i) path.moveTo(...mix(points[points.length - 1], q, 0.5));
+      path.quadraticCurveTo(...q, ...mix(q, points[(i + 1) % points.length], 0.5));
+    });
+    path.closePath();
+    return path;
+  }
+  path.moveTo(...points[0]);
+  for (let i = 1; i < points.length - 1; i++) path.quadraticCurveTo(...points[i], ...(i === points.length - 2 ? points[i + 1] : mix(points[i], points[i + 1], 0.5)));
+  return path;
+}
+/** The shape of a body part. `caps` is how round its two ends are. */
+function shape(list: Slice[], caps: P = [0.8, 0.8]) {
+  const end = (s: Slice, way: number, cap: number): P => { const r = ((s.f + s.b) / 2) * cap * way; return [s.c[0] - s.n[1] * r, s.c[1] + s.n[0] * r]; };
+  const last = list[list.length - 1];
+  return curve(new Path2D(), [end(list[0], -1, caps[0]), ...list.map((s) => on(s, 1)), end(last, 1, caps[1]), ...list.map((s) => on(s, -1)).reverse()], true);
+}
+function stroke(pen: CanvasRenderingContext2D, path: Path2D, width: number, color = LINE) {
+  pen.strokeStyle = color;
+  pen.lineWidth = width;
+  pen.stroke(path);
+}
+const OUTLINE = 2;
+const LAMP: P = [0.52, -0.85];
+
+/** Colours a body part with a hard-edged shadow that wraps around it and follows the lamp as it turns. */
+function colour(pen: CanvasRenderingContext2D, path: Path2D, list: Slice[], [shadow, base, light]: Ink, heat = 0) {
+  pen.save();
+  pen.fillStyle = base;
+  pen.fill(path);
+  pen.clip(path);
+  for (const side of [1, -1]) {
+    const lit = (s: Slice) => side * (s.n[0] * LAMP[0] + s.n[1] * LAMP[1]);
+    pen.fillStyle = shadow;
+    pen.fill(curve(new Path2D(), [...list.map((s) => on(s, side * 1.5)), ...list.map((s) => on(s, side * (1 - 1.15 * Math.max(0, -lit(s))))).reverse()], true));
+    pen.fillStyle = light;
+    pen.fill(curve(new Path2D(), [...list.map((s) => on(s, side * 0.8)), ...list.map((s) => on(s, side * (0.8 - 0.42 * smooth(0.3, 0.9, lit(s))))).reverse()], true));
+  }
+  if (heat) {
+    // The working muscle warms up inside its own shape.
+    const mid = list[Math.floor(list.length * 0.3)], r = (mid.f + mid.b) * 1.25, [x, y] = mid.c;
+    const warm = pen.createRadialGradient(x, y, 0, x, y, r);
+    warm.addColorStop(0, `rgba(255,96,48,${0.85 * heat})`);
+    warm.addColorStop(0.55, `rgba(240,70,60,${0.5 * heat})`);
+    warm.addColorStop(1, "rgba(230,60,70,0)");
+    pen.fillStyle = warm;
+    pen.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  pen.restore();
+}
+/** A crease in the cloth, from one edge inward. */
+function crease(pen: CanvasRenderingContext2D, a: Slice, b: Slice, from: number, to: number, color: string) {
+  const path = new Path2D(), p = on(a, from), q = on(b, to);
+  path.moveTo(...p);
+  path.quadraticCurveTo(...mix(on(a, (from + to) / 2), q, 0.35), ...q);
+  stroke(pen, path, 0.9, color);
+}
+/** A rod or plate, for equipment. */
+function rod(pen: CanvasRenderingContext2D, a: P, b: P, r: number, color: Ink) {
+  const list = slices(4, (t) => mix(a, b, t), [r, r], [r, r]), path = shape(list);
+  stroke(pen, path, OUTLINE);
+  colour(pen, path, list, color);
 }
 
-/** Inks the outline of all the parts together, then colours them, so joints have no lines. */
-function ink(pen: CanvasRenderingContext2D, ...parts: Part[]) {
-  pen.strokeStyle = LINE;
-  pen.lineWidth = 2;
-  for (const { path } of parts) pen.stroke(path);
-  for (const { path, fill } of parts) {
-    pen.fillStyle = fill;
-    pen.fill(path);
-  }
-}
-const round = ([x, y]: P, r: number, fill: string): Part => {
-  const path = new Path2D();
-  path.arc(x, y, r, 0, 7);
-  return { path, fill };
+const fixed = (d: string) => (typeof Path2D === "undefined" ? (null as unknown as Path2D) : new Path2D(d));
+const SHOES = {
+  upper: fixed("M-2.9-3C-3.9-1-4 .8-3.5 2H7.8C8.3.6 7.2-.5 5.2-1 3.8-1.4 2.8-2.3 2.2-3.5Z"),
+  shade: fixed("M-3.8-1.5C-4 .8-3.8 2-3.5 2H7.8L7.9.9C4 1.2-.6.9-2-.4Z"),
+  sole: fixed("M-3.9 1.4H8.1C8.7 2.6 8.1 3.4 7.1 3.4H-2.9C-3.9 3.4-4.2 2.4-3.9 1.4Z"),
+  mark: fixed("M-.9 1.2 1.5-1.6 2.9-1.1 1.2 1.2Z"),
+  laces: fixed("M2.4-2.6 3.8-3M3.4-1.6 4.8-2.1"),
+};
+const HANDS = {
+  fist: fixed("M-3.4-2.2C-1.6-3.3 1.6-3.5 3-2.4 4-1.4 4 1.4 3 2.5 1.6 3.5-1.8 3.1-3.4 2.1Z"),
+  fistLines: fixed("M1.3-1.3H3.5M1.5.1H3.7M1.3 1.4H3.4M-1.8-2.6C0-2.9 1.5-2.2 1.2-.9 1-.1-.4-.1-1-.5"),
+  open: fixed("M-3.4-2C-1-2.9 1.4-2.9 3.2-2.3L6.4-1.4C7.3-1 7-.1 6.2-.1L6.8.5C7 1.2 6.4 1.6 5.7 1.5 5.4 2.3 4.4 2.4 3.6 2.2 1.6 2.9-1.6 2.6-3.4 1.9Z"),
+  openLines: fixed("M3.4-.6 6-.1M3.3.7 5.7 1.4M-.8-2.7C.6-3.9 2.4-4.2 3.2-3.7 3.6-3.2 2.4-2.8 1.8-2.1"),
+  flat: fixed("M-3.4-3.8C-1.4-4 .2-2.8 1.8-1.8 3.8-1.2 6.6-.6 6.8.5 6.9 1.3 6.2 1.6 5.4 1.6H-3.4C-4.6.6-4.4-2.6-3.4-3.8Z"),
+  flatLines: fixed("M2.6-.6 5.6.5M1.2.1 4.2 1.1"),
 };
 
-function glow(pen: CanvasRenderingContext2D, [x, y]: P, r: number, rgb: string, strength: number) {
-  const paint = pen.createRadialGradient(x, y, 0, x, y, r);
-  paint.addColorStop(0, `rgba(${rgb},${strength})`);
-  paint.addColorStop(1, `rgba(${rgb},0)`);
-  pen.fillStyle = paint;
-  pen.fillRect(x - r, y - r, r * 2, r * 2);
-}
+const LEG = { facing: [5.6, 5.9, 5.5, 4.7, 4.3, 4.5, 4.2, 3.3, 2.5], front: [5.4, 6.4, 6.2, 5.2, 4.7, 4.5, 4, 3.2, 2.4], back: [6.6, 6.5, 5.6, 4.6, 4, 5.3, 5, 3.6, 2.4] };
+const LIMB = { front: [3.7, 4.5, 4.2, 3.3, 2.9, 3.4, 3, 2.2, 1.9], back: [3.9, 4.3, 3.8, 3.1, 2.9, 3.3, 2.7, 2.1, 1.8] };
 
-/** Head, neck and spiky hair. Drawn standing and facing right (or facing us), then turned. `sway` moves the hair. */
-function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number) {
-  const shape = (d: string, fill: string): Part => ({ path: new Path2D(d), fill });
+/** Head, neck and hair. Drawn standing and turned a little to the right (or facing us), then tilted. `sway` moves the hair. */
+function head(pen: CanvasRenderingContext2D, neck: P, angle: number, front: boolean, sway: number, blink: boolean) {
   const k = (n: number, much: number) => (n + sway * much).toFixed(2);
+  const fill = (d: string, color: string) => { pen.fillStyle = color; pen.fill(new Path2D(d)); };
+  const line = (d: string, width: number, color = LINE) => stroke(pen, new Path2D(d), width, color);
+  const inked = (d: string, color: string) => { const path = new Path2D(d); stroke(pen, path, OUTLINE); pen.fillStyle = color; pen.fill(path); };
   pen.save();
   pen.translate(...neck);
   pen.rotate(angle);
-  ink(pen, shape("M-2.6 3V-6H2.6V3Z", SKIN[0]));
   if (front) {
-    ink(pen, shape("M-5.8-12C-5.8-5.5-2.5-2 0-2S5.8-5.5 5.8-12C5.8-18-5.8-18-5.8-12Z", SKIN[1]));
-    pen.fillStyle = "#fff";
-    pen.fill(new Path2D("M-4.6-9.6-1-8.9V-7.3L-3.6-7.4ZM4.6-9.6 1-8.9V-7.3L3.6-7.4Z"));
-    pen.fillStyle = "#1b7bff";
-    pen.fill(new Path2D("M-3.3-9.4H-1.7V-7.3H-3.3ZM3.3-9.4H1.7V-7.3H3.3Z"));
-    pen.strokeStyle = LINE;
-    pen.lineWidth = 0.9;
-    pen.stroke(new Path2D("M-5-10.4-1-9.3M5-10.4 1-9.3M-1-4.4H1.2"));
-    ink(pen, shape(`M-6.5-8 ${k(-10, 1)}-9.5-7.5-12 ${k(-11, 1.3)}-16-6.5-16.5 ${k(-7, 1.5)}-22-2-18.8 ${k(1, 1.6)}-24 3-18.8 ${k(8, 1.5)}-21.5 6.8-16 ${k(11, 1.3)}-15 7.5-11.8 ${k(9.5, 1)}-9 6.5-8 5.8-11.5 4-13.2 3-10.8 1.4-13.4-.4-10.2-2-13.4-3.8-11-4.8-13.2Z`, "#2b2a5e"));
-    pen.fillStyle = "#5fb8ff";
-    pen.fill(new Path2D("M-6-15.5-3-17.2 0-16 3-17.3 6-15.3 3-15.6 0-14.4-3-15.6Z"));
+    inked("M-2.7-5V.5C-2.5 2.4-1.2 3.8 0 4.8 1.2 3.8 2.5 2.4 2.7.5V-5Z", SKIN[1]);
+    line("M-3.6.2C-3 2.8-1.4 4.4 0 5.6 1.4 4.4 3 2.8 3.6.2", 1.3, TRIM);
+    fill("M-2.7-3C-1 0 1.6 0 2.7-3.2V-5H-2.7Z", SKIN[0]);
+    // Hair behind the face.
+    inked(`M-6-16C${k(-9.5, 1)}-13 ${k(-9, 1)}-8 ${k(-7.4, 1)}-4.5-6-5.5-5.5-6.5-5-8H5C5.5-6.5 6-5.5 ${k(7.4, 1)}-4.5 ${k(9, 1)}-8 ${k(9.5, 1)}-13 6-16Z`, HAIR[0]);
+    inked("M-5.8-9.5C-6.9-9.7-7-7-5.6-6.3M5.8-9.5C6.9-9.7 7-7 5.6-6.3", SKIN[1]);
+    inked("M-5.8-12C-6-7.5-4.6-4.2-2-2-.8-1.2.8-1.2 2-2 4.6-4.2 6-7.5 5.8-12 5-17-5-17-5.8-12Z", SKIN[1]);
+    fill("M5.8-12C6-7.5 4.6-4.2 2-2 1-1.3 0-1.3-.8-1.5 2.8-4 4.2-7.5 4-12Z", SKIN[0]);
+    for (const s of [-1, 1]) {
+      pen.save();
+      pen.scale(s, 1);
+      if (blink) line("M1.5-7.8C2.5-7 3.8-7 4.8-8", 1);
+      else {
+        fill("M1.4-8.7C2.4-9.8 4-9.8 4.9-8.9L4.5-7C3.5-6.3 2.2-6.5 1.7-7.2Z", "#fff");
+        fill("M2.2-9.4H4.2V-7.2C3.6-6.5 2.7-6.5 2.2-7.2Z", "#1b7bff");
+        fill("M2.7-8.7H3.7V-7.5H2.7Z", LINE);
+        line("M1.1-8.7C2.2-10 4.1-10.1 5.2-9", 1.1);
+      }
+      line("M1.3-10.9 4.8-11.4", 0.9, HAIR[0]);
+      pen.restore();
+    }
+    line("M.2-6.2.7-5.2-.1-5M-1.3-3.5C-.4-3.1.6-3.1 1.4-3.5", 0.7, "#8a4238");
+    inked(`M-6.2-9C${k(-9, 1)}-11 ${k(-9.8, 1.2)}-14 ${k(-9.6, 1.4)}-17-8.4-16.4-7.6-16.8-7-17.8 ${k(-7, 1.5)}-20 ${k(-5.6, 1.6)}-22 ${k(-3.4, 1.7)}-23.2-3.6-21.8-2.8-21-1.6-20.8 ${k(0, 1.7)}-22.6 ${k(2.6, 1.8)}-23.6 ${k(5.2, 1.8)}-23 3.9-22 4-20.9 4.8-20 ${k(7, 1.4)}-20.2 ${k(8.8, 1.4)}-19 ${k(9.6, 1.4)}-17 8.3-17.3 7.7-16.8 7.6-15.8 ${k(9.4, 1)}-14 ${k(8.8, 1)}-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 4.4-12 3.6-11 2.4-10.4 2.6-12 2-13.2 1-14-.2-12.4-1.4-11.2-3-10.2-2.6-11.6-2.8-12.8-3.4-13.6-5-12.6-5.9-11-6.2-9Z`, HAIR[1]);
+    fill("M7.6-15.8C9.4-14 8.8-11 6.2-9 6.2-11 5.6-12.6 4.6-13.6 5-16 4.4-18 3.4-19.6 5.4-19 7-17.5 7.6-15.8Z", HAIR[0]);
+    fill("M-6.8-15.4C-5.4-17.4-3.4-18.2-1.4-18.2L-2.4-16.8-.6-17.2C-3-16-4.8-15-6-13.4L-5.9-15.2Z", HAIR[2]);
+    line("M1-14C.6-16 .6-18 1.4-19.8M-3.4-13.6C-3.6-15-3-16.6-2-17.8", 0.7, HAIR[0]);
   } else {
-    ink(pen, shape("M-4.5-10C-4.5-4-1-2 2.4-1.8 4.2-1.8 5-3 5-4.8L6.6-6.4 5.7-8.5C5.8-10 5.6-12 5-14-1-18-5-16-4.5-10Z", SKIN[1]));
-    pen.fillStyle = SKIN[0];
-    pen.fill(new Path2D("M-4-8C-3-4-1-2.2 2-1.9L0-5Z"));
-    pen.fillStyle = "#fff";
-    pen.fill(new Path2D("M1.8-9.3 5.2-9.7 5-7.3 2.8-7.2Z"));
-    pen.fillStyle = "#1b7bff";
-    pen.fill(new Path2D("M3.4-9.5H5.1L5-7.2H3.5Z"));
-    pen.strokeStyle = LINE;
-    pen.lineWidth = 0.9;
-    pen.stroke(new Path2D("M1.4-9.6 5.5-10.2M3.4-3.9H5"));
-    ink(pen, shape(`M-1.5-3.5 ${k(-5.5, 0.8)}-2-4.6-5 ${k(-10.5, 1.2)}-4.8-6.8-8.2 ${k(-12.5, 1.6)}-10-7-12.4 ${k(-11.5, 1.8)}-17-5-16.4 ${k(-6, 2)}-22.5-.8-18.8 ${k(1.5, 1.8)}-23.5 3.4-18 ${k(8.5, 1.4)}-19.5 6.4-15 ${k(8.8, 1)}-12.5 5.8-11.6 3.8-13.6 3-10.4 1-12.6.4-9 -1-10.5-1.2-7Z`, "#2b2a5e"));
-    pen.fillStyle = "#5fb8ff";
-    pen.fill(new Path2D("M-5.5-14.5-2.5-16.6 1-15.6 4.5-16.5 5-15 1-14-2.5-15Z"));
+    inked("M-3.8 4C-3-.5-3-3-2.8-6L3-4C2.6-2 2.8 1 3.8 4Z", SKIN[1]);
+    fill("M-3.8 4C-3-.5-3-3-2.8-6L3-4C2.7-2.6 2.7-1.4 2.9-.2 1-.6-.8-1.4-1.8-2.6Z", SKIN[0]);
+    inked("M-4.6-11C-5-7.5-4.2-5.2-2.6-3.4-1.2-1.9 1.1-.9 2.6-.9 4-1 5-2.3 5.3-3.7L5.5-4.8 6.7-5.7C6.8-6.2 6.2-6.8 6-7.4 5.9-8.6 6.2-9.6 6-11.5 5-17-3.5-17-4.6-11Z", SKIN[1]);
+    fill("M-4.6-9C-4.7-7-4-5-2.6-3.4-1.2-1.9 1.1-.9 2.6-.9 3.4-1 4-1.4 4.4-2 1.6-2.2-.8-4.2-1.5-7Z", SKIN[0]);
+    if (blink) line("M1.9-7.6C2.9-6.9 4-6.9 5-7.6", 1);
+    else {
+      fill("M1.7-8.7C2.5-9.8 4.2-9.9 5.2-9L5-7C4-6.3 2.6-6.5 2-7.2Z", "#fff");
+      fill("M3-9.5H4.9L4.8-7.1C4.3-6.5 3.4-6.5 3-7.1Z", "#1b7bff");
+      fill("M3.6-8.8H4.5V-7.5H3.6Z", LINE);
+      fill("M3.1-9.2H3.8V-8.4H3.1Z", "#fff");
+      line("M1.3-8.5C2.2-10 4.3-10.2 5.4-9.2", 1.2);
+    }
+    line("M1.7-11 5.3-10.9", 1, HAIR[0]);
+    line("M3.1-3.3C3.8-3 4.4-3.1 4.9-3.5", 0.8, "#8a4238");
+    inked(`M6.3-11C7.6-12.8 7.7-15 6.6-16.8 ${k(8, 0.8)}-17 ${k(9.4, 1)}-16.6 ${k(10.4, 1.1)}-15.6 ${k(10.2, 1.2)}-18.6 ${k(7.8, 1.3)}-20.6 4.8-20.8 ${k(5.4, 1.5)}-21.9 ${k(6.4, 1.6)}-22.6 ${k(7.6, 1.7)}-22.8 ${k(3.6, 1.6)}-24.8 ${k(-1.6, 1.5)}-24-4.2-21 ${k(-5.6, 1.5)}-21.9 ${k(-7.2, 1.7)}-22 ${k(-8.8, 1.9)}-21.4-7.2-20.6-6.8-19.4-7-18.2 ${k(-8.6, 1.4)}-18.4 ${k(-10.2, 1.7)}-17.6 ${k(-11.4, 1.9)}-16.2-9.8-16.2-8.8-15.4-8.4-14.2 ${k(-9.9, 1.3)}-13.4 ${k(-10.9, 1.6)}-12 ${k(-11.2, 1.8)}-10.2-9.8-11.2-8.6-11-7.8-10.2 ${k(-8.6, 1)}-8.6 ${k(-8.8, 1.2)}-7 ${k(-8.2, 1.4)}-5.4-7.4-6.8-6.4-7.2-5.6-7 ${k(-5.9, 0.6)}-5.4 ${k(-5.5, 0.8)}-4 ${k(-4.6, 0.9)}-3-4.6-4.6-4-6-3.4-7.2-2.8-8.4-2.7-10-2-11.4-1.6-10-1.5-9-1.6-7.6-.6-8.8.1-10.4.5-12.2 1-11.4 1.4-10.6 1.5-9.6 2.3-10.8 2.8-12 3-13.4 3.9-12.8 4.5-12 4.9-11 5.3-12 5.4-13 5.4-14 5.9-13 6.2-12 6.3-11Z`, HAIR[1]);
+    fill("M-7-18.2C-6-14.8-4.6-12.6-3.4-7.2-4-6-4.6-4.6-4.6-3-5.5-4-5.9-5.4-5.6-7-6.4-7.2-7.4-6.8-8.2-5.4-8.8-7-8.6-8.6-7.8-10.2-8.6-11-9.8-11.2-11.2-10.2-10.9-12-9.9-13.4-8.4-14.2Z", HAIR[0]);
+    fill("M-4.6-17C-2.6-19.4 1.2-20 4.4-18.6L2.6-18.2 5.4-16.8C3-17.4 1-17.3-.8-16.6L.2-16C-1.6-15.8-3-15-4-13.6Z", HAIR[2]);
+    line("M.5-12.2C.2-14 .6-15.4 1.4-16.6M-4.2-21C-5-20-5.4-19-5.4-17.8M4.8-20.8C3.8-21-.4-21.4-1.6-20", 0.7, HAIR[0]);
+    // Ear, in front of the hair.
+    inked("M-3.3-8.2C-3.2-9.8-1-9.8-.9-8-.9-6.6-1.7-5.6-2.5-5.8Z", SKIN[1]);
+    line("M-2.4-8C-1.9-8.4-1.7-7.6-2.1-7", 0.7, SKIN[0]);
   }
   pen.restore();
 }
 
 /** Which parts glow as the ones doing the work. */
 const WORKS = { legs: "thigh", push: "arms chest", pull: "arms chest", hinge: "thigh hips", core: "belly", cardio: "", stretch: "" } as Record<string, string>;
+/** How far the far side of the body sits from the near side, because we see the hunter turned a little toward us. */
+const TURN = { shoulder: 2.3, hip: 1.5, foot: 2, hand: 1.5 };
 
-/** Draws one moment of a move in a 120 by 108 space that starts at (0, -8). */
-function paint(pen: CanvasRenderingContext2D, move: MoveId, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop }: Figure, t: number, time: number) {
-  const p = mix(a.p, b.p, t);
-  const s = mix(a.s, b.s, t);
-  const f = mix(a.f, b.f, t);
-  const w = mix(a.w, b.w, t);
-  const f2 = mix(a.f2 ?? a.f, b.f2 ?? b.f, t);
-  const w2 = mix(a.w2 ?? a.w, b.w2 ?? b.w, t);
-  const bend = (a.bend ?? 0) + ((b.bend ?? 0) - (a.bend ?? 0)) * t;
-  const work = WORKS[MOVES[move].slot] ?? "";
-  const effort = 0.35 + 0.65 * t;
-
-  // A flat poster shape behind the figure, and the training circle on the floor.
-  pen.fillStyle = "#0f2a63";
+/** A flat poster shape behind the figure, and the training circle on the floor. */
+function backdrop(pen: CanvasRenderingContext2D, time: number) {
+  pen.fillStyle = "#0c2152";
   pen.beginPath();
   pen.arc(60, 46, 46, 0, 7);
   pen.fill();
   pen.save();
   pen.clip();
-  pen.fillStyle = "#17408f";
+  pen.fillStyle = "#12336f";
   for (let i = -1; i < 6; i++) {
     const x = i * 26 + ((time * 7) % 26);
     pen.beginPath();
@@ -243,6 +297,34 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId, { a, b, knee = 1, kn
   pen.arc(0, 0, 45, 0, 7);
   pen.stroke();
   pen.restore();
+}
+
+/** Draws one moment of a move in a 120 by 108 space that starts at (0, -8). `when` gives how far along the move is, a little later for parts that follow. */
+function paint(pen: CanvasRenderingContext2D, move: MoveId | null, { a, b, knee = 1, knee2 = 1, elbow = -1, elbow2 = -1, front = false, prop, sweep = 0 }: Figure, when: (late: number) => number, time: number) {
+  const t = when(0), late = when(0.035);
+  const sides = front ? 0 : 1;
+  const marching = move === "march" || move === "steady";
+  const bob = marching || move === "stepjack" ? Math.sin(Math.PI * t) * 1.3 : 0;
+  const lift = ([x, y]: P): P => [x, y + bob];
+  const p = lift(mix(a.p, b.p, t));
+  const s = lift(mix(a.s, b.s, when(0.015)));
+  const aside = ([x, y]: P, by: number, up = 0): P => [x + by * sides, y - up * sides];
+  // Marching lowers one foot before it lifts the other.
+  const f = aside(mix(a.f, b.f, marching ? Math.max(0, t * 2 - 1) : t), -TURN.foot);
+  const f2 = aside(mix(a.f2 ?? a.f, b.f2 ?? b.f, marching ? Math.min(1, t * 2) : t), TURN.foot, 1);
+  const grip = move === "goblet" || prop === "bag" || prop === "band" ? 0 : prop === "wall" ? 0 : TURN.hand;
+  const swing = sweep * Math.sin(Math.PI * late);
+  const w = aside(lift(mix(a.w, b.w, late)), -grip);
+  const w2 = aside(lift(mix(a.w2 ?? a.w, b.w2 ?? b.w, late)), grip, prop === "wall" ? 2 : 1);
+  w[0] -= swing;
+  w2[0] += swing;
+  const bend = (a.bend ?? 0) + ((b.bend ?? 0) - (a.bend ?? 0)) * t;
+  const work = (move && WORKS[MOVES[move].slot]) ?? "";
+  const effort = 0.3 + 0.7 * t;
+  const breath = Math.sin(time * 2.3) * 0.35;
+  pen.lineJoin = pen.lineCap = "round";
+
+  if (move) backdrop(pen, time);
   const low = Math.min(f[0], f2[0], ...(w[1] > 84 ? [w[0]] : []), p[1] > 78 ? p[0] : 999);
   const high = Math.max(f[0], f2[0], ...(w[1] > 84 ? [w[0]] : []), p[1] > 78 ? s[0] : 0);
   pen.fillStyle = "#020617";
@@ -250,11 +332,14 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId, { a, b, knee = 1, kn
   pen.ellipse((low + high) / 2 + 2, 94.5, (high - low) / 2 + 9, 2.8, 0, 0, 7);
   pen.fill();
 
-  const rod = (x1: number, y1: number, x2: number, y2: number, r: number, color: Ink) =>
-    part(pen, [x1, y1], [x2, y2], { front: [r, r], back: [r, r] }, color);
+  const pole = (x1: number, y1: number, x2: number, y2: number, r: number, color: Ink) => rod(pen, [x1, y1], [x2, y2], r, color);
+  const dim: Ink = [STEEL[0], STEEL[0], STEEL[0]];
   if (prop === "chair") {
-    ink(pen, rod(31, 76, 31, 92, 1.4, shaded(STEEL)), rod(28, 46, 28, 92, 1.7, STEEL), rod(48, 76, 48, 92, 1.7, STEEL));
-    ink(pen, rod(28, 75, 49, 75, 2.6, GOLD), rod(28, 47, 28, 60, 2.5, GOLD));
+    pole(31, 76, 31, 92, 1.4, dim);
+    pole(28, 46, 28, 92, 1.7, STEEL);
+    pole(48, 76, 48, 92, 1.7, STEEL);
+    pole(28, 75, 49, 75, 2.6, GOLD);
+    pole(28, 47, 28, 60, 2.5, GOLD);
   }
   if (prop === "wall") {
     pen.fillStyle = "#2c4f95";
@@ -264,87 +349,251 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId, { a, b, knee = 1, kn
     pen.fillStyle = "#1b356d";
     for (let i = 0; i < 7; i++) {
       pen.fillRect(97.5, i * 15 - 2, 23, 1.2);
-      pen.fillRect(i % 2 ? 105 : 112, i * 15 - 2, 1.2, 15);
+      pen.fillRect(i % 2 ? 105 : 112, i * 15 - 2, 1.2, i === 6 ? 6 : 15);
     }
     pen.fillStyle = LINE;
     pen.fillRect(94, -8, 1, 102);
   }
-  if (prop === "bar") ink(pen, rod(40, -8, 40, 7, 1.3, shaded(STEEL)), rod(86, -8, 86, 7, 1.3, shaded(STEEL)), rod(36, 7, 90, 7, 2, STEEL));
-  if (prop === "band") ink(pen, rod(114, 18, 114, 92, 2, STEEL));
+  if (prop === "bar") {
+    pole(40, -8, 40, 7, 1.3, dim);
+    pole(86, -8, 86, 7, 1.3, dim);
+    pole(36, 7, 90, 7, 2, STEEL);
+  }
+  if (prop === "band") pole(114, 18, 114, 92, 2, STEEL);
 
   const up = Math.atan2(s[0] - p[0], p[1] - s[1]);
-  const apart = front ? 1 : 0;
-  const shoulder = (side: number): P => [s[0] + Math.cos(up) * 8 * side * apart, s[1] + Math.sin(up) * 8 * side * apart + 1];
-  const hip = (side: number): P => [p[0] + Math.cos(up) * 3.8 * side * apart, p[1] + Math.sin(up) * 3.8 * side * apart];
-  const tone = (color: Ink, far: boolean) => (far && !front ? shaded(color) : color);
+  const across = (side: number, wide: number, turned: number): P => (front ? [Math.cos(up) * wide * side, Math.sin(up) * wide * side] : [turned * side, 0]);
+  const shoulder = (side: number): P => { const [x, y] = across(side, 7.8, TURN.shoulder); return [s[0] + x + Math.sin(-up) * 2, s[1] + y + Math.cos(up) * 2]; };
+  const hip = (side: number): P => { const [x, y] = across(side, 3.8, TURN.hip); return [p[0] + x, p[1] + y]; };
+  const tone = (color: Ink, far: boolean) => (far && !front ? FAR.get(color)! : color);
 
-  /** Warms up a part that is working. */
-  const hot = (from: P, to: P, on: boolean, r = 9) => {
-    if (!on) return;
-    pen.globalCompositeOperation = "lighter";
-    for (const k of [0.25, 0.5, 0.75]) glow(pen, mix(from, to, k), r, "255,70,30", 0.34 * effort);
-    pen.globalCompositeOperation = "source-over";
+  const legOf = (q: P, from: P, side: number) => {
+    // From the front, a bent knee points at us, so the leg looks almost straight.
+    const bone = front ? Math.min(THIGH, Math.hypot(q[0] - from[0], q[1] - from[1]) * 0.501) : THIGH;
+    const first = joint(from, q, bone, side), far = Math.hypot(q[0] - first[0], q[1] - first[1]) || 1;
+    const shin: P = [(q[0] - first[0]) / far, (q[1] - first[1]) / far];
+    // Standing, the shoe is flat and rolls onto its toes as it lifts. Otherwise it follows the shin.
+    const rise = Math.max(0, 90 - q[1]);
+    const rolled = Math.asin(Math.min(0.95, rise / 7.8)), free = Math.atan2(-shin[0], shin[1]);
+    const loose = front ? 0 : Math.max(smooth(6, 14, rise), 1 - smooth(0.35, 0.65, shin[1]));
+    const turn = front ? 0 : rolled + (free - rolled) * loose;
+    const drop = Math.max(7.1 * Math.sin(turn), -2.9 * Math.sin(turn)) + 3.4 * Math.max(0, Math.cos(turn));
+    const ankle: P = [q[0], Math.min(q[1], q[1] > 78 ? 94 - drop : q[1])];
+    return { ankle, turn, list: limb(from, joint(from, ankle, bone, side), ankle, ...(front ? [LEG.facing, LEG.facing] as const : [LEG.front, LEG.back] as const)) };
   };
-  const leg = (q: P, from: P, side: number, dir: number, far: boolean) => {
-    const k = joint(from, q, THIGH, side);
-    // Shoes point forward on the floor, and follow the shin in the air.
-    const toe: P = q[1] > 82 ? [q[0] + 6.5 * dir, Math.max(q[1] + 0.5, 91.3)] : [q[0] + 5.5 * dir, q[1] + 3.5];
-    ink(pen, part(pen, k, q, SHAPES.calf, tone(PANTS, far)), part(pen, from, k, SHAPES.thigh, tone(PANTS, far)));
-    hot(from, k, work.includes("thigh"));
-    ink(pen, part(pen, [q[0] - 0.8 * dir, q[1] + 0.3], toe, dir > 0 ? { front: [2.8, 2.5, 1.9], back: [2.6, 2.2, 1.9] } : { front: [2.6, 2.2, 1.9], back: [2.8, 2.5, 1.9] }, tone(BOOT, far)));
+  const shoe = ({ ankle, turn }: ReturnType<typeof legOf>, way: number, far: boolean) => {
+    const [shadow, base] = tone(SHOE, far);
+    pen.save();
+    pen.translate(...ankle);
+    pen.rotate(turn);
+    if (front) pen.scale(way * 0.72, 1);
+    stroke(pen, SHOES.upper, OUTLINE);
+    stroke(pen, SHOES.sole, OUTLINE);
+    for (const [path, color] of [[SHOES.upper, base], [SHOES.shade, shadow], [SHOES.mark, tone(TOP, far)[1]], [SHOES.sole, far && !front ? "#2c7fa8" : TRIM]] as const) {
+      pen.fillStyle = color;
+      pen.fill(path);
+    }
+    stroke(pen, SHOES.laces, 0.7, shadow);
+    pen.restore();
   };
-  const arm = (q: P, from: P, side: number, far: boolean) => {
-    const e = joint(from, q, ARM, side);
-    const skin = tone(SKIN, far);
-    ink(pen, round(q, 2.8, skin[1]), part(pen, e, q, SHAPES.lower, skin), part(pen, from, e, SHAPES.upper, skin));
-    hot(from, e, work.includes("arms"), 7);
-    ink(pen, part(pen, mix(e, q, 0.68), mix(e, q, 0.84), { front: [2.3, 2.3], back: [2.3, 2.3] }, tone(GOLD, far)));
+  const trousers = (list: Slice[], path: Path2D, far: boolean, heat: number) => {
+    const ink = tone(PANTS, far);
+    colour(pen, path, list, ink, heat);
+    const dark = far && !front ? "#0b0f2b" : "#12173f";
+    crease(pen, list[9], list[8], -0.95, 0.1, dark);
+    crease(pen, list[10], list[11], -0.95, -0.15, dark);
+    crease(pen, list[2], list[4], 0.95, 0.15, dark);
+    crease(pen, list[15], list[14], 0.95, 0.05, dark);
+    // A stripe down the side, and the cuff.
+    stroke(pen, curve(new Path2D(), list.slice(3, 17).map((q) => on(q, -0.12))), 1.1, far && !front ? "#2c7fa8" : TRIM);
+    const cuff = list.slice(16), edge = shape(cuff, [0.1, 0.2]);
+    pen.fillStyle = dark;
+    pen.fill(edge);
+  };
+  const armOf = (q: P, from: P, side: number) => {
+    // From the front, elbows always point away from the body.
+    const out = front ? Math.sign(from[0] - s[0]) || 1 : 0, ways = [joint(from, q, ARM, side), joint(from, q, ARM, -side)];
+    const e = out && (ways[1][0] - ways[0][0]) * out > 0 ? ways[1] : ways[0], list = limb(from, e, mix(e, q, 0.86), LIMB.front, LIMB.back);
+    const sleeve = list.slice(0, 7).map((c) => ({ ...c, f: c.f + 0.5, b: c.b + 0.5 }));
+    return { q, e, list, sleeve, path: shape(list), cloth: shape(sleeve, [0.9, 0.15]) };
+  };
+  const flat = (q: P) => q[1] > 86 || prop === "wall";
+  const arm = ({ q, e, list, sleeve, path, cloth }: ReturnType<typeof armOf>, far: boolean) => {
+    const skin = tone(SKIN, far), blue = tone(TOP, far);
+    // Near the shoulder there is no line, so the arm grows out of the body.
+    const edges = (of: Slice[], from: number) => { for (const x of [1, -1]) stroke(pen, curve(new Path2D(), of.slice(from).map((c) => on(c, x))), OUTLINE); };
+    const kind = flat(q) ? "flat" : prop || marching || move === "climber" ? "fist" : "open";
+    pen.save();
+    pen.translate(...q);
+    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : Math.atan2(q[1] - e[1], q[0] - e[0]));
+    // Thumbs point forward or up.
+    if (kind !== "flat" && q[0] < e[0]) pen.scale(1, -1);
+    stroke(pen, HANDS[kind], OUTLINE);
+    pen.restore();
+    edges(list, 5);
+    pen.save();
+    pen.translate(...q);
+    pen.rotate(kind === "flat" ? (prop === "wall" ? -Math.PI / 2 : 0) : Math.atan2(q[1] - e[1], q[0] - e[0]));
+    if (kind !== "flat" && q[0] < e[0]) pen.scale(1, -1);
+    pen.fillStyle = skin[1];
+    pen.fill(HANDS[kind]);
+    stroke(pen, HANDS[`${kind}Lines`], 0.8, skin[0] === SKIN[0] ? "#a95a4a" : "#7c3f40");
+    pen.restore();
+    colour(pen, path, list, skin);
+    crease(pen, list[10], list[11], 0.9, 0.2, skin[0]);
+    // Wrist wrap.
+    const wrap = list.slice(15).map((c) => ({ ...c, f: c.f + 0.4, b: c.b + 0.4 })), band = shape(wrap, [0.1, 0.1]);
+    stroke(pen, band, 1.2);
+    colour(pen, band, wrap, far && !front ? [GOLD[0], GOLD[0], GOLD[0]] : GOLD);
+    // Sleeve, with a bright hem.
+    edges(sleeve, 2);
+    const hem = curve(new Path2D(), [1.05, 0.4, -0.4, -1.05].map((x) => on(sleeve[6], x)));
+    stroke(pen, hem, OUTLINE + 0.6);
+    colour(pen, cloth, sleeve, blue, work.includes("arms") ? effort : 0);
+    crease(pen, sleeve[4], sleeve[3], -0.9, 0, blue[0]);
+    stroke(pen, hem, 1.1, far && !front ? "#2c7fa8" : TRIM);
+  };
+  const dumbbell = (q: P) => {
+    pole(q[0] - 7, q[1], q[0] + 7, q[1], 1.2, STEEL);
+    for (const x of [-7, 7]) pole(q[0] + x, q[1] - 2.4, q[0] + x, q[1] + 2.4, 2.4, GOLD);
   };
 
-  arm(w2, shoulder(1), elbow2, true);
-  leg(f2, hip(1), knee2, 1, true);
-  const hunch: P = [0, bend];
-  const neck: P = [s[0] + Math.sin(up) * 2, s[1] - Math.cos(up) * 2];
-  const sway = Math.sin(time * 3.2) * 0.9;
-  if (front) leg(f, hip(-1), knee, -1, false);
-  else head(pen, [neck[0], neck[1] - bend * 0.25], up > 0 ? up * 0.82 + bend * 0.03 : up, false, sway);
-  ink(pen, part(pen, s, p, front ? SHAPES.facing : SHAPES.side, TOP, hunch));
-  hot(s, mix(s, p, 0.6), work.includes("chest"), 10);
-  hot(mix(s, p, 0.45), p, work.includes("belly"), 10);
-  hot(mix(s, p, 0.9), p, work.includes("hips"), 10);
-  // A stripe along the vest.
-  pen.strokeStyle = "#dff5ff";
-  pen.lineWidth = 1.3;
-  pen.beginPath();
-  const top = mix(s, p, 0.12);
-  const hem = mix(s, p, 0.86);
-  pen.moveTo(...top);
-  pen.quadraticCurveTo((top[0] + hem[0]) / 2, (top[1] + hem[1]) / 2 + bend * 1.6, ...hem);
-  pen.stroke();
-  if (front) head(pen, neck, up, true, sway);
-  else leg(f, hip(-1), knee, 1, false);
+  const farArm = armOf(w2, shoulder(1), elbow2), nearArm = armOf(w, shoulder(-1), elbow);
+  const farLeg = legOf(f2, hip(1), knee2), nearLeg = legOf(f, hip(-1), knee);
+  const pair = prop === "weight" && move !== "goblet";
+
+  if (!front) {
+    for (const path of [farArm.path, farArm.cloth]) stroke(pen, path, OUTLINE);
+    if (pair) dumbbell(w2);
+    arm(farArm, true);
+    const path = shape(farLeg.list);
+    stroke(pen, path, OUTLINE);
+    shoe(farLeg, 1, true);
+    trousers(farLeg.list, path, true, 0);
+  }
+
+  // Body: chest, waist and seat have their own curves. The hunch bends the spine.
+  const tail: P = [p[0] + Math.sin(-up) * 3, p[1] + Math.cos(up) * 3];
+  const body = slices(14, (x) => { const c = mix(s, tail, x); return [c[0], c[1] + bend * 4 * x * (1 - x)]; },
+    front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.4, 6 + breath, 7.4 + breath, 6.7, 5.4, 4.9, 5.4, 5.6],
+    front ? [4.5, 8.6, 9.4 + breath, 8.6, 7.2, 6.4, 6.9, 7.6] : [3.8, 5.7, 6.1, 5.3, 4.3, 4.3, 6, 6.7]);
+  const torso = shape(body, [0.25, 0.5]);
+  // On the back, the head rests on the floor instead of sinking into it.
+  const lying = smooth(1.1, 1.5, -up);
+  const neck: P = [s[0] + Math.sin(up) * 1.5, s[1] - Math.cos(up) * 1.5 - bend * 0.1 - lying * 3];
+  const sway = Math.sin(time * 2.8) * 0.5 + (when(0.09) - t) * 7;
+  const tilt = (up > 0 ? up * 0.74 + bend * 0.03 : up * (1 - lying * 0.14)) + Math.sin(time * 1.3) * 0.015;
+  if (!front) head(pen, neck, tilt, false, sway, time % 3.7 > 3.58);
+
+  const arms = front ? [farArm, nearArm] : [nearArm];
+  for (const { cloth } of arms) stroke(pen, cloth, OUTLINE);
+  stroke(pen, torso, OUTLINE);
+  // From the front, raised arms go behind the head and lowered ones in front of the body.
+  const raised = ({ q }: (typeof arms)[number]) => q[1] < s[1];
+  if (front) for (const one of arms.filter(raised)) arm(one, false);
+  colour(pen, torso, body, TOP, work.includes("chest") ? effort : 0);
+  pen.save();
+  pen.clip(torso);
+  if (front) {
+    stroke(pen, curve(new Path2D(), body.slice(0, 12).map((c) => on(c, 0))), 1, TRIM);
+    for (const x of [1, -1]) {
+      stroke(pen, curve(new Path2D(), [on(body[4], x * 0.1), on(body[5], x * 0.45), on(body[3], x * 0.9)]), 0.9, TOP[0]);
+      pen.fillStyle = TOP[0];
+      pen.fill(curve(new Path2D(), [on(body[3], x * 1.2), on(body[6], x * 0.72), on(body[11], x * 0.64), on(body[12], x * 1.4)], true));
+    }
+  } else {
+    // A darker panel along the side, a chest line and folds at the waist.
+    pen.fillStyle = TOP[0];
+    pen.fill(curve(new Path2D(), [on(body[3], -0.5), on(body[6], 0.12), on(body[13], 0.05), on(body[13], -1.5), on(body[6], -1.4)], true));
+    stroke(pen, curve(new Path2D(), [on(body[2], 0), on(body[5], 0.14), on(body[9], 0.12), on(body[13], 0.05)]), 1, TRIM);
+    stroke(pen, curve(new Path2D(), [on(body[3], 1), on(body[5], 0.85), on(body[6], 0.35)]), 0.9, TOP[0]);
+    crease(pen, body[9], body[8], 1, 0.35, TOP[0]);
+    crease(pen, body[11], body[10], 1, 0.45, TOP[0]);
+  }
+  if (work.includes("belly")) {
+    const [x, y] = on(body[8], 0.2), warm = pen.createRadialGradient(x, y, 0, x, y, 11);
+    warm.addColorStop(0, `rgba(255,96,48,${0.85 * effort})`);
+    warm.addColorStop(1, "rgba(230,60,70,0)");
+    pen.fillStyle = warm;
+    pen.fillRect(x - 11, y - 11, 22, 22);
+  }
+  pen.restore();
+  if (!front) {
+    const collar = curve(new Path2D(), [1.15, 0.4, -0.4, -1.1].map((x) => on(body[0], x)));
+    stroke(pen, collar, 3.4);
+    stroke(pen, collar, 1.6, TRIM);
+  }
+  if (front) head(pen, neck, up, true, sway, time % 3.7 > 3.58);
+
+  // Hips and legs are one shape. The belt sits on top of the shirt.
+  const seat = body.slice(10), pelvis = shape(seat, [0.1, 0.7]);
+  const legs = front ? [{ leg: farLeg, way: 1 }, { leg: nearLeg, way: -1 }] : [{ leg: nearLeg, way: 1 }];
+  const paths = legs.map(({ leg }) => shape(leg.list));
+  for (const path of [pelvis, ...paths]) stroke(pen, path, OUTLINE);
+  for (const { leg, way } of legs) shoe(leg, way, false);
+  colour(pen, pelvis, seat, PANTS);
+  const belt = curve(new Path2D(), [1, 0.4, -0.4, -1].map((x) => on(seat[0], x)));
+  legs.forEach(({ leg }, i) => trousers(leg.list, paths[i], false, work.includes("thigh") ? effort : 0));
+  stroke(pen, belt, 3.8);
+  stroke(pen, belt, 2, "#8a4a25");
+  const buckle = new Path2D(), [bx, by] = on(seat[0], front ? 0 : 0.62);
+  buckle.arc(bx, by, 1.5, 0, 7);
+  stroke(pen, buckle, 1.4);
+  pen.fillStyle = GOLD[1];
+  pen.fill(buckle);
 
   if (prop === "band") {
-    for (const [width, color] of [[3.4, LINE], [1.8, "#ffb834"]] as const) {
-      pen.strokeStyle = color;
-      pen.lineWidth = width;
-      pen.beginPath();
-      pen.moveTo(...w);
-      pen.lineTo(114, 36);
-      pen.stroke();
-    }
+    const line = new Path2D();
+    line.moveTo(...w);
+    line.lineTo(114, 36);
+    stroke(pen, line, 3.4);
+    stroke(pen, line, 1.8, GOLD[1]);
   }
   if (prop === "bag") {
-    pen.strokeStyle = "#ffcf73";
-    pen.lineWidth = 1.5;
-    pen.beginPath();
-    pen.arc(w[0], w[1] + 3, 3.5, Math.PI, 0);
-    pen.stroke();
-    ink(pen, part(pen, [w[0], w[1] + 7], [w[0], w[1] + 15], { front: [6, 7.5, 7], back: [6, 7.5, 7] }, BAG));
+    const strap = new Path2D();
+    strap.arc(w[0], w[1] + 3, 3.5, Math.PI, 0);
+    stroke(pen, strap, 3);
+    stroke(pen, strap, 1.5, "#ffcf73");
+    const list = slices(6, (x) => [w[0], w[1] + 6 + x * 11], [5, 7, 7.5, 7.5, 7], [5, 7, 7.5, 7.5, 7]), path = shape(list, [0.3, 0.3]);
+    stroke(pen, path, OUTLINE);
+    colour(pen, path, list, BAG);
+    const pocket = new Path2D();
+    pocket.roundRect(w[0] - 4.5, w[1] + 11, 9, 5.5, 1.5);
+    stroke(pen, pocket, 1, BAG[0]);
   }
-  if (prop === "weight") ink(pen, rod(w[0] - 6, w[1], w[0] + 6, w[1], 1.3, STEEL));
-  arm(w, shoulder(-1), elbow, false);
-  if (prop === "weight") for (const x of [-7, 7]) ink(pen, part(pen, [w[0] + x, w[1] - 2.2], [w[0] + x, w[1] + 2.2], { front: [2.6, 2.6], back: [2.6, 2.6] }, GOLD));
+  if (prop === "weight") dumbbell(w);
+  for (const one of arms) if (!front || !raised(one)) arm(one, false);
+}
+
+/** Keeps drawing while the canvas is on the screen. `view` is the part of the drawing to show: left, top and width. Returns how to stop. */
+function play(canvas: HTMLCanvasElement, [left, top, wide]: number[], tall: number, draw: (pen: CanvasRenderingContext2D, time: number) => void) {
+  const pen = canvas.getContext("2d")!;
+  const began = performance.now();
+  let frame = 0;
+  function tick(now: number) {
+    const width = Math.round(canvas.clientWidth * Math.min(3, devicePixelRatio || 1)), height = Math.round(width * tall);
+    if (width) {
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const unit = width / wide;
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, width, height);
+      pen.setTransform(unit, 0, 0, unit, -left * unit, -top * unit);
+      draw(pen, (now - began) / 1000);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  const watch = new IntersectionObserver(([entry]) => {
+    cancelAnimationFrame(frame);
+    if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+  });
+  watch.observe(canvas);
+  return () => {
+    watch.disconnect();
+    cancelAnimationFrame(frame);
+  };
 }
 
 /**
@@ -353,43 +602,27 @@ function paint(pen: CanvasRenderingContext2D, move: MoveId, { a, b, knee = 1, kn
  */
 export function MoveFigure({ move, at, className = "" }: { move: MoveId; /** Holds one moment, from 0 to 1. */ at?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = ref.current!;
-    const pen = canvas.getContext("2d")!;
-    const figure = FIGURES[move];
-    const began = performance.now();
-    let frame = 0;
-    function tick(now: number) {
-      const scale = Math.min(3, devicePixelRatio || 1);
-      const width = Math.round(canvas.clientWidth * scale);
-      if (width) {
-        if (canvas.width !== width) {
-          canvas.width = width;
-          canvas.height = Math.round(width * 0.9);
-        }
-        const unit = width / 120;
-        pen.setTransform(1, 0, 0, 1, 0, 0);
-        pen.clearRect(0, 0, canvas.width, canvas.height);
-        pen.setTransform(unit, 0, 0, unit, 0, 8 * unit);
-        const time = (now - began) / 1000;
-        // Eases in and out, with a short pause at each end.
-        const t = at ?? Math.min(1, Math.max(0, 0.5 - 0.58 * Math.cos(((time / (figure.secs ?? 2.2)) % 1) * 2 * Math.PI)));
-        paint(pen, move, figure, t, time);
-      }
-      frame = requestAnimationFrame(tick);
-    }
-    // Rests while it is off the screen.
-    const watch = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
-    });
-    watch.observe(canvas);
-    return () => {
-      watch.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [move, at]);
-
+  useEffect(() => play(ref.current!, [0, -8, 120], 0.9, (pen, time) => {
+    const figure = FIGURES[move], turn = time / (figure.secs ?? 2.2);
+    // Eases in and out, with a short pause at each end. Parts that follow are asked for a little late.
+    paint(pen, move, figure, (late) => at ?? Math.min(1, Math.max(0, 0.5 - 0.58 * Math.cos((turn - late) * 2 * Math.PI))), time);
+  }), [move, at]);
   return <canvas ref={ref} aria-hidden className={`move-figure aspect-[10/9] ${className}`} />;
+}
+
+const FACING: Pose = { p: [60, 54], s: [60, 28], f: [54, 92], f2: [66, 92], w: [44, 53], w2: [76, 53] };
+
+/** The hunter standing and facing us, breathing. Anything inside is drawn on top, in the same space. */
+export function StandingHunter({ className = "", children }: { className?: string; children?: React.ReactNode }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return play(ref.current!, [34, -2, 52], 100 / 52, (pen, time) => paint(pen, null, { a: FACING, b: FACING, knee: -1, elbow: 1, elbow2: -1, front: true }, () => 0, still ? 0 : time));
+  }, []);
+  return (
+    <div aria-hidden className={`relative aspect-[52/100] ${className}`}>
+      <canvas ref={ref} className="size-full" />
+      <svg viewBox="34 -2 52 100" className="absolute inset-0 size-full">{children}</svg>
+    </div>
+  );
 }

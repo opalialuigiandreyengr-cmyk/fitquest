@@ -940,3 +940,8 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 @media (prefers-reduced-motion: reduce) { .mood[aria-pressed="true"] svg { animation: none; } }
 .mood-none { display: block; width: 0.6rem; height: 0.6rem; margin: 1rem auto 0.9rem; transform: rotate(45deg); background: #21407c; }
 .mood { font-size: min(1.0625rem, 4.3vw); }
+
+/* Body measurements */
+.part { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 0.5rem; min-height: 3rem; padding: 0.35rem 0.75rem; text-align: left; cursor: pointer; background: #0a1738; border: 2px solid var(--color-line); border-left-width: 5px; transition: transform 140ms var(--ease-out-strong); }
+.part:active { transform: scale(0.97); }
+.part[aria-pressed="true"] { border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }

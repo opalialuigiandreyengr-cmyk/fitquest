@@ -111,9 +111,18 @@ Update this file whenever a step is finished.
   workouts over six weeks once there are three days on each side. Never sent to the coach. A note that sounds urgent, or
   four low days in a week, shows where to get help (`urgentNote` in `lib/coach.ts`).
 
+- Body measurements (`/progress/body`, from the Progress tab): waist, chest, hips and arm in cm, with where to put the tape,
+  a chart for each and a list to remove mistakes from. The waist also shows the aim of under half the height (the UK's NICE
+  guidance). Kept on the hero's document (`measured`), so no new rules need publishing. Off for pregnancy, breastfeeding
+  and eating disorder history. No XP for it.
+
+- The exercise hunter (`components/art/move-figure.tsx`) has one-piece limbs, a face, hands, clothes and shoes, and is turned a
+  little toward us. Hands and hair follow late, feet roll, and it breathes and blinks. `StandingHunter` is the same
+  hunter facing us, used by the measuring tape.
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Body measurements, fasting timer, data export.
+2. Fasting timer, data export.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

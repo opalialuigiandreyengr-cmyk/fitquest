@@ -10,7 +10,8 @@ import { paceText } from "@/components/targets";
 import { Panel, PanelTitle } from "@/components/ui";
 import { WeightChart } from "@/components/weight-chart";
 import { WorkoutLog } from "@/components/workout-log";
-import { goalLabel, goalOf, journeyOf } from "@/lib/body";
+import { goalLabel, goalOf, journeyOf, showsBmi } from "@/lib/body";
+import { formatDay } from "@/lib/date";
 import { weekStart } from "@/lib/feats";
 import { QUESTS_PER_STAT } from "@/lib/quests";
 
@@ -37,6 +38,7 @@ export default function ProgressPage() {
       <Rows>
         <RowLink href="/progress/report" icon="record" label="Weekly report" value={weekStart(day) === day && startedOn < day ? "Last week is ready" : "This week so far"} />
         <RowLink href="/progress/calendar" icon="calendar" label="Calendar" value="Look back at any day" />
+        {showsBmi(profile) && <RowLink href="/progress/body" icon="tape" label="Body measurements" value={hero.measured?.length ? `Last on ${formatDay(hero.measured.at(-1)!.day)}` : "Waist, chest and more"} />}
       </Rows>
 
       <BodyStatusPanel />
