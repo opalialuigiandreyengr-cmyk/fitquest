@@ -93,9 +93,14 @@ Update this file whenever a step is finished.
   twice. A real-life reward can be undone on the same day. Kept on the hero's document (`shop`). Undoing a quest after
   spending its gold can take gold below zero, so nobody can make free gold.
 
+- Weekly report (`/progress/report`, from the Progress tab): a score, the strongest habit and one to work on, a grid of the
+  daily quests, workouts, streak days, meals, water and the 7-day average weight, Monday to Sunday, back to the first week.
+  Made from the saved days by `lib/report.ts`, without AI. Today only counts for what is already cleared, and only whole
+  weeks are compared. Calories and weight are left out for pregnancy, breastfeeding and eating disorder history.
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
+2. Calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

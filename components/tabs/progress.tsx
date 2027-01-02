@@ -4,16 +4,19 @@ import Link from "next/link";
 import { JourneyMap } from "@/components/art/journey-map";
 import { BodyStatusPanel } from "@/components/body-status";
 import { useGame } from "@/components/game";
+import { Rows, RowLink } from "@/components/rows";
 import { StatRadar } from "@/components/stat-radar";
 import { paceText } from "@/components/targets";
 import { Panel, PanelTitle } from "@/components/ui";
 import { WeightChart } from "@/components/weight-chart";
 import { WorkoutLog } from "@/components/workout-log";
 import { goalLabel, goalOf, journeyOf } from "@/lib/body";
+import { weekStart } from "@/lib/feats";
 import { QUESTS_PER_STAT } from "@/lib/quests";
 
 export default function ProgressPage() {
-  const { profile, progress, targets, startWeightKg, goalFromKg } = useGame().hero;
+  const { day, hero } = useGame();
+  const { profile, progress, targets, startWeightKg, goalFromKg, startedOn } = hero;
   const keeping = goalOf(profile) === "fit";
   const journey = keeping ? 1 : journeyOf(goalFromKg ?? startWeightKg, profile.weightKg, profile.goalWeightKg);
   const change = Math.round((profile.weightKg - startWeightKg) * 10) / 10;
@@ -30,6 +33,10 @@ export default function ProgressPage() {
         {change !== 0 && <p>{Math.abs(change)} kg {change < 0 ? "down" : "up"} since you started.</p>}
         <p className="text-mist">{paceText(targets)}</p>
       </Panel>
+
+      <Rows>
+        <RowLink href="/progress/report" icon="record" label="Weekly report" value={weekStart(day) === day && startedOn < day ? "Last week is ready" : "This week so far"} />
+      </Rows>
 
       <BodyStatusPanel />
 

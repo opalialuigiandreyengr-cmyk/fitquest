@@ -36,14 +36,20 @@ export function firebase() {
   return { auth, db };
 }
 
+function clearPhone() {
+  for (const key of Object.keys(localStorage)) if (key.startsWith(PHONE_KEY)) localStorage.removeItem(key);
+}
+
 /** Signs out and removes this phone's copy of the data. */
 export async function leave() {
   const { auth, db } = firebase();
+  // First, so closing the app as soon as the sign-in screen shows leaves nothing behind.
+  clearPhone();
   await signOut(auth);
   await terminate(db);
   // Another open tab can hold on to the copy. Signing out must still finish.
   await clearIndexedDbPersistence(db).catch(() => {});
-  for (const key of Object.keys(localStorage)) if (key.startsWith(PHONE_KEY)) localStorage.removeItem(key);
+  clearPhone();
   location.replace("/");
 }
 
