@@ -51,6 +51,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   told, and the safety checks there run in code. Keep both covered by `tests/unit/coach.test.ts`.
   Each choice in `SHARE` is what the owner agreed to, so never make one send more: add a new choice. Moods, notes, routes, clock times
   and hints at a health condition never go out.
+- AI tips in the weekly report: `tipFacts` in `lib/tips.ts` is the only place that decides what is sent, and the screen shows the same lines.
+  `readTips` refuses unsafe or made-up answers. Water and protein stay out where a doctor may limit them.
 - The coach never saves. It writes `[LOG WATER 500]` or `[LOG MEAL ...]`, `readCards` turns that into a card,
   and only the owner's tap saves. `[PLAN DAYS ...]` and `[PLAN MINUTES ...]` work the same way (`lib/plan-change.ts`), and never offer more
   training to someone with a health condition.
@@ -92,7 +94,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Moving, see-through layers must start below the top of the screen (see `.backdrop`), or iPhones blur it.
 - `components/coach-chat.ts` holds the open chat. Call `keep()` after every finished change, and it saves to the
   phone and the account. `lib/chats.ts` has the limits and joins copies from two devices.
-- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs`, `coach-log.cjs`, `rest.cjs` and `coach-history.cjs` share one pretend OpenRouter port, so run them one
+- `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `coach.cjs`, `coach-log.cjs`, `rest.cjs`, `tips.cjs` and `coach-history.cjs` share one pretend OpenRouter port, so run them one
   after the other.
 - `components/session.tsx` alone decides where someone may be and shows the opening scene (`splash.tsx`).
 - Every page is wrapped in `SubScreen`, and its links carry `transitionTypes`: `push` or

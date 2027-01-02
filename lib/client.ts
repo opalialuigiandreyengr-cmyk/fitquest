@@ -44,7 +44,7 @@ function clearPhone() {
 
 /** Removes what belongs to the old records, after they were erased or replaced. Choices such as sound stay. */
 export function forgetRecords() {
-  for (const key of Object.keys(localStorage)) if (/^fitquest:(outbox|gate|coach):/.test(key)) localStorage.removeItem(key);
+  for (const key of Object.keys(localStorage)) if (/^fitquest:(outbox|gate|coach|tips):/.test(key)) localStorage.removeItem(key);
 }
 
 let erasing = false;

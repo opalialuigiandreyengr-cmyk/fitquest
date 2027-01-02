@@ -175,13 +175,15 @@ Update this file whenever a step is finished.
 - Rest today, on the Quests tab on training days or as a card from the coach (`[REST TODAY]`). It swaps today's training quest for the
   stretching one (`rest` on the day's document, `setRest` in `lib/quests.ts`) and the gate follows. It pays nothing by itself, can be taken
   back until either is done, and never changes the training days.
+- AI tips in the weekly report (`lib/tips.ts`), for this week and last week, only after a tap: what went well, and one small thing to try.
+  The AI gets the totals the screen lists under "What the AI gets", and no weight, calories, foods, mood or name. Code refuses tips with
+  made-up numbers, weight, calories, fasting or anything risky, and asks once more. Kept on the phone only. Not yet tried with real AI.
 
 ## Next, in small steps
 What is left of the plan, in the suggested order:
-1. AI advice in the weekly report.
-2. Typing in a step count.
-3. Carbs and fat for meals.
-4. A final check of the whole app, then testers. Other ideas: badges for distance.
+1. Typing in a step count.
+2. Carbs and fat for meals.
+3. A final check of the whole app, then testers. Other ideas: badges for distance.
 
 ## Not done or not tested
 - Many players at once. Firebase's free plan stops for the day when its limits are reached, for everyone. There is no limit per person on

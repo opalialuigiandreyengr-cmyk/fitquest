@@ -9,6 +9,7 @@ import { isHeavyWeek, moodLabel, moodPatterns } from "@/lib/mood";
 import { HABITS, reportOf, scoreTitle, weightIn, type Report } from "@/lib/report";
 import { SLEEP_GOAL, sleepText } from "@/lib/sleep";
 import { streakNow, streakOn } from "@/lib/streak";
+import { tipFacts } from "@/lib/tips";
 import { MoodWisp } from "./art/mood-wisp";
 import { WeekCrest } from "./art/week-crest";
 import { Icon } from "./icons";
@@ -16,6 +17,7 @@ import { Panel, PanelTitle, Skeleton } from "./ui";
 import { useDays } from "./use-days";
 import { useWeights } from "./use-weights";
 import { WeekBars } from "./week-bars";
+import { WeekTips } from "./week-tips";
 
 /** Mood is compared over more weeks than one, because a few days prove nothing. */
 const MOOD_WEEKS = 6;
@@ -94,6 +96,8 @@ function Body({ uid, hero, day, back, report: r, before, patterns, week, lastWee
           </dl>
         )}
       </Panel>
+
+      <WeekTips uid={uid} week={week[0]} back={back} facts={tipFacts(r, before, hero)} />
 
       <Panel className="space-y-3">
         <PanelTitle icon="quest">Daily quests</PanelTitle>
