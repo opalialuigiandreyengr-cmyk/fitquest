@@ -2,29 +2,56 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isFull, type ChatInfo, type ChatList } from "@/lib/chats";
 import { api } from "@/lib/client";
 import { CHAT, SHARE, type Share } from "@/lib/coach";
 import { AiCore } from "../art/ai-core";
 import { CoachCard } from "../coach-card";
-import { answer, clearChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
+import { answer, newChat, openChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
+import { ChatHistory, whenText } from "../chat-history";
 import { useGame } from "../game";
 import { Icon } from "../icons";
-import { RowButton, RowLink, Rows } from "../rows";
+import { RowLink, Rows } from "../rows";
 import { Choices, ErrorText } from "../ui";
 
 const IDEAS = ["What's a filling merienda under 200 calories?", "Give me a 15-minute workout with no equipment", "I feel lazy today. Help me start", "I drank 2 glasses of water"];
 
 export default function CoachTab() {
   const { uid } = useGame();
-  const { messages, share, busy, error } = useChat(uid);
+  const { id, messages, share, busy, error, saveError } = useChat(uid);
   const [hasKey, setHasKey] = useState<boolean>();
   const [options, setOptions] = useState(false);
+  const [history, setHistory] = useState(false);
+  const [recent, setRecent] = useState<ChatInfo[]>([]);
+  const [problem, setProblem] = useState("");
+  const empty = messages.length === 0;
   const last = messages[messages.length - 1];
 
   useEffect(() => {
     // If this check fails, sending a message explains the problem instead.
     api<{ saved: boolean }>("/api/ai/key").then((r) => setHasKey(r.saved), () => {});
   }, []);
+
+  // An empty chat offers the latest ones, such as after being signed out.
+  useEffect(() => {
+    if (!empty || history) return;
+    let current = true;
+    api<ChatList>("/api/chats").then((r) => current && setRecent(r.chats.slice(0, 3)), () => {});
+    return () => {
+      current = false;
+    };
+  }, [empty, history, id]);
+
+  async function attempt(action: () => Promise<void>) {
+    setProblem("");
+    near.current = true;
+    try {
+      await action();
+      setOptions(false);
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+  }
 
   // Follow the newest words, unless the person has scrolled up to read.
   const near = useRef(true);
@@ -53,17 +80,18 @@ export default function CoachTab() {
   return (
     <div className="chat">
       <header className="flex items-center gap-3">
-        <AiCore awake={hasKey !== false} className="w-16 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl leading-tight font-bold">Coach</h1>
-          <p className="text-base text-mist">Can see: {SHARE[share].label.toLowerCase()}</p>
-        </div>
-        {hasKey !== false && messages.length > 0 && (
+        <AiCore awake={hasKey !== false} className="w-12 shrink-0" />
+        <h1 className="min-w-0 flex-1 font-display text-2xl leading-tight font-bold">Coach</h1>
+        {!empty && <button type="button" className="sheet-nav" aria-label="New chat" onClick={() => attempt(newChat)}><Icon name="add" /></button>}
+        <button type="button" className="sheet-nav" aria-label="Past chats" onClick={() => setHistory(true)}><Icon name="recent" /></button>
+        {hasKey !== false && !empty && (
           <button type="button" className="sheet-nav" aria-label="Coach options" aria-expanded={options} onClick={() => { setOptions(!options); window.scrollTo(0, 0); }}>
             <Icon name={options ? "close" : "settings"} />
           </button>
         )}
       </header>
+      <p className="-mt-3 text-base text-mist">Can see: {SHARE[share].label.toLowerCase()}</p>
+      <ErrorText>{problem}</ErrorText>
 
       {hasKey === false ? (
         <div className="space-y-4">
@@ -77,7 +105,6 @@ export default function CoachTab() {
               {sharing}
               <Rows>
                 <RowLink href="/settings/ai" icon="ai" label="AI model and key" />
-                <RowButton icon="close" danger label="Clear this chat" onClick={() => { clearChat(); setOptions(false); }} />
               </Rows>
             </div>
           )}
@@ -85,6 +112,20 @@ export default function CoachTab() {
           {messages.length === 0 && (
             <>
               <p>Ask about food, workouts or staying on track, in English or Filipino.</p>
+              {recent.length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-medium">Continue a chat</p>
+                  {recent.map((c) => (
+                    <button key={c.id} type="button" className="food-row" onClick={() => attempt(() => openChat(c.id))}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{c.title}</span>
+                        <span className="block text-base leading-snug text-mist">{whenText(c.at)}</span>
+                      </span>
+                      <Icon name="chevron" className="size-5 text-mist" />
+                    </button>
+                  ))}
+                </div>
+              )}
               {sharing}
               <div className="space-y-2">
                 <p className="font-medium">Try asking</p>
@@ -92,7 +133,7 @@ export default function CoachTab() {
                   <button key={idea} type="button" className="food-row" onClick={() => say(idea)}><span className="flex-1">{idea}</span><Icon name="chevron" className="size-5 text-mist" /></button>
                 ))}
               </div>
-              <p className="text-base text-mist">The coach is AI. It can be wrong, and it isn't a doctor. Tell it what you ate or drank and it can offer to log it, but nothing is saved until you tap. This chat is kept only on this phone.</p>
+              <p className="text-base text-mist">The coach is AI. It can be wrong, and it isn't a doctor. Tell it what you ate or drank and it can offer to log it, but nothing is saved until you tap. Chats save to your account by themselves, and you can delete them anytime.</p>
             </>
           )}
 
@@ -116,9 +157,18 @@ export default function CoachTab() {
               {last?.role === "user" && <button type="button" className="text-link" onClick={() => answer()}><Icon name="undo" className="size-5" />Try again</button>}
             </div>
           )}
-          <Composer busy={busy} onSend={(text) => { near.current = true; setOptions(false); say(text); }} />
+          {saveError && (
+            <div className="chat-note space-y-1">
+              <p role="alert">{saveError}</p>
+              <button type="button" className="text-link" onClick={() => setHistory(true)}><Icon name="recent" className="size-5" />See past chats</button>
+            </div>
+          )}
+          {isFull(messages) && !busy
+            ? <div className="chat-box flex-col items-stretch!"><p>This chat has reached its limit. It stays in your past chats.</p><button type="button" className="btn btn-primary" onClick={() => attempt(newChat)}>Start a new chat</button></div>
+            : <Composer busy={busy} onSend={(text) => { near.current = true; setOptions(false); setProblem(""); say(text); }} />}
         </>
       )}
+      {history && <ChatHistory openId={empty ? undefined : id} onOpen={() => { near.current = true; setOptions(false); setProblem(""); }} onClose={() => setHistory(false)} />}
     </div>
   );
 }

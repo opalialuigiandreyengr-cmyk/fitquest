@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HunterPortrait } from "@/components/art/hunter-portrait";
+import { finishSaving } from "@/components/coach-chat";
 import { RowButton, RowLink, Rows } from "@/components/rows";
 import { SubScreen } from "@/components/screen";
 import { useSession } from "@/components/session";
@@ -16,6 +17,7 @@ export default function Settings() {
   const [update, setUpdate] = useState("");
   const [sure, setSure] = useState(false);
   const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState<"saving" | "unsaved">();
   const ready = session.status === "ready";
 
   useEffect(() => {
@@ -39,6 +41,15 @@ export default function Settings() {
     }
   }
 
+  async function signOut() {
+    if (!sure) return setSure(true);
+    if (leaving === "unsaved") return leave();
+    setLeaving("saving");
+    // Signing out clears this phone, so the coach chat has to be in the account first.
+    if (await finishSaving(session.status === "ready" ? session.user.uid : "")) return leave();
+    setLeaving("unsaved");
+  }
+
   return (
     <SubScreen title="Settings" back="/hero" backLabel="Back to hero">
       <div className="flex items-center gap-4 py-2">
@@ -59,9 +70,12 @@ export default function Settings() {
           </Rows>
           <ErrorText>{error}</ErrorText>
         </div>
-        <Rows title="Account">
-          <RowButton icon="exit" danger label={sure ? "Tap again to sign out" : "Sign out"} onClick={() => (sure ? leave() : setSure(true))} />
-        </Rows>
+        <div>
+          <Rows title="Account">
+            <RowButton icon="exit" danger disabled={leaving === "saving"} label={leaving === "saving" ? "Signing out…" : leaving ? "Sign out anyway" : sure ? "Tap again to sign out" : "Sign out"} onClick={signOut} />
+          </Rows>
+          <ErrorText>{leaving === "unsaved" ? "Your last coach chat couldn't be saved, and signing out deletes it from this phone. Check your connection and your chat space in the Coach tab first." : ""}</ErrorText>
+        </div>
       </div>
     </SubScreen>
   );

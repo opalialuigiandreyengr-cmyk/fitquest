@@ -37,13 +37,17 @@ Update this file whenever a step is finished.
   switch without loading a page, and the bar follows real steps. The owner says that fixed it.
 - Coach chat in its own tab. Answers appear as they are written. The owner chooses what it sees: nothing
   (the start), goals, or goals and today's log. Name, email, health conditions, injuries and allergies are
-  never added. The chat is kept only on the phone and removed at sign-out. Code, not the AI, answers
+  never added. Code, not the AI, answers
   self-harm messages with the 1553 hotline, warns about chest pain and fainting, and flags answers that
   suggest eating too little or risky methods. These checks look for known words, so they can miss things.
   The owner says it works with real AI.
 - The coach can offer to log water or a meal as a card. Nothing is saved until the owner taps. Water is
   one tap. A meal opens the usual AI estimate to check first, which uses a second free request. A card
-  works once, and only on the day it was offered. Not yet tried with a real AI model.
+  works once, and only on the day it was offered. The owner says it works with real AI.
+- Coach chats save to the account by themselves and can be reopened, also after signing out. Each person
+  has 1 MB and up to 100 chats, shown in Past chats, where chats can be deleted. Nothing is deleted
+  automatically. Messages about self-harm stay on the phone only. Chats live in `users/{uid}/chats` and
+  `private/chats`, which the rules keep closed to browsers, so no new rules need publishing.
 
 ## Next, in small steps
 1. Streaks: minimum quest for bad days, earned shields, comeback quest.

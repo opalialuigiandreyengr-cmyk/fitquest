@@ -664,3 +664,5 @@ html[data-typing] .tab-bar { visibility: hidden; }
 .dots i:nth-child(2) { animation-delay: 180ms; }
 .dots i:nth-child(3) { animation-delay: 360ms; }
 @keyframes dot { from { opacity: 0.2; } }
+.space-bar { height: 0.5rem; margin-top: 0.4rem; border: 1px solid var(--color-line); background: var(--color-deep); }
+.space-bar span { display: block; height: 100%; min-width: 2px; background: var(--color-glow); transition: width 300ms var(--ease-out-strong); }

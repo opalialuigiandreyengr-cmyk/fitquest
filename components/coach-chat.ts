@@ -1,19 +1,19 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { PHONE_KEY, send as request } from "@/lib/client";
+import { isFull, mergeMessages, savable, type ChatMessage } from "@/lib/chats";
+import { api, PHONE_KEY, send as request } from "@/lib/client";
 import { cardLine, CHAT, claimsLogged, NOTE_MARK, plainText, readCards, urgentNote, type LogCard, type Share } from "@/lib/coach";
 import { today } from "@/lib/date";
 
-/** `note` is a safety note from FitQuest itself. `kept` messages are never sent to the AI. */
-export type ChatMessage = { id: string; role: "user" | "assistant"; text: string; note?: string; kept?: boolean; cards?: LogCard[] };
-type Chat = { uid: string; messages: ChatMessage[]; share: Share; busy: boolean; error: string };
+type Chat = { uid: string; id: string; messages: ChatMessage[]; share: Share; busy: boolean; error: string; unsaved: boolean; saveError: string };
 
 /**
- * The chat lives outside the page, so an answer keeps arriving while another tab is open.
- * It is stored on this phone only, and `leave` in lib/client.ts removes it.
+ * The open chat lives outside the page, so an answer keeps arriving while another tab is open.
+ * It is kept on this phone and saved to the account after every change. `leave` in lib/client.ts
+ * removes the phone's copy.
  */
-let chat: Chat = { uid: "", messages: [], share: "none", busy: false, error: "" };
+let chat: Chat = { uid: "", id: "", messages: [], share: "none", busy: false, error: "", unsaved: false, saveError: "" };
 let stopper: AbortController | undefined;
 const watchers = new Set<() => void>();
 const EMPTY = chat;
@@ -23,27 +23,90 @@ function update(patch: Partial<Chat>) {
   watchers.forEach((w) => w());
 }
 
-function keep() {
+function keepOnPhone() {
+  const { id, messages, share, unsaved } = chat;
   try {
-    localStorage.setItem(`${PHONE_KEY}coach:${chat.uid}`, JSON.stringify({ messages: chat.messages.slice(-60), share: chat.share }));
+    localStorage.setItem(`${PHONE_KEY}coach:${chat.uid}`, JSON.stringify({ id, messages, share, unsaved }));
   } catch {
-    // Full or blocked storage only means the chat won't be there next time.
+    // Full or blocked storage only means this phone has no copy. The account still does.
   }
+}
+
+/** Counts changes worth saving. An answer that is still arriving isn't one. */
+let revision = 0;
+
+/** Call after every finished change to the messages. */
+function keep() {
+  revision++;
+  update({ unsaved: savable(chat.messages).length > 0 });
+  keepOnPhone();
+  void save();
+}
+
+let saving: Promise<void> | undefined;
+
+/** Saves the open chat to the account. Changes made meanwhile are saved right after. */
+function save(): Promise<void> {
+  saving ??= (async () => {
+    while (chat.unsaved) {
+      const { id, messages } = chat;
+      const saved = revision;
+      let saveError = "";
+      try {
+        const body = { messages: savable(messages).map(({ kept: _, ...m }) => ({ ...m, text: m.text.slice(0, 20_000) })) };
+        await api(`/api/chats/${id}`, { method: "PUT", body, large: true });
+      } catch (e) {
+        saveError = (e as Error).message;
+      }
+      // Another chat was opened, or this one was deleted.
+      if (chat.id !== id) continue;
+      if (!saveError && revision !== saved) continue;
+      update({ unsaved: !!saveError, saveError });
+      keepOnPhone();
+      if (saveError) break;
+    }
+  })().finally(() => {
+    saving = undefined;
+  });
+  return saving;
+}
+
+/** Tries once more to save, and says whether everything is in the account. */
+export async function finishSaving(uid: string): Promise<boolean> {
+  open(uid);
+  await save();
+  return !chat.unsaved;
+}
+
+/** Catches up with the account when the app opens: another device may have changed or deleted this chat. */
+async function catchUp() {
+  if (chat.unsaved) return save();
+  const { id, messages } = chat;
+  if (!messages.length) return;
+  const saved = await api<{ messages: ChatMessage[] | null }>(`/api/chats/${id}`).catch(() => undefined);
+  if (!saved || chat.id !== id || chat.messages !== messages || !savable(messages).length) return;
+  update(saved.messages ? { messages: mergeMessages(saved.messages, messages) } : { id: crypto.randomUUID(), messages: [] });
+  keepOnPhone();
 }
 
 function open(uid: string) {
   if (chat.uid === uid) return;
-  stopper?.abort();
-  let saved: Partial<Chat> = {};
+  abandon();
+  let phone: Partial<Chat> = {};
   try {
-    saved = JSON.parse(localStorage.getItem(`${PHONE_KEY}coach:${uid}`) ?? "{}");
+    phone = JSON.parse(localStorage.getItem(`${PHONE_KEY}coach:${uid}`) ?? "{}");
   } catch {}
+  const messages = Array.isArray(phone.messages) ? phone.messages : [];
   chat = {
     ...EMPTY,
     uid,
-    messages: Array.isArray(saved.messages) ? saved.messages : [],
-    share: saved.share === "goals" || saved.share === "today" ? saved.share : "none",
+    messages,
+    id: phone.id || crypto.randomUUID(),
+    share: phone.share === "goals" || phone.share === "today" ? phone.share : "none",
+    // Chats from before accounts kept them have no id, and aren't saved yet.
+    unsaved: savable(messages).length > 0 && (phone.unsaved || !phone.id),
   };
+  queueMicrotask(() => void catchUp());
 }
 
 export function useChat(uid: string): Chat {
@@ -62,13 +125,55 @@ export function useChat(uid: string): Chat {
 
 export function setShare(share: Share) {
   update({ share });
-  keep();
+  keepOnPhone();
 }
 
-export function clearChat() {
+/** Stops an answer that no longer has a place to go. */
+function abandon() {
   stopper?.abort();
-  update({ messages: [], busy: false, error: "" });
-  keep();
+  stopper = undefined;
+}
+
+function replace(id: string, messages: ChatMessage[]) {
+  update({ id, messages, busy: false, error: "", unsaved: false, saveError: "" });
+  keepOnPhone();
+}
+
+/** Saves the open chat first, because replacing it removes it from this phone. */
+async function leaveOpenChat() {
+  if (chat.busy) {
+    abandon();
+    update({ busy: false });
+    keep();
+  }
+  if (!(await finishSaving(chat.uid))) throw new Error(`The open chat isn't saved yet. ${chat.saveError}`);
+}
+
+export async function newChat() {
+  await leaveOpenChat();
+  replace(crypto.randomUUID(), []);
+}
+
+export async function openChat(id: string) {
+  if (id === chat.id && chat.messages.length) return;
+  const { messages } = await api<{ messages: ChatMessage[] | null }>(`/api/chats/${id}`);
+  if (!messages) throw new Error("That chat was already deleted.");
+  await leaveOpenChat();
+  replace(id, messages);
+}
+
+/** Deletes one saved chat, or all of them, including the open one. */
+export async function deleteChat(id?: string) {
+  const isOpen = !id || id === chat.id;
+  if (isOpen) {
+    abandon();
+    update({ busy: false });
+    // A save on its way would bring the chat back.
+    await saving;
+  }
+  await api(id ? `/api/chats/${id}` : "/api/chats", { method: "DELETE" });
+  if (isOpen) replace(crypto.randomUUID(), []);
+  else if (chat.unsaved) void save();
 }
 
 /** Remembers what happened to a card, so it can't be used twice. */
@@ -82,7 +187,7 @@ export function settleCard(messageId: string, kind: LogCard["kind"], state: "log
 export const stopAnswer = () => stopper?.abort();
 
 export function say(text: string) {
-  if (chat.busy) return;
+  if (chat.busy || isFull(chat.messages)) return;
   const urgent = urgentNote(text);
   const mine: ChatMessage = { id: crypto.randomUUID(), role: "user", text, note: urgent?.note, kept: urgent?.stop };
   update({ messages: [...chat.messages, mine], error: "" });
@@ -103,6 +208,8 @@ export async function answer() {
   update({ busy: true, error: "" });
 
   const show = () => {
+    // This chat was closed or deleted while the answer was arriving.
+    if (mine !== stopper) return;
     const rest = chat.messages.filter((m) => m.id !== reply.id);
     update({ messages: reply.text || reply.note || reply.cards ? [...rest, { ...reply }] : rest });
   };
