@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
 import { keepOffline } from "@/lib/offline";
+import { openOutbox } from "@/lib/outbox";
 import { refreshPhone } from "@/lib/push";
 import { OfflineNote } from "./offline-note";
 import { Splash } from "./splash";
@@ -123,6 +124,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   // Phones sometimes replace the address that reminders go to.
   const reminded = session.status === "ready" && !!session.hero.reminders?.on;
   useEffect(() => { if (reminded) refreshPhone(); }, [reminded]);
+
+  // Entries made without internet are sent from any screen.
+  const account = session.status === "ready" ? session.user.uid : "";
+  useEffect(() => { if (account) openOutbox(account); }, [account]);
 
   // Once the app is open, so it never slows the start.
   const ready = session.status === "ready";

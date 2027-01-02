@@ -7,7 +7,7 @@ import { finishWorkout, KG_LIMITS, moveOf, MOVES, type MoveId } from "@/lib/work
 
 const bodySchema = z
   .object({
-    day: z.string(),
+    day: z.string(), late: z.boolean().optional(),
     planned: z.int().min(1).max(60),
     minutes: z.int().min(0).max(300),
     moves: z
@@ -34,7 +34,7 @@ export function POST(req: Request) {
     const known = (await ref.get()).get("feats");
     const old = known ? [] : (await ref.collection("days").where("workout.minutes", ">=", 0).get()).docs;
     const before = featsFrom(pastFrom(old.map((d) => [d.id, d.data() as QuestDay])));
-    return changeToday(uid, day, (hero, current) => {
+    return changeToday(uid, parsed.data, (hero, current) => {
       const result = finishWorkout(hero.progress, current, workout);
       return result && { ...result, hero: { feats: addWorkout(hero.feats ?? before, workout, day) } };
     });

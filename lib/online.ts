@@ -33,5 +33,6 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (!online && document.visibilityState === "visible") look(); });
 }
 
-const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-export const useOnline = () => useSyncExternalStore(listen, () => online, () => true);
+export const isOnline = () => online;
+export const onOnline = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const useOnline = () => useSyncExternalStore(onOnline, isOnline, () => true);

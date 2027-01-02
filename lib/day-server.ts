@@ -1,6 +1,7 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { hitBoss } from "./boss";
+import { canSave, LATE_DAYS } from "./changes";
 import { today } from "./date";
 import type { Progress } from "./game";
 import type { Hero } from "./hero";
@@ -10,14 +11,16 @@ import { updateStreak } from "./streak";
 
 type Change = { progress: Progress; day: QuestDay; hero?: Pick<Hero, "recentFoods" | "feats" | "boss"> } | null | Response;
 
-/** Applies a change to today and the hero together. Null means nothing to save. */
+/**
+ * Applies a change to a day and the hero together. Null means nothing to save. The day is today, or an earlier one
+ * for an entry that was waiting on a phone without internet (`late`).
+ */
 export async function changeToday(
   uid: string,
-  requestedDay: string,
+  { day, late }: { day: string; late?: boolean },
   change: (hero: Hero, day: QuestDay) => Change,
 ): Promise<Response> {
-  const day = today();
-  if (requestedDay !== day) return fail(409, "A new day has started. Try that again.");
+  if (!canSave(day, today(), late)) return fail(409, late ? `It waited more than ${LATE_DAYS} days.` : "A new day has started. Try that again.");
 
   const store = db();
   const heroRef = store.doc(`users/${uid}`);
@@ -27,6 +30,7 @@ export async function changeToday(
     const [heroSnap, daySnap] = await tx.getAll(heroRef, dayRef);
     const hero = heroSnap.data() as Hero | undefined;
     if (!hero) return fail(409, "Create your hero first.");
+    if (late && day < hero.startedOn) return fail(409, "That day was before your hero began.");
 
     const current = (daySnap.data() as QuestDay | undefined) ?? { quests: questsFor(hero, day), done: [] };
     const result = change(hero, current);

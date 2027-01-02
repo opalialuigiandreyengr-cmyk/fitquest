@@ -27,7 +27,7 @@ await p.getByRole("button",{name:"Keep going"}).click();await p.getByText("level
 await tap("Sleep");await p.getByText("40 / 150 XP").waitFor();await p.getByText("All clear!").waitFor();ok("bonus paid: 140 XP, 40 gold",await p.getByRole("link",{name:/^40 gold\b/}).count()===1);
 await p.waitForTimeout(400);await p.screenshot({path:S+"/q3.png",fullPage:true});
 await p.goto(B+"/hero/edit");await p.getByLabel("Hero name").waitFor();await p.waitForTimeout(600);await p.screenshot({path:S+"/q4.png",fullPage:true});await p.goto(B+"/quests");await p.getByText("5 of 5 cleared").waitFor();ok("saved after reload",true);
-await p.route("**/api/quests",r=>r.abort());await tap("water");await p.getByText("Can't reach FitQuest").waitFor();ok("offline tap rolls back with message",await box(/water/).isChecked());
+await p.route("**/api/quests",r=>r.abort());await tap("water");await p.getByText("You're offline. 1 entry",{exact:false}).waitFor();ok("offline tap is kept and waits",!(await box(/water/).isChecked()));
 ok("no sideways scroll",await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }catch(e){ok("flow: "+e.message.slice(0,500),false);await p.screenshot({path:S+"/qfail.png",fullPage:true})}
 console.log("console errors:",errs);

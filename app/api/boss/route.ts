@@ -11,7 +11,7 @@ export function POST(req: Request) {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(400, "That request wasn't valid.");
     const { day } = parsed.data;
-    return changeToday(uid, day, (hero, current) => {
+    return changeToday(uid, parsed.data, (hero, current) => {
       const started = !hero.boss || bossOn(hero.boss, day) !== hero.boss;
       const log = started ? hitBoss(hero.boss, day, current) : hero.boss!;
       const result = claimBoss(hero.progress, log);

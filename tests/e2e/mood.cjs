@@ -79,10 +79,12 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
 
     await p.route("**/api/mood", (r) => r.abort());
     await btn("Low").click();
-    await p.getByText("Can't reach FitQuest", { exact: false }).waitFor();
-    await on("Great");
-    ok("offline it says so and goes back", true);
+    await p.getByText("You're offline. 1 entry", { exact: false }).waitFor();
+    await on("Low");
+    ok("offline it is kept and waits", true);
     await p.unroute("**/api/mood");
+    await btn("Great").click();
+    await on("Great");
 
     await p.getByLabel("Note").fill("Minsan gusto ko nang mamatay");
     await panel.getByRole("alert").getByText("1553", { exact: false }).waitFor();
@@ -118,6 +120,7 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await tab("Log");
     await btn("Remove today's mood").click();
     await p.getByText("Tap one.", { exact: false }).waitFor();
+    await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.includes("outbox")));
     ok("it can be removed", !(await stored()));
     const call = async (mood, d = day) => (await api("/api/mood", { day: d, mood })).status();
     const codes = [await call({ level: 6 }), await call({ level: 2.5 }), await call({ level: 3, note: "x".repeat(281) }), await call({ level: 3 }, "2026-01-01")];

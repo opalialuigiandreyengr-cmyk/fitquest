@@ -37,7 +37,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Rules in `lib/` are pure functions with unit tests: `targets.ts`, `quests.ts`, `water.ts`, `weight.ts`,
   `meals.ts`, `foods.ts` (starter food list). `crossTarget` in `quests.ts` lets a tracker clear its quest.
 - `lib/day-server.ts` changes today and the hero together. Use it for anything that can clear a quest.
-- `components/game.tsx` shares live state across tabs, shows changes at once and rolls back on failure.
+- `components/game.tsx` shares live state across tabs. Everything logged for a day goes through `keep` in `lib/outbox.ts`, which
+  holds it on the phone until the server has it. `lib/changes.ts` shows it at once with the same pure functions as the server, so a
+  new kind of entry must be added there, be safe to send twice, and accept `late`.
 - AI keys: `users/{uid}/private/ai`, sealed by `lib/secret.ts` with a key derived from the Firebase service
   account, so changing that account's key means entering AI keys again. Use `loadAi` in
   `lib/ai-server.ts` on the server only. Local runs use `tests/e2e/fake-openrouter.cjs`.

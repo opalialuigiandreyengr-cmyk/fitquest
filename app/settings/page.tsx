@@ -11,6 +11,7 @@ import { api, leave } from "@/lib/client";
 import { setEffects, useEffects } from "@/lib/effects";
 import { xpToNext } from "@/lib/game";
 import { keepOffline, offlineReady } from "@/lib/offline";
+import { finishSending } from "@/lib/outbox";
 import { hasUpdate, VERSION } from "@/lib/version";
 
 export default function Settings() {
@@ -21,7 +22,7 @@ export default function Settings() {
   const [update, setUpdate] = useState("");
   const [sure, setSure] = useState(false);
   const [error, setError] = useState("");
-  const [leaving, setLeaving] = useState<"saving" | "unsaved">();
+  const [leaving, setLeaving] = useState<"saving" | "chat" | "entries">();
   const ready = session.status === "ready";
 
   useEffect(() => {
@@ -57,11 +58,12 @@ export default function Settings() {
 
   async function signOut() {
     if (!sure) return setSure(true);
-    if (leaving === "unsaved") return leave();
+    if (leaving === "chat" || leaving === "entries") return leave();
     setLeaving("saving");
-    // Signing out clears this phone, so the coach chat has to be in the account first.
-    if (await finishSaving(session.status === "ready" ? session.user.uid : "")) return leave();
-    setLeaving("unsaved");
+    // Signing out clears this phone, so everything on it has to be in the account first.
+    const [chat, entries] = await Promise.all([finishSaving(session.status === "ready" ? session.user.uid : ""), finishSending()]);
+    if (chat && entries) return leave();
+    setLeaving(entries ? "chat" : "entries");
   }
 
   return (
@@ -92,7 +94,7 @@ export default function Settings() {
             <RowLink href="/settings/export" icon="save" label="Save my data" />
             <RowButton icon="exit" danger disabled={leaving === "saving"} label={leaving === "saving" ? "Signing out…" : leaving ? "Sign out anyway" : sure ? "Tap again to sign out" : "Sign out"} onClick={signOut} />
           </Rows>
-          <ErrorText>{leaving === "unsaved" ? "Your last coach chat couldn't be saved, and signing out deletes it from this phone. Check your connection and your chat space in the Coach tab first." : ""}</ErrorText>
+          <ErrorText>{leaving === "entries" ? "Some of what you logged hasn't been sent yet, and signing out deletes it. Connect to the internet and wait a moment first." : leaving === "chat" ? "Your last coach chat couldn't be saved, and signing out deletes it from this phone. Check your connection and your chat space in the Coach tab first." : ""}</ErrorText>
         </div>
       </div>
     </SubScreen>

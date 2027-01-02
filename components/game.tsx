@@ -1,15 +1,17 @@
 "use client";
 
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, firebase } from "@/lib/client";
+import { tooMuch, withChanges, type Change } from "@/lib/changes";
 import { today } from "@/lib/date";
 import type { Food } from "@/lib/foods";
 import type { Hero } from "@/lib/hero";
 import type { Mood } from "@/lib/mood";
+import { finishSending, forgetSent, keep, onLevelUp, pending, useOutbox } from "@/lib/outbox";
 import type { QuestDay } from "@/lib/quests";
 import { MINIMUM } from "@/lib/streak";
-import type { Drink } from "@/lib/water";
+import type { Workout } from "@/lib/workout";
 import { LevelUp } from "./level-up";
 import { hasUpdate } from "@/lib/version";
 import { Panel, Skeleton } from "./ui";
@@ -33,13 +35,11 @@ type Game = {
   uid: string;
   hero: Hero;
   day: string;
-  /** Today's saved document, null if nothing is saved yet, undefined while loading. */
+  /** Today with everything logged so far, null if nothing is yet, undefined while loading. */
   saved: QuestDay | null | undefined;
   failed: boolean;
   isDone: (questId: string) => boolean;
   toggleQuest: (questId: string, done: boolean) => Promise<void>;
-  /** Drinks still on their way to the server. */
-  pours: Drink[];
   /** Reusing the same id makes a retry safe. */
   pour: (ml: number, id?: string) => Promise<void>;
   removeDrink: (id: string) => Promise<void>;
@@ -51,7 +51,7 @@ type Game = {
   /** Changes only the given parts of how today feels, or removes it with null. Repeating it is safe. */
   saveMood: (change: Partial<Mood> | null) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
-  saveWorkout: (result: object) => Promise<void>;
+  saveWorkout: (result: Workout & { planned: number }) => Promise<void>;
   /** Picks up the reward for a beaten boss. Repeating it is safe. */
   claimBoss: () => Promise<void>;
   /** Gets the newest app if there is one, otherwise the newest data. */
@@ -73,22 +73,26 @@ export function GameProvider({ uid, hero, children }: { uid: string; hero: Hero;
   return <Day key={day} day={day} uid={uid} hero={hero}>{children}</Day>;
 }
 
-const matches = (data: QuestDay | null, id: string, done: boolean) => (id === MINIMUM.id ? !!data?.minimum : data?.done.includes(id) ?? false) === done;
+type Without<T> = T extends unknown ? Omit<T, "day"> : never;
+type Entry = Without<Change>;
 
 function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Hero; children: React.ReactNode }) {
-  const [saved, setSaved] = useState<QuestDay | null>();
+  const [stored, setStored] = useState<QuestDay | null>();
   const latest = useRef<QuestDay | null>(null);
   const [failed, setFailed] = useState(false);
   const [newLevel, setNewLevel] = useState<number>();
-  // Changes shown right away, until the saved day catches up.
-  const [ticks, setTicks] = useState<Record<string, boolean>>({});
-  const [pours, setPours] = useState<Drink[]>([]);
+  const { sent, waiting } = useOutbox();
+  // Entries show right away, whether or not the server has them yet.
+  const saved = useMemo(() => stored === undefined ? undefined : withChanges(hero, day, stored, [...sent, ...waiting]), [hero, day, stored, sent, waiting]);
 
-  const settle = () => {
-    const data = latest.current;
-    setTicks((t) => Object.fromEntries(Object.entries(t).filter(([id, done]) => !matches(data, id, done))));
-    setPours((p) => p.filter((d) => !data?.drinks?.some((s) => s.id === d.id)));
-  };
+  useEffect(() => onLevelUp(setNewLevel), []);
+  useEffect(() => {
+    if (!sent.length || stored === undefined) return;
+    if (withChanges(hero, day, stored, sent) === stored) return forgetSent(sent);
+    // Changed again somewhere else in the meantime. What is saved wins.
+    const timer = setTimeout(() => forgetSent(sent), 4000);
+    return () => clearTimeout(timer);
+  }, [hero, day, stored, sent]);
 
   useEffect(
     () =>
@@ -96,39 +100,30 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
         doc(firebase().db, "users", uid, "days", day),
         (snap) => {
           latest.current = (snap.data() as QuestDay | undefined) ?? null;
-          setSaved(latest.current);
-          settle();
+          setStored(latest.current);
         },
         () => setFailed(true),
       ),
     [uid, day],
   );
 
-  async function send(path: string, body: object, levelAfter = 0) {
-    const result = await api<{ level: number; leveledUp: boolean }>(path, { method: "POST", body: { day, ...body } });
-    if (result.leveledUp) setTimeout(() => setNewLevel(result.level), levelAfter);
-    settle();
+  async function log(entry: Entry) {
+    const change = { ...entry, day } as Change;
+    if ("add" in change.data) {
+      // The server checks this too, but without internet its answer would come too late.
+      const next = withChanges(hero, day, latest.current, [...pending(), change]);
+      const over = next && tooMuch(next);
+      if (over) throw new Error(over);
+    }
+    await keep(change);
   }
 
-  async function toggleQuest(id: string, done: boolean) {
-    setTicks((t) => ({ ...t, [id]: done }));
-    try {
-      await send("/api/quests", { id, done });
-    } catch (e) {
-      setTicks(({ [id]: _, ...rest }) => rest);
-      throw e;
-    }
-  }
-
-  async function pour(ml: number, id: string = crypto.randomUUID()) {
-    const drink = { id, ml };
-    setPours((p) => [...p.filter((d) => d.id !== id), drink]);
-    try {
-      await send("/api/water", { add: drink });
-    } catch (e) {
-      setPours((p) => p.filter((d) => d.id !== drink.id));
-      throw e;
-    }
+  async function claim() {
+    // The last hits have to land first.
+    await finishSending();
+    const result = await api<{ level: number; leveledUp: boolean }>("/api/boss", { method: "POST", body: { day } });
+    // The win gets its moment before a level up.
+    if (result.leveledUp) setTimeout(() => setNewLevel(result.level), 3200);
   }
 
   async function refresh() {
@@ -152,17 +147,16 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     day,
     saved,
     failed,
-    isDone: (id) => ticks[id] ?? !matches(saved ?? null, id, false),
-    toggleQuest,
-    pours: pours.filter((d) => !saved?.drinks?.some((s) => s.id === d.id)),
-    pour,
-    removeDrink: (id) => send("/api/water", { remove: id }),
-    addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
-    removeMeal: (id) => send("/api/meals", { remove: id }),
-    saveSleep: (sleep) => send("/api/sleep", { sleep }),
-    saveMood: (mood) => send("/api/mood", { mood }),
-    saveWorkout: (result) => send("/api/workout", result),
-    claimBoss: () => send("/api/boss", {}, 3200) /* The win gets its moment before a level up. */,
+    isDone: (id) => (id === MINIMUM.id ? !!saved?.minimum : !!saved?.done.includes(id)),
+    toggleQuest: (id, done) => log({ kind: "quests", data: { id, done } }),
+    pour: (ml, id = crypto.randomUUID()) => log({ kind: "water", data: { add: { id, ml } } }),
+    removeDrink: (id) => log({ kind: "water", data: { remove: id } }),
+    addMeal: (id, food, qty) => log({ kind: "meals", data: { add: { id, food, qty } } }),
+    removeMeal: (id) => log({ kind: "meals", data: { remove: id } }),
+    saveSleep: (sleep) => log({ kind: "sleep", data: { sleep } }),
+    saveMood: (mood) => log({ kind: "mood", data: { mood } }),
+    saveWorkout: (data) => log({ kind: "workout", data }),
+    claimBoss: claim,
     refresh,
   };
 

@@ -53,6 +53,8 @@ export function streakOn(saved: Streak | undefined, day: string): Streak {
 
 /** Updates the streak after a change to `day`, and pays the comeback reward or takes it back. */
 export function updateStreak(progress: Progress, saved: Streak | undefined, day: string, before: QuestDay, after: QuestDay): { progress: Progress; streak: Streak } {
+  // A late entry for a day the streak has already moved past can't change it.
+  if (saved && saved.day > day) return { progress, streak: saved };
   const streak = { ...streakOn(saved, day), counted: dayCounts(after) };
   const was = dayCounts(before);
   return {

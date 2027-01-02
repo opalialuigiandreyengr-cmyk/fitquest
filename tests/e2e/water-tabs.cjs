@@ -21,7 +21,7 @@ await p.getByRole("button",{name:/Undo last 500/}).click();await p.getByText("0 
 const id=crypto.randomUUID();const r=await Promise.all([add(500,id),add(500,id),add(500,id)]);await p.getByText("Potion full!").waitFor();await p.waitForTimeout(500);ok("repeated request counts once",r.every(x=>x.ok())&&await p.getByText("15 / 100 XP").count()===1&&await p.getByText("2,100 ml",{exact:true}).count()>=1);
 const st=[(await add(-500)).status(),(await add(1501)).status(),(await add(99.5)).status()];ok("bad amounts refused by server",st.every(s=>s===400));
 await add(1500);await add(1500);const over=await add(1500);ok("stops past 6 L",over.status()===400);
-await p.route("**/api/water",r=>r.abort());await p.getByText("5,100").waitFor();await glass.click();await p.getByText("Can't reach FitQuest").waitFor();ok("offline drink rolls back",await p.getByText("5,100").count()===1);
+await p.route("**/api/water",r=>r.abort());await p.getByText("5,100").waitFor();await glass.click();await p.getByText("You're offline. 1 entry",{exact:false}).waitFor();ok("offline drink is kept and waits",await p.getByText("5,350").count()===1);
 ok("no sideways scroll",await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:S+"/w3.png",fullPage:true});
 await p.unroute("**/api/water");
 for(const [n,u] of [["Quests","quests"],["Log","log"],["Progress","progress"],["Hero","hero"]]){await tab(n);await p.waitForURL("**/"+u);await p.waitForTimeout(700);await p.screenshot({path:S+"/t-"+u+".png"});

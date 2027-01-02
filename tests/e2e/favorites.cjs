@@ -78,19 +78,20 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
 
     await p.route("**/api/meals", (r) => r.abort());
     await btn("Log Boiled egg now").click();
-    await sheet.getByText("Can't reach FitQuest").waitFor();
+    await sheet.getByText("Added Boiled egg").waitFor();
     await p.unroute("**/api/meals");
     // The server gets it but the phone never hears back.
     await p.route("**/api/meals", async (r) => { await r.fetch(); await r.abort(); });
     await btn("Log Boiled egg now").click();
     await p.waitForTimeout(1500);
-    await sheet.getByText("Can't reach FitQuest").waitFor();
     await p.unroute("**/api/meals");
     await btn("Log Boiled egg now").click();
     await sheet.getByText("Added Boiled egg").waitFor();
     await btn("Close").click();
     await p.waitForTimeout(500);
-    ok("bad connection never logs twice", await panel.getByText("Boiled egg", { exact: true }).count() === 3);
+    await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.includes("outbox")));
+    await p.waitForTimeout(500);
+    ok("a bad connection never loses or repeats one", await panel.getByText("Boiled egg", { exact: true }).count() === 5);
 
     await p.reload();
     await btn("Add food").click();

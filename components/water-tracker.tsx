@@ -14,7 +14,7 @@ const SIZES: { icon: IconName; label: string; ml: number }[] = [
 const number = new Intl.NumberFormat("en-PH");
 
 export function WaterTracker() {
-  const { hero, saved, pours, pour, removeDrink } = useGame();
+  const { hero, saved, pour, removeDrink } = useGame();
   const [custom, setCustom] = useState<string>();
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +22,7 @@ export function WaterTracker() {
   if (saved === undefined) return <DayLoading />;
 
   const goal = waterGoal(saved, hero);
-  const total = totalMl(saved?.drinks) + totalMl(pours);
+  const total = totalMl(saved?.drinks);
   const left = goal - total;
   const last = saved?.drinks?.at(-1);
 
@@ -99,7 +99,7 @@ export function WaterTracker() {
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-2 text-glow underline underline-offset-4 disabled:opacity-55"
-          disabled={removing || pours.length > 0}
+          disabled={removing}
           onClick={async () => {
             setRemoving(true);
             await attempt(() => removeDrink(last.id));

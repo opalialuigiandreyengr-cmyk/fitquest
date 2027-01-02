@@ -60,6 +60,11 @@ export async function leave() {
 /** Keys for things kept only on this phone. Signing out removes everything under this prefix. */
 export const PHONE_KEY = "fitquest:";
 
+/** The server answered, and the answer was no. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
 /** Calls our API as the signed-in user. Throws an Error with a readable message. */
 export async function send(path: string, init: { method?: string; body?: unknown; large?: boolean; signal?: AbortSignal } = {}): Promise<Response> {
   let res: Response;
@@ -84,7 +89,7 @@ export async function send(path: string, init: { method?: string; body?: unknown
     if (!init.signal?.aborted) setOnline(false);
     throw new Error("Can't reach FitQuest. Check your connection and try again.");
   }
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Something went wrong. Try again.");
+  if (!res.ok) throw new ApiError((await res.json().catch(() => null))?.error ?? "Something went wrong. Try again.", res.status);
   return res;
 }
 

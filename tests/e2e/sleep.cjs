@@ -105,11 +105,10 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await tab("Log");
     await p.route("**/api/sleep", (r) => r.abort());
     await btn("Remove this night").click();
-    await p.getByText("Can't reach FitQuest", { exact: false }).waitFor();
-    ok("offline it says so and keeps the night", await btn("Remove this night").count() === 1);
-    await p.unroute("**/api/sleep");
-    await btn("Remove this night").click();
+    await p.getByText("You're offline. 1 entry", { exact: false }).waitFor();
     await btn("Save my sleep").waitFor();
+    ok("offline it shows at once and waits to be sent", await p.getByText("0 / 100 XP", { exact: true }).count() === 0);
+    await p.unroute("**/api/sleep");
     await xp("0 / 100 XP");
     ok("removing takes the quest back", true);
 

@@ -132,13 +132,15 @@ Update this file whenever a step is finished.
 - Reminders (`/settings/reminders`): daily quests at a chosen time, water (off for heart and kidney conditions) and the end of
   a fast, each with its own switch, plus a test. Nothing from 10 PM to 7 AM, and nothing private on the lock screen. Vercel's
   scheduler calls `api/tick` every 15 minutes, so they can be up to half an hour late. Vercel Schedules is in beta.
-- Offline mode: the whole app opens without internet, with the phone's last copy of the data. Saving still needs internet, and a
-  strip above the tabs says so. Settings shows when this version's copy is ready.
+- Offline mode: the whole app opens without internet, with the phone's last copy of the data. A strip above
+  the tabs says so. Settings shows when this version's copy is ready.
+- Saving while offline: water, meals, quests, sleep, mood and workouts show at once, wait on the phone, and send by themselves, up
+  to 7 days late. They count for the day they were made. Weight, measurements, fasting, the shop, boss rewards, own foods and
+  anything with AI still need internet.
 
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
 2. Loading a full copy back in.
-3. Saving while offline: keep water, meals and quests on the phone, and send them later.
 
 ## Not done or not tested
 - Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.

@@ -105,11 +105,9 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
 
     await p.route("**/api/meals", (r) => r.abort());
     await btn("Add to today").click();
-    await sheet.getByText("Can't reach FitQuest").waitFor();
-    ok("offline: form stays with everything typed", await sheet.getByLabel("Food name").inputValue() === "Ate Baby's tinapa rice");
-    await p.unroute("**/api/meals");
-    await btn("Add to today").click();
     await panel.getByText("Protein target reached!").waitFor();
+    ok("offline: it shows at once and waits to be sent", await p.getByText("20 / 100 XP").count() === 0);
+    await p.unroute("**/api/meals");
     await p.getByText("20 / 100 XP").waitFor();
     ok("target reached: quest clears itself, +20 XP", await questDone());
     await p.waitForTimeout(900);

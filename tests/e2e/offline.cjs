@@ -1,4 +1,4 @@
-// Offline mode: every screen opens without internet, saving says it can't, and it all comes back.
+// Offline mode: every screen opens without internet, and what is logged waits on the phone until it can be sent.
 // Needs a finished build: run `npm run prod:local` instead of dev:local.
 // Then: node tests/e2e/offline.cjs
 // Screenshots go to tests/e2e/shots. BASE_URL and CHROME_PATH override the defaults.
@@ -112,8 +112,32 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await p.screenshot({ path: S + "/o-log.png" });
     await p.evaluate(() => scrollTo(0, 0));
     await p.getByRole("button", { name: /250/ }).first().click();
-    await p.getByText("Can't reach FitQuest", { exact: false }).first().waitFor();
-    ok("saving says it can't, and changes nothing", await p.getByText("1,000").count() === 0);
+    await text("1,000");
+    await p.getByText("You're offline. 1 entry", { exact: false }).waitFor();
+    await p.getByRole("button", { name: "Add food" }).click();
+    const sheet = p.locator("dialog");
+    await sheet.getByRole("searchbox").or(sheet.getByRole("textbox")).first().fill("Boiled egg");
+    await sheet.getByRole("button", { name: /^Boiled egg/ }).first().click();
+    await p.getByRole("button", { name: "Add to today" }).click();
+    await p.getByRole("list", { name: "Eaten today" }).getByText("Boiled egg").waitFor();
+    await tab("Quests");
+    await p.getByText(/^Walk .* steps$/).click();
+    await p.getByText("You're offline. 3 entries", { exact: false }).waitFor();
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: S + "/o-kept.png" });
+    ok("water, food and a quest are kept on the phone", await p.getByRole("checkbox", { name: /steps/ }).isChecked());
+    await p.goto(B);
+    await p.getByText("1 of 5 cleared").waitFor();
+    await tab("Log");
+    await text("1,000");
+    ok("they are still there after closing the app", await p.getByText("You're offline. 3 entries", { exact: false }).count() === 1 && await p.getByText("Boiled egg").count() === 1);
+    for (let i = 0; i < 3; i++) { await p.getByRole("button", { name: /^Other/ }).click(); await p.getByLabel("Amount in ml").fill("1500"); await p.getByRole("button", { name: "Add", exact: true }).click(); await p.waitForTimeout(200); }
+    await text("5,500");
+    await p.getByRole("button", { name: /^Other/ }).click();
+    await p.getByLabel("Amount in ml").fill("1000");
+    await p.getByRole("button", { name: "Add", exact: true }).click();
+    await text("more than 6 L");
+    ok("the 6 L limit holds without internet too", await p.getByText("5,500").count() > 0);
     await tab("Coach");
     await p.waitForTimeout(500);
     await p.screenshot({ path: S + "/o-coach.png" });
@@ -125,10 +149,34 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
 
     await ctx.setOffline(false);
     await note.waitFor({ state: "detached" });
+    await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.includes("outbox")), null, { timeout: 20000 });
+    const read = async (path) => (await (await fetch(user + path, { headers: owner })).json()).fields;
+    const mine = await read("/days/" + day);
+    const count = (k) => mine[k]?.arrayValue.values?.length ?? 0;
+    ok("back online, everything is sent once", count("drinks") === 5 && count("meals") === 1 && mine.done.arrayValue.values.some((x) => x.stringValue === "steps"));
     await tab("Log");
-    await p.getByRole("button", { name: /250/ }).first().click();
-    await text("1,000");
-    ok("back online, saving works again", true);
+    await text("5,500");
+    ok("and it still shows", await p.getByText("Boiled egg").count() === 1);
+
+    // Logged yesterday evening, sent this morning. It belongs to yesterday.
+    const before = shift(day, -1), box = (items) => p.evaluate(([k, i]) => localStorage.setItem(k, JSON.stringify(i)), ["fitquest:outbox:" + uid, items]);
+    await put("", { startedOn: shift(day, -20), streak: { day: shift(day, -2), counted: true, count: 4, best: 4, shields: 0, used: 0, lost: 0 } }, "?updateMask.fieldPaths=startedOn&updateMask.fieldPaths=streak");
+    await box([...["steps", "protein"].map((id, i) => ({ key: "k" + i, kind: "quests", day: before, data: { id, done: true } })),
+      { key: "s", kind: "sleep", day: before, data: { sleep: { bed: "22:00", wake: "06:00" } } }, { key: "m", kind: "mood", day: before, data: { mood: { level: 4 } } },
+      { key: "w", kind: "workout", day: before, data: { planned: 3, minutes: 20, moves: [{ id: "squat", sets: [10, 10, 10] }] } }, { key: "old", kind: "quests", day: shift(day, -12), data: { id: "steps", done: true } }]);
+    await p.goto(B + "/quests");
+    await p.getByText("1 entry couldn't be saved.", { exact: false }).waitFor();
+    await p.getByRole("button", { name: "Keep going" }).click(); // The late quests were enough for level 2.
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: S + "/o-refused.png" });
+    const late = await read("/days/" + before), st = (await read("")).streak.mapValue.fields;
+    ok("late entries count for their own day and keep the streak", ["steps", "protein", "sleep"].every((id) => late.done.arrayValue.values.some((x) => x.stringValue === id)) && st.day.stringValue === before && st.counted.booleanValue && +st.count.integerValue === 5);
+    ok("so do late sleep, mood and a workout", !!late.sleep && !!late.mood && +late.workout.mapValue.fields.minutes.integerValue === 20);
+    await p.getByRole("button", { name: "Okay", exact: true }).click();
+    await p.waitForTimeout(300);
+    ok("one that is too old is told, then dropped", await p.getByText("couldn't be saved.", { exact: false }).count() === 0 && !(await read("/days/" + shift(day, -12))));
+    const plain = await api("/api/quests", { day: before, id: "water", done: true });
+    ok("the server still refuses other days without that mark", plain.status() === 409);
 
     // Wi-Fi without internet: the phone thinks it's online.
     stuck = true;
@@ -145,9 +193,18 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await p.waitForFunction(async () => (await caches.keys()).length === 1, null, { timeout: 15000 });
     ok("older copies are removed", true);
 
+    await p.getByRole("link", { name: "Back to hero" }).click();
+    await tab("Quests");
     await ctx.setOffline(true);
+    await p.getByText(/^Eat .* protein$/).click();
+    await p.getByText("You're offline. 1 entry", { exact: false }).waitFor();
+    await tab("Hero");
+    await p.getByRole("link", { name: "Settings" }).click();
     await p.getByRole("button", { name: "Sign out", exact: true }).click();
     await p.getByRole("button", { name: "Tap again to sign out" }).click();
+    await p.getByText("signing out deletes it", { exact: false }).waitFor();
+    ok("signing out warns about entries that weren't sent", true);
+    await p.getByRole("button", { name: "Sign out anyway" }).click();
     await p.getByRole("button", { name: "Continue with Google" }).waitFor();
     await p.waitForTimeout(1500); // The app reloads itself once everything is cleared.
     await p.goto(B + "/progress");

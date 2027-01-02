@@ -62,9 +62,11 @@ export function bossOn(saved: BossLog | undefined, day: string): BossLog {
   };
 }
 
-/** The fight after a change to today. */
+/** The fight after a change to a day. */
 export function hitBoss(saved: BossLog | undefined, day: string, after: QuestDay): BossLog {
   const log = bossOn(saved, day);
+  // A late entry from a week that is over. Its boss is gone.
+  if (log.now.week !== weekOf(day)) return log;
   return { ...log, now: { ...log.now, hits: { ...log.now.hits, [day]: damageOn(bossOf(log.now.week), after) } } };
 }
 
