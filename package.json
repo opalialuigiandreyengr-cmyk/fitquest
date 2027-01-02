@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:local": "node scripts/emulate.mjs auth,firestore \"next dev\"",
+    "prod:local": "node scripts/emulate.mjs auth,firestore \"next build && next start\"",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

@@ -10,12 +10,14 @@ import { ErrorText } from "@/components/ui";
 import { api, leave } from "@/lib/client";
 import { setEffects, useEffects } from "@/lib/effects";
 import { xpToNext } from "@/lib/game";
+import { keepOffline, offlineReady } from "@/lib/offline";
 import { hasUpdate, VERSION } from "@/lib/version";
 
 export default function Settings() {
   const session = useSession();
   const effects = useEffects();
   const [ai, setAi] = useState("");
+  const [offline, setOffline] = useState("Checking…");
   const [update, setUpdate] = useState("");
   const [sure, setSure] = useState(false);
   const [error, setError] = useState("");
@@ -27,6 +29,16 @@ export default function Settings() {
     // The row still opens without this, and the next screen explains any problem.
     api<{ saved: boolean }>("/api/ai/key").then((r) => setAi(r.saved ? "On" : "Not set up"), () => {});
   }, [ready]);
+
+  useEffect(() => {
+    const look = async () => {
+      const kept = await offlineReady().catch(() => null);
+      setOffline(kept ? "Ready" : kept === null ? "Not on this browser" : "Getting ready…");
+    };
+    look();
+    const timer = setInterval(look, 2000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!ready) return null;
   const { profile, progress } = session.hero;
@@ -70,6 +82,7 @@ export default function Settings() {
         <div>
           <Rows title="App">
             <RowButton icon="flame" label="Game effects" value={effects ? "On" : "Off"} onClick={() => setEffects(!effects)} />
+            <RowButton icon="offline" label="Opens offline" value={offline} onClick={keepOffline} />
             <RowButton icon="undo" label="Check for updates" value={update || `Version ${VERSION.slice(0, 7)}`} disabled={update === "Checking…"} onClick={checkUpdate} />
           </Rows>
           <ErrorText>{error}</ErrorText>

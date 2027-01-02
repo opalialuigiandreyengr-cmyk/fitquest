@@ -169,6 +169,7 @@ const KEY = "sk-or-v1-" + "5e7".repeat(20);
     await btn("Sign out").click();
     await btn("Tap again to sign out").click();
     await btn("Continue with Google").waitFor();
+    await p.waitForTimeout(1500); // The app reloads itself once everything is cleared.
     ok("signing out removes the chat", await p.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith("fitquest:"))));
     ok("the key never came back to the browser", leaks === 0);
   } catch (e) {

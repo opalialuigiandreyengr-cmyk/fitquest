@@ -6,6 +6,7 @@ import {
   clearIndexedDbPersistence, connectFirestoreEmulator, getFirestore, initializeFirestore,
   persistentLocalCache, persistentMultipleTabManager, terminate,
 } from "firebase/firestore";
+import { setOnline } from "./online";
 import { forgetPhone } from "./push";
 
 const emulated = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
@@ -61,9 +62,10 @@ export const PHONE_KEY = "fitquest:";
 
 /** Calls our API as the signed-in user. Throws an Error with a readable message. */
 export async function send(path: string, init: { method?: string; body?: unknown; large?: boolean; signal?: AbortSignal } = {}): Promise<Response> {
-  const token = await firebase().auth.currentUser?.getIdToken();
   let res: Response;
   try {
+    // Renewing the sign-in needs internet too.
+    const token = await firebase().auth.currentUser?.getIdToken();
     res = await fetch(path, {
       method: init.method ?? "GET",
       // Lets a save finish even if the app is closed right after a tap.
@@ -76,7 +78,10 @@ export async function send(path: string, init: { method?: string; body?: unknown
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
+    setOnline(true);
   } catch {
+    // A call that was stopped on purpose, or that took too long, says nothing about the connection.
+    if (!init.signal?.aborted) setOnline(false);
     throw new Error("Can't reach FitQuest. Check your connection and try again.");
   }
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Something went wrong. Try again.");

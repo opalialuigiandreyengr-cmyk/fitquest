@@ -16,7 +16,8 @@ const home = [
   "/Applications/Android Studio.app/Contents/jbr/Contents/Home",
 ].find((h) => javaMajor(h) >= 21);
 
-const env = { ...process.env };
+// Lets a finished build use the emulators on this computer. Vercel refuses it (lib/server.ts).
+const env = { LOCAL_BUILD: `local-${Date.now()}`, ...process.env };
 if (home) {
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
   env.JAVA_HOME = home;

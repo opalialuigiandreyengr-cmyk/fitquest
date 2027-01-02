@@ -966,3 +966,11 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 @keyframes bell-swing { 0%, 40%, 100% { transform: none; } 5% { transform: rotate(13deg); } 12% { transform: rotate(-12deg); } 19% { transform: rotate(8deg); } 26% { transform: rotate(-5deg); } 33% { transform: rotate(2deg); } }
 @keyframes bell-clap { 0%, 44%, 100% { transform: none; } 8% { transform: rotate(-10deg); } 15% { transform: rotate(10deg); } 22% { transform: rotate(-7deg); } 29% { transform: rotate(4deg); } }
 @keyframes ring-wave { 0%, 45%, 100% { opacity: 0; } 6%, 22% { opacity: 1; } }
+
+/* Offline */
+.offline-note { position: fixed; z-index: 9; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom)); font-size: 1rem; line-height: 1.25; color: #ffe08a; background: #2b2a3c; border-top: 2px solid var(--color-gold); }
+/* The tabs already leave room for the home bar. */
+body:has(.tab-bar) .offline-note { bottom: calc(4.1rem + max(0px, env(safe-area-inset-bottom) - 1.1rem)); padding-bottom: 0.65rem; }
+html[data-offline]:not([data-typing]) .chat-box { bottom: calc(calc(4.35rem + max(0px, env(safe-area-inset-bottom) - 1.1rem)) + 3.7rem); }
+html[data-typing] .offline-note { visibility: hidden; }
+html[data-offline] body { padding-bottom: 3.5rem; }

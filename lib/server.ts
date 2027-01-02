@@ -11,7 +11,7 @@ function app() {
   if (existing) return existing;
   if (emulated) {
     // The auth emulator accepts unsigned tokens, so it must never run in production.
-    if (process.env.NODE_ENV === "production") throw new Error("Emulators are for development only.");
+    if (process.env.VERCEL || (process.env.NODE_ENV === "production" && !process.env.LOCAL_BUILD)) throw new Error("Emulators are for development only.");
     return initializeApp({ projectId: "demo-fitquest" });
   }
   return initializeApp({ credential: cert(serviceAccount()) });

@@ -186,6 +186,7 @@ const service = require("node:http").createServer((q, r) => {
     await p.getByRole("button", { name: "Sign out", exact: true }).click();
     await p.getByRole("button", { name: "Tap again to sign out" }).click();
     await p.getByRole("button", { name: "Continue with Google" }).waitFor();
+    await p.waitForTimeout(1500); // The app reloads itself once everything is cleared.
     ok("signing out stops them on this phone", await phones() === 0 && await p.evaluate(() => !localStorage.getItem("pretend-push")));
     ok("no errors on the page", !errs.some((e) => e.startsWith("PE")));
   } catch (e) {

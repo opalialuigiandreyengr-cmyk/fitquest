@@ -2,12 +2,14 @@
 
 import "@/lib/effects";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
+import { disableNetwork, doc, enableNetwork, onSnapshot } from "firebase/firestore";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, firebase, isConfigured } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
+import { keepOffline } from "@/lib/offline";
 import { refreshPhone } from "@/lib/push";
+import { OfflineNote } from "./offline-note";
 import { Splash } from "./splash";
 
 type Session =
@@ -51,6 +53,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setStep(20);
     const { auth, db } = firebase();
     let stopHero = () => {};
+    // Tells Firestore at once, or it waits about ten seconds before using the phone's copy.
+    const follow = () => void (navigator.onLine ? enableNetwork(db) : disableNetwork(db)).catch(() => {});
+    if (!navigator.onLine) follow();
+    addEventListener("online", follow);
+    addEventListener("offline", follow);
     let run = 0;
 
     const stopAuth = onAuthStateChanged(auth, (user) => {
@@ -71,7 +78,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         } else if (hero) setSession({ status: "ready", user, hero });
         else if (hero === null && allowed) setSession({ status: "needsHero", user });
       };
-      const fail = (message: string) => {
+      const fail = async (message: string) => {
+        // Without internet this fails at once. Give the phone's own copy a moment to load first.
+        for (let i = 0; i < 30 && hero === undefined; i++) await new Promise((r) => setTimeout(r, 100));
         if (mine === run && !hero) setSession({ status: "error", user, message });
       };
 
@@ -97,6 +106,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       run++;
+      removeEventListener("online", follow);
+      removeEventListener("offline", follow);
       stopAuth();
       stopHero();
     };
@@ -113,9 +124,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const reminded = session.status === "ready" && !!session.hero.reminders?.on;
   useEffect(() => { if (reminded) refreshPhone(); }, [reminded]);
 
+  // Once the app is open, so it never slows the start.
+  const ready = session.status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(keepOffline, 3000);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   return (
     <Context.Provider value={{ ...session, retry: () => setAttempt((n) => n + 1) }}>
       {children}
+      <OfflineNote />
       <Splash done={session.status !== "loading" && !moveTo} step={step} />
     </Context.Provider>
   );

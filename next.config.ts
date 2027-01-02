@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const usingEmulators =
-  process.env.NODE_ENV !== "production" && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  (process.env.NODE_ENV !== "production" || (!!process.env.LOCAL_BUILD && !process.env.VERCEL)) && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
 const config: NextConfig = {
   // The development badge would sit on top of the tab bar. Errors still show.
@@ -13,7 +13,7 @@ const config: NextConfig = {
   transpilePackages: ["firebase-admin"],
   env: {
     NEXT_PUBLIC_USE_EMULATORS: usingEmulators ? "1" : "",
-    NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+    NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.LOCAL_BUILD ?? "",
   },
   async headers() {
     return [

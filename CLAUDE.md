@@ -21,6 +21,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 ## Commands
 - `npm run dev:local` runs the app with Firebase emulators and a pretend Google login. No keys needed.
   Needs Java 21+ and `npm i -g firebase-tools`. Newer firebase-tools want Java 25; version 14 runs on 21.
+- `npm run prod:local` is the same with a finished build. `tests/e2e/offline.cjs` needs it, because development builds keep no offline copy.
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
 - `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `report.cjs`, `calendar.cjs`, `sleep.cjs`, `mood.cjs`, `body.cjs`, `export.cjs`, `fasting.cjs`, `reminders.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
@@ -50,7 +51,9 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   and only the owner's tap saves.
 - Reminders: `dueNow` in `lib/reminders.ts` decides what is sent. `runClock` in `lib/push-server.ts` marks each one before sending,
   so nothing goes twice. Phones are in `users/{uid}/private/push`. The push keys come from the Firebase service account, so
-  changing that account's key means turning reminders on again. `public/sw.js` only shows them; it must always show something.
+  changing that account's key means turning reminders on again. `public/sw.js` shows them; it must always show something.
+- Offline: `public/sw.js` keeps one full copy of the app per version, `lib/offline.ts` lists the screens (add new ones there), and
+  `lib/online.ts` knows if FitQuest can be reached. Pages must stay static, with no personal data in their HTML. The data is Firestore's own copy.
 - `lib/streak.ts` works out streaks. `changeToday` updates them, so every change to a day must go through it.
 - `lib/workout.ts` holds the moves and picks the day's workout. Each move lists what it strains, and
   `gentle` ones are the only ones shown to someone with a health condition. Set these with care on new moves.
