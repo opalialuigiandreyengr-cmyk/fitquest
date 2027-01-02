@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isFull, type ChatInfo, type ChatList } from "@/lib/chats";
 import { api } from "@/lib/client";
-import { CHAT, SHARE, type Share } from "@/lib/coach";
+import { CHAT, needsWeek, SHARE, type Share } from "@/lib/coach";
 import { AiCore } from "../art/ai-core";
 import { CoachCard } from "../coach-card";
 import { answer, newChat, openChat, say, setShare, stopAnswer, useChat } from "../coach-chat";
@@ -28,6 +28,7 @@ export default function CoachTab() {
   const [problem, setProblem] = useState("");
   const empty = messages.length === 0;
   const last = messages[messages.length - 1];
+  const asked = messages.findLast((m) => m.role === "user");
 
   useEffect(() => {
     // If this check fails, sending a message explains the problem instead.
@@ -157,6 +158,12 @@ export default function CoachTab() {
             <div>
               <ErrorText>{error}</ErrorText>
               {last?.role === "user" && <button type="button" className="text-link" onClick={() => answer()}><Icon name="undo" className="size-5" />Try again</button>}
+            </div>
+          )}
+          {!busy && !error && share !== "week" && asked && !asked.kept && needsWeek(asked.text) && !isFull(messages) && (
+            <div className="chat-note space-y-2">
+              <p>The coach can't see your past days yet, only {share === "none" ? "what you type" : SHARE[share].label.toLowerCase().replace("my", "your")}. To answer this well, it needs your goals and weight, workouts, exercise, sleep, streak, and food and water from the last 7 days. They go to a free AI model, which may keep them.</p>
+              <button type="button" className="btn btn-primary w-full" onClick={() => { near.current = true; setShare("week"); say(asked.text); }}>Share 7 days and ask again</button>
             </div>
           )}
           {saveError && (

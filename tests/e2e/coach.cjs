@@ -91,19 +91,21 @@ const KEY = "sk-or-v1-" + "5e7".repeat(20);
       await api("/api/sleep", { day: today, sleep: { bed: "23:10", wake: "05:40" } }),
       await api("/api/mood", { day: today, mood: { level: 2, note: "PRIVATEMOOD" } }),
     ].map((r) => r.status());
-    await btn("Coach options").click();
-    await p.locator("label.choice", { hasText: "My goals and last 7 days" }).click();
+    router.answers = ["I can't see your whole week."];
+    await say("How was my week");
+    await btn("Share 7 days and ask again").waitFor();
+    ok("asking about the week without sharing it: the app itself explains, and nothing more was sent", !/Last days, |slept/.test(sent()[0].content));
     await p.waitForTimeout(300);
-    await p.screenshot({ path: S + "/c6-choices.png" });
-    await btn("Coach options").click();
+    await p.screenshot({ path: S + "/c6-offer.png" });
     router.answers = ["You cleared your gate and slept 6 and a half hours. Keep tonight early."];
-    await say("How was my week?");
+    await btn("Share 7 days and ask again").click();
     await chat.getByText("Keep tonight early").waitFor();
     const wide = sent()[0].content;
     console.log("   saved:", saved.join());
     ok("the wider choice adds workouts, sleep and the streak", !/Streak: |slept/.test(narrow) && /Streak: \d[\s\S]*gate: already cleared[\s\S]*today so far\).*felt just right \(Squat 8, 8 reps\).*slept 6 h 30 min.*ate 205 kcal/.test(wide));
     ok("moods and clock times stay private", !/PRIVATEMOOD|mood|23:10|05:40/i.test(wide.slice(wide.indexOf("About this person:\n"))));
     await p.getByText("Can see: my goals and last 7 days").waitFor();
+    ok("one tap shares them, asks again, and the offer goes away", await btn("Share 7 days and ask again").count() === 0 && /^How was my week\n\n\(Note from/.test(sent().at(-1).content) && await chat.getByText("Note from the FitQuest app").count() === 0);
 
     router.answers = ["Eat only 800 calories a day and you will drop weight fast."];
     await say("Fastest way to lose weight?");

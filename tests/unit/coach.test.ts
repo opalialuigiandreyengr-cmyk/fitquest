@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answerNote, cardLine, claimsLogged, coachMessages, coachSchema, plainText, readCards, urgentNote, type Share } from "@/lib/coach";
+import { answerNote, cardLine, claimsLogged, coachMessages, coachSchema, needsWeek, plainText, readCards, urgentNote, type Share } from "@/lib/coach";
 import type { Hero } from "@/lib/hero";
 import { askLive, AUTO_MODEL } from "@/lib/openrouter";
 import type { QuestDay } from "@/lib/quests";
@@ -50,6 +50,17 @@ describe("what the coach is told", () => {
       expect(t).toMatch(/Today's gate, not done yet: training, about \d+ minutes: High-knee march 1 x 60 s; /);
       expect(t).toMatch(/Sun, Jan 3: 0 of 1 quests, gate cleared in 22 min, felt too hard \(Goblet squat 8, 8 reps at 10 kg\), Walk 20 min, 1\.5 km, .* 20 min, slept 5 h 30 min/);
       expect(t).toMatch(/\(today so far\): 1 of 1 quests, ate 410 kcal, 8 g protein, 500 ml water/);
+    });
+    it("adds the days up, and says it can see them next to the question", () => {
+      expect(week()).toMatch(/started 4 days ago or less, so this is everything there is: gates cleared 1, other exercise 40 min, average sleep 5 h 30 min over 1 logged night\n/);
+      expect(week()).toContain("Days each habit was cleared: workout or stretching 0 of 3, steps 1 of 4, protein 0 of 3");
+      const ask = (share: Share) => coachMessages({ share, logged: [], messages: [{ role: "user", content: "How was my week" }] }, mine, past[now], { today: now, days: past }).at(-1)!.content;
+      expect(ask("week")).toMatch(/^How was my week\n\n\(Note from the FitQuest app: you can see/);
+      expect(ask("today")).toBe("How was my week");
+    });
+    it("knows which questions need them", () => {
+      for (const t of ["How was my week", "What one habit shoud i work on", "How am I doing?", "am I sleeping enough lately", "kumusta ang linggo ko", "show my progress"]) expect(needsWeek(t), t).toBe(true);
+      for (const t of ["What's a filling merienda under 200 calories?", "I drank 2 glasses of water", "Give me a 15-minute workout with no equipment", "Hello?", "Workout please", "How am I doing today?"]) expect(needsWeek(t), t).toBe(false);
     });
     it("says when nothing was logged, and stops at the first day and at a week", () => {
       expect(week()).toMatch(/Sat, Jan 2: nothing logged\n- Fri, Jan 1: nothing logged$/);
