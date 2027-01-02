@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { rankFor } from "@/lib/game";
 import { fullEffects, setEffects, useEffects } from "@/lib/effects";
 import { beats, canRecord, isRecord, markText, newRecords } from "@/lib/feats";
+import { growthOf, HEAVIER, heavier } from "@/lib/growth";
 import { play, setSound, soundOn, wakeSound } from "@/lib/sound";
-import { bigJump, choicesFor, GATE_BONUS, KG_LIMITS, MONSTERS, moveOf, parseLoad, statFor, strainsIn, whyThisPlan, type Plan } from "@/lib/workout";
+import { aimFor, bigJump, choicesFor, FEELS, GATE_BONUS, KG_LIMITS, MONSTERS, moveOf, parseLoad, statFor, strainsIn, wasAway, whyThisPlan, type Feel, type Plan } from "@/lib/workout";
 import { Dungeon, HunterBack } from "./art/dungeon";
 import { Embers } from "./art/embers";
 import { Monster } from "./art/monsters";
@@ -33,6 +34,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   /** The weight as typed. Undefined shows the saved one. */
   const [typedKg, setTypedKg] = useState<string>();
   const [sound, setSoundOn] = useState(soundOn);
+  const [feel, setFeel] = useState<Feel>();
   const [sure, setSure] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -143,21 +145,21 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
 
   function swap() {
     if (!run || !step || !move) return;
-    const choices = choicesFor(move.slot, hero.profile).filter((id) => id === step.move || !run.steps.some((s) => s.move === id));
+    const choices = choicesFor(move.slot, hero.profile, feats.next).filter((id) => id === step.move || !run.steps.some((s) => s.move === id));
     const next = choices[(choices.indexOf(step.move) + 1) % choices.length];
-    const amount = moveOf(next).amount[hero.profile.experience];
+    const { amount } = aimFor(next, hero.profile.experience, feats.next ?? {}, day);
     setTypedKg(undefined);
-    if (amount) save(changeStep(run, { move: next, amount, kg: undefined, ...lastLoad(next) }));
+    save(changeStep(run, { move: next, amount, kg: undefined, was: undefined, fresh: undefined, aim: step.aim && { sets: step.sets, amount }, ...lastLoad(next) }));
   }
   const canSwap = !!run && !!step && !!move && !step.warmup && !run.log[run.at].length
-    && choicesFor(move.slot, hero.profile).some((id) => !run.steps.some((s) => s.move === id));
+    && choicesFor(move.slot, hero.profile, feats.next).some((id) => !run.steps.some((s) => s.move === id));
 
   async function claim() {
     if (!run) return;
     setBusy(true);
     setError("");
     try {
-      await saveWorkout(resultOf(run));
+      await saveWorkout({ ...resultOf(run), ...(feel && { feel }) });
       save(null);
       close();
     } catch (e) {
@@ -173,6 +175,10 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
   const badKg = !!move?.load && !!kgText.trim() && parseLoad(kgText) === null;
   const nudgeKg = (by: number) => setKg(String(Math.min(KG_LIMITS.max, Math.max(KG_LIMITS.min, Math.round(((step?.kg ?? 1) + by) * 10) / 10))));
   const records = run?.phase === "won" ? newRecords(feats, resultOf(run)) : [];
+  const careful = hero.profile.healthFlags.length > 0;
+  const graded = run?.phase === "won" && run.steps.some((s, i) => s.aim && run.log[i].length);
+  const growth = graded ? growthOf(feats, { ...resultOf(run), feel }, day, hero.profile) : undefined;
+  const nextKg = !careful && move?.load && step?.kg && step.kg === feats.load?.[step.move] && (step.aim?.amount ?? 0) >= HEAVIER.at ? heavier(step.kg) : 0;
   const hurt = strainsIn(hero.profile.injuries);
   const nudge = move?.unit === "secs" ? 5 : 1;
   const secsLeft = Math.ceil(left / 1000);
@@ -217,6 +223,11 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
             <p className="font-display text-xl leading-snug font-semibold">{MONSTERS[monster].line}</p>
             <p className="text-mist">About {plan.minutes} minutes. Every set you finish is a hit, so {plan.steps.reduce((n, s) => n + s.sets, 0)} hits bring it down.</p>
             <p className="gate-why"><Icon name="stats" className="mt-0.5 size-5 shrink-0 text-glow" /><span>{whyThisPlan(plan, hero.profile)}</span></p>
+            {plan.kind === "train" && (
+              <p className="text-base text-mist">
+                {wasAway(feats.next ?? {}, day) ? "Welcome back. The numbers start a little lower after your break." : careful ? "The numbers never go up by themselves, because of your health condition." : "The numbers follow how your gates go. Finish a move twice in a row and it goes up a little."}
+              </p>
+            )}
             {!effects && (
               <p className="chat-note">
                 Game effects are off, so the fight is calm. This follows your phone's Reduce Motion setting.
@@ -227,7 +238,7 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
               {plan.steps.map((s) => (
                 <li key={s.move + s.warmup} className="flex items-center gap-3 py-2">
                   <MoveFigure move={s.move} className="w-20 shrink-0" />
-                  <span className="min-w-0 flex-1 font-medium">{s.warmup ? "Warm-up march" : moveOf(s.move).name}</span>
+                  <span className="min-w-0 flex-1 font-medium">{s.warmup ? "Warm-up march" : moveOf(s.move).name}{s.fresh ? <span className="block text-base text-gold">New move</span> : s.was && s.was !== s.amount ? <span className={`block text-base ${s.amount > s.was ? "text-gold" : "text-mist"}`}>{s.amount > s.was ? "Up" : "Down"} from {s.was}</span> : null}</span>
                   <span className="text-right text-mist tabular-nums">{s.sets} × {s.amount}{moveOf(s.move).unit === "secs" ? " s" : ""}{moveOf(s.move).load && feats.load?.[s.move] && <span className="block text-base">{feats.load[s.move]} kg</span>}</span>
                 </li>
               ))}
@@ -276,6 +287,12 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                       ? `A big jump from ${feats.load![step.move]} kg. Check the number, and go lighter if your form slips.`
                       : kgText ? "" : `${move.load === "each" ? "Each dumbbell, if" : "If"} you like. In lb? Divide by 2.2.`}
                 </p>
+              </div>
+            )}
+            {nextKg > 0 && run.phase === "set" && (
+              <div className="chat-note">
+                You're strong at {step.aim!.amount} reps. If you have a heavier dumbbell, try about {nextKg} kg with fewer reps.
+                <button type="button" className="text-link mt-1 block" onClick={() => { setTypedKg(undefined); save(changeStep(run, { kg: nextKg, amount: HEAVIER.from })); }}>Use {nextKg} kg × {HEAVIER.from}</button>
               </div>
             )}
             {run.phase === "hold" ? (
@@ -338,6 +355,25 @@ export function GateBattle({ plan, run, save, onClose }: { plan: Plan; run: Run 
                   </li>
                 ))}
               </ul>
+            )}
+            {growth && (
+              <div className="space-y-3">
+                <h3 className="text-center font-display text-xl font-semibold">How did it feel?</h3>
+                <div role="group" aria-label="How did it feel?" className="grid grid-cols-3 gap-2">
+                  {(Object.keys(FEELS) as Feel[]).map((f) => <button key={f} type="button" className="kind min-h-12!" aria-pressed={feel === f} onClick={() => setFeel(feel === f ? undefined : f)}>{FEELS[f]}</button>)}
+                </div>
+                <div role="status" className="text-center">
+                  {growth.changed.length + growth.opened.length > 0 ? (
+                    <>
+                      <p className="text-mist">Next time</p>
+                      <ul>
+                        {growth.changed.map((c) => <li key={c.id}>{moveOf(c.id).name}: <b className={`font-display tabular-nums ${c.to > c.from ? "text-gold" : ""}`}>{c.to}{moveOf(c.id).unit === "secs" ? " s" : ""}</b> <span className="text-mist">({c.to > c.from ? "up" : "down"} from {c.from})</span></li>)}
+                        {growth.opened.map((id) => <li key={id} className="text-gold">New move: {moveOf(id).name.toLowerCase()}</li>)}
+                      </ul>
+                    </>
+                  ) : <p className="text-mist">{careful ? "Same numbers next time. Tap Too hard if you'd like less." : growth.soon ? "Same numbers next time. Do them once more and they go up." : "Same numbers next time."}</p>}
+                </div>
+              </div>
             )}
             <p className="text-center text-mist">This also clears today's {plan.kind === "train" ? "training" : "stretching"} quest. Now walk slowly for 2 minutes and drink some water.</p>
             <ErrorText>{error}</ErrorText>

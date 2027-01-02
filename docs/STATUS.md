@@ -158,9 +158,18 @@ Update this file whenever a step is finished.
   anyone with a health flag). 10 minutes or more pays 20 XP and 5 gold once a day. Walks and runs can clear the steps quest.
 - Share a walk, run or ride as a picture: a button on each recorded one. The picture has the street map, only the line, or no route, with
   the distance, time, pace, date, level and hunter. About 250 m around the start and the end are hidden unless turned off.
+- Workouts that get harder: each move has its own number (`lib/growth.ts`). Finished twice in a row, it goes up a small step; short twice in a
+  row, it comes down. After a gate the owner can say Easy, Just right or Too hard, and sees next time's numbers before claiming. Beginners
+  open lunges, push-ups and mountain climbers by getting stronger. At 12 reps with a dumbbell it suggests a heavier one. After three weeks
+  away everything starts lower. With a health condition it only ever gets easier. Changing the experience level starts over.
 
 ## Next, in small steps
-1. To be chosen with the owner. Ideas: badges for distance, and the coach knowing about today's exercise.
+What is left of the plan, in the suggested order:
+1. A smarter coach: let it see workouts, exercise, sleep and the streak, and offer to swap a quest or adjust the plan.
+2. AI advice in the weekly report.
+3. Typing in a step count.
+4. Carbs and fat for meals.
+5. A final check of the whole app, then testers. Other ideas: badges for distance.
 
 ## Not done or not tested
 - Deleting the sign-in on the live project. It was tested with the emulator. If Firebase ever refuses, the records are still

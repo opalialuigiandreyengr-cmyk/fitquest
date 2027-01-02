@@ -11,7 +11,7 @@ import type { Hero } from "./hero";
 import { MAX_MEASURED, sizesSchema } from "./measure";
 import { MAX_MEALS } from "./meals";
 import { NOTE_MAX } from "./mood";
-import { minHealthyWeight, profileSchema, type Profile } from "./profile";
+import { EXPERIENCE, minHealthyWeight, profileSchema, type Profile } from "./profile";
 import type { QuestDay } from "./quests";
 import { AURAS, BLADES, MAX_TREATS, OUTFITS, treatSchema } from "./shop";
 import { SLEEP_LIMITS } from "./sleep";
@@ -20,7 +20,7 @@ import { MAX_SHIELDS } from "./streak";
 import { computeTargets } from "./targets";
 import { DAILY_LIMIT_ML, totalMl } from "./water";
 import { roundKg, WEIGHT_LIMITS, type WeighIn } from "./weight";
-import { KG_LIMITS, MOVES } from "./workout";
+import { FEELS, KG_LIMITS, MOVES } from "./workout";
 
 /**
  * Reads a full copy made by lib/export.ts. A file can hold anything, so every field is checked here, on the phone
@@ -55,12 +55,12 @@ const questSchema = z.object({
   id: z.enum(["train", "recover", "steps", "water", "protein", "sleep"]), title: z.string().max(120), hint: z.string().max(300), stat,
   xp: whole(100), gold: whole(50), goal: whole(20_000).optional(),
 });
-const moveSchema = z.object({ id: z.enum(keysOf(MOVES)), sets: z.array(whole(600, 1)).min(1).max(10), kg: z.array(z.number().min(0).max(KG_LIMITS.max)).optional() }).refine((m) => !m.kg || m.kg.length === m.sets.length);
+const moveSchema = z.object({ id: z.enum(keysOf(MOVES)), sets: z.array(whole(600, 1)).min(1).max(10), kg: z.array(z.number().min(0).max(KG_LIMITS.max)).optional(), aim: z.object({ sets: whole(10, 1), amount: whole(600, 1) }).optional() }).refine((m) => !m.kg || m.kg.length === m.sets.length);
 const daySchema = z.object({
   quests: z.array(questSchema).max(8),
   done: z.array(z.string().max(20)).max(8),
   minimum: z.boolean().optional(),
-  workout: z.object({ minutes: whole(300), moves: z.array(moveSchema).min(1).max(12) }).optional(),
+  workout: z.object({ minutes: whole(300), feel: z.enum(keysOf(FEELS)).optional(), moves: z.array(moveSchema).min(1).max(12) }).optional(),
   drinks: z.array(z.object({ id, ml: whole(3000, 1) })).max(200).refine((d) => totalMl(d) <= DAILY_LIMIT_ML).optional(),
   meals: z.array(z.object({ id, foodId: id, name: z.string().max(80), portion: z.string().max(100), qty: z.number().positive().max(50), kcal: z.number().min(0).max(50_000), proteinG: z.number().min(0).max(5000) })).max(MAX_MEALS).optional(),
   sleep: z.object({ bed: clock, wake: clock, minutes: whole(SLEEP_LIMITS.max) }).optional(),
@@ -120,6 +120,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
 
   const feats = h.feats && z.object({ gates: whole(100_000), minutes: whole(10_000_000) }).safeParse(h.feats);
   const load = named(keysOf(MOVES), kg, h.feats?.load);
+  const next = named(keysOf(MOVES), z.object({ amount: whole(600, 1), day: date, level: z.enum(keysOf(EXPERIENCE)), row: whole(9, -9), was: whole(600, 1).optional() }), h.feats?.next);
   const owned = (kind: string, all: object) => [...new Set(list(z.enum(keysOf(all) as unknown as [string, ...string[]]), h.shop?.[kind], 50))];
   const gear = { auras: owned("auras", AURAS), blades: owned("blades", BLADES), outfits: owned("outfits", OUTFITS) };
   const shop = h.shop && {
@@ -148,7 +149,7 @@ export function cleanHero(value: unknown, now: number): Hero | null {
     ...(h.favoriteFoods && { favoriteFoods: list(z.string().max(40), h.favoriteFoods, MAX_FAVORITES) }),
     ...(h.recentFoods && { recentFoods: list(z.object({ id: z.string().max(40), qty: z.number().positive().max(50) }), h.recentFoods, 30, true) }),
     // Left out when it isn't right. The next workout then counts them again from the days.
-    ...(feats?.success && { feats: { ...feats.data, best: named(keysOf(MOVES), z.object({ amount: whole(600, 1), day: date, kg: kg.optional() }), h.feats.best), ...(Object.keys(load).length && { load }) } }),
+    ...(feats?.success && { feats: { ...feats.data, best: named(keysOf(MOVES), z.object({ amount: whole(600, 1), day: date, kg: kg.optional() }), h.feats.best), ...(Object.keys(load).length && { load }), ...(Object.keys(next).length && { next }) } }),
     // The same goes for these counts. A title only shows while its badge is earned.
     ...(tally.success && { tally: tally.data }),
     ...(h.badges && { badges: { ...(title.success && { title: title.data }), ...(h.badges.seen && { seen: [...new Set(list(badge, h.badges.seen, ALL_BADGES.length))] }) } }),

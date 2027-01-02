@@ -25,6 +25,8 @@ export type Move = {
   gentle?: boolean;
   /** Say so when the amount is for each side. */
   eachSide?: boolean;
+  /** Opens a move that is too much at first, once another is done with this many. */
+  opens?: { after: string; at: number; start: number };
 };
 
 const reps = (beginner: number | null, some: number, regular: number) => ({ unit: "reps" as const, amount: { new: beginner, some, regular } });
@@ -34,12 +36,12 @@ export const MOVES = {
   sitstand: { name: "Sit to stand", slot: "legs", gentle: true, strains: ["knee"], ...reps(8, 12, 15), how: ["Sit near the front of a sturdy chair, feet flat.", "Lean forward a little and stand up.", "Sit back down slowly."] },
   squat: { name: "Squat", slot: "legs", strains: ["knee", "hip"], ...reps(8, 12, 15), how: ["Feet shoulder-width apart.", "Push your hips back and bend your knees.", "Keep your heels down, then stand tall."] },
   goblet: { name: "Goblet squat", slot: "legs", gear: "dumbbells", load: "one", strains: ["knee", "hip", "back", "wrist"], ...reps(8, 10, 12), how: ["Hold one dumbbell at your chest.", "Sit down between your knees.", "Push through your heels to stand."] },
-  lunge: { name: "Reverse lunge", slot: "legs", eachSide: true, strains: ["knee", "hip", "ankle"], ...reps(null, 8, 10), how: ["Step one foot back.", "Lower until both knees are bent.", "Push off the front foot to stand. Switch sides."] },
+  lunge: { name: "Reverse lunge", slot: "legs", opens: { after: "squat", at: 12, start: 5 }, eachSide: true, strains: ["knee", "hip", "ankle"], ...reps(null, 8, 10), how: ["Step one foot back.", "Lower until both knees are bent.", "Push off the front foot to stand. Switch sides."] },
   calf: { name: "Calf raise", slot: "legs", gentle: true, strains: ["ankle"], ...reps(10, 15, 20), how: ["Stand near a wall for balance.", "Rise onto your toes.", "Lower your heels slowly."] },
 
   wallpush: { name: "Wall push-up", slot: "push", gentle: true, strains: ["shoulder", "wrist"], ...reps(8, 12, 15), how: ["Hands on a wall at chest height.", "Bend your elbows to bring your chest closer.", "Push back until your arms are straight."] },
   kneepush: { name: "Knee push-up", slot: "push", strains: ["shoulder", "wrist", "knee"], ...reps(6, 10, 15), how: ["Hands under your shoulders, knees on the floor.", "Keep a straight line from head to knees.", "Lower your chest, then push up."] },
-  pushup: { name: "Push-up", slot: "push", strains: ["shoulder", "wrist", "back"], ...reps(null, 8, 12), how: ["Hands under your shoulders, body straight.", "Lower your chest toward the floor.", "Push up without letting your hips drop."] },
+  pushup: { name: "Push-up", slot: "push", opens: { after: "kneepush", at: 12, start: 5 }, strains: ["shoulder", "wrist", "back"], ...reps(null, 8, 12), how: ["Hands under your shoulders, body straight.", "Lower your chest toward the floor.", "Push up without letting your hips drop."] },
   press: { name: "Dumbbell press", slot: "push", gear: "dumbbells", load: "each", strains: ["shoulder", "wrist", "back"], ...reps(8, 10, 12), how: ["Hold the dumbbells at your shoulders.", "Press them overhead without leaning back.", "Lower them slowly."] },
 
   bagrow: { name: "Backpack row", slot: "pull", strains: ["back", "wrist"], ...reps(8, 12, 15), how: ["Put a few books in a bag.", "Lean forward from your hips, back flat.", "Pull the bag to your ribs, then lower it."] },
@@ -56,7 +58,7 @@ export const MOVES = {
 
   march: { name: "High-knee march", slot: "cardio", gentle: true, strains: ["hip"], ...secs(40, 60, 75), how: ["Stand tall and march on the spot.", "Lift your knees as high as is comfortable.", "Swing your arms."] },
   stepjack: { name: "Step jack", slot: "cardio", gentle: true, strains: ["ankle", "shoulder"], ...secs(30, 45, 60), how: ["Step one foot out and raise both arms.", "Step back in and lower them.", "Switch sides. No jumping needed."] },
-  climber: { name: "Mountain climber", slot: "cardio", strains: ["wrist", "shoulder", "knee", "hip"], ...secs(null, 25, 40), how: ["Start at the top of a push-up.", "Bring one knee toward your chest.", "Switch legs at a steady pace."] },
+  climber: { name: "Mountain climber", slot: "cardio", opens: { after: "march", at: 60, start: 15 }, strains: ["wrist", "shoulder", "knee", "hip"], ...secs(null, 25, 40), how: ["Start at the top of a push-up.", "Bring one knee toward your chest.", "Switch legs at a steady pace."] },
   steady: { name: "Treadmill or bike", slot: "cardio", gear: "cardio", gentle: true, strains: ["knee", "ankle"], ...secs(120, 180, 240), how: ["Start easy.", "Go at a pace where you can still talk.", "Slow down for the last few seconds."] },
 
   chestopen: { name: "Chest opener", slot: "stretch", gentle: true, strains: ["shoulder"], ...secs(30, 40, 45), how: ["Stand tall and take your arms behind you.", "Open your chest and breathe slowly.", "Stop before it hurts."] },
@@ -82,11 +84,35 @@ export const strainsIn = (injuries: string) => (Object.keys(STRAIN_WORDS) as Str
 
 type Fit = Pick<Profile, "path" | "experience" | "equipment" | "sessionMinutes" | "injuries" | "healthFlags" | "trainingDays" | "weightKg" | "goalWeightKg" | "goal">;
 
-function fits(id: MoveId, p: Fit): boolean {
+/** What to do next time for one move. `level` is the experience it was worked out for, so changing that starts over. */
+export type Next = { amount: number; day: string; level: Profile["experience"]; /** Workouts in a row that went well, or below zero, that didn't. */ row: number; /** The amount before it last changed. */ was?: number };
+export type Grown = Partial<Record<MoveId, Next>>;
+
+/** The starting amount of a move. Null while it is too much for this person. */
+export function startOf(id: MoveId, level: Profile["experience"], grown: Grown = {}): number | null {
+  const m = moveOf(id), from = m.opens && grown[m.opens.after as MoveId];
+  return m.amount[level] ?? (from && from.level === level && from.amount >= m.opens!.at ? m.opens!.start : null);
+}
+const BREAK_DAYS = 21;
+/** After three weeks or more without a gate, everything starts a little lower. */
+export function wasAway(grown: Grown, day: string): boolean {
+  const last = Object.values(grown).map((n) => n.day).sort().at(-1);
+  return !!last && Date.parse(day) - Date.parse(last) >= BREAK_DAYS * 86_400_000;
+}
+/** How much to ask of a move today. */
+export function aimFor(id: MoveId, level: Profile["experience"], grown: Grown, day: string): { amount: number; was?: number; fresh?: boolean } {
+  const start = startOf(id, level, grown) ?? moveOf(id).amount.some, next = grown[id];
+  if (next?.level !== level) return { amount: start, ...(moveOf(id).amount[level] === null && { fresh: true }) };
+  if (!wasAway(grown, day)) return { amount: next.amount, ...(next.was && { was: next.was }) };
+  const unit = moveOf(id).unit === "secs" ? 5 : 1;
+  return { amount: Math.max(Math.min(start, next.amount), Math.round((next.amount * 0.8) / unit) * unit) };
+}
+
+function fits(id: MoveId, p: Fit, grown?: Grown): boolean {
   const m = moveOf(id);
   const hurt = strainsIn(p.injuries);
   return (
-    m.amount[p.experience] !== null &&
+    startOf(id, p.experience, grown) !== null &&
     (!m.gear || p.equipment.includes(m.gear) || p.equipment.includes("gym")) &&
     (!p.healthFlags.length || !!m.gentle) &&
     !m.strains.some((s) => hurt.includes(s))
@@ -94,9 +120,10 @@ function fits(id: MoveId, p: Fit): boolean {
 }
 
 /** Every move that suits this person for the same part of the workout. */
-export const choicesFor = (slot: Slot, p: Fit) => IDS.filter((id) => moveOf(id).slot === slot && fits(id, p));
+export const choicesFor = (slot: Slot, p: Fit, grown?: Grown) => IDS.filter((id) => moveOf(id).slot === slot && fits(id, p, grown));
 
-export type Step = { move: MoveId; sets: number; amount: number; rest: number; warmup?: boolean; /** Weight of a dumbbell, once one is chosen. */ kg?: number };
+export type Step = { move: MoveId; sets: number; amount: number; rest: number; warmup?: boolean; /** Weight of a dumbbell, once one is chosen. */ kg?: number; /** What was asked, which `amount` may be changed from. Warm-ups and stretches have none. */ aim?: Aim; was?: number; fresh?: boolean };
+export type Aim = { sets: number; amount: number };
 export type Plan = { kind: "train" | "recover"; monster: MonsterId; steps: Step[]; minutes: number; goal: Targets["mode"] };
 
 /**
@@ -134,12 +161,12 @@ export const minutesOf = (steps: Step[]) => Math.max(1, Math.round(steps.reduce(
 export const isTrainingDay = (p: Pick<Profile, "trainingDays">, day: string) =>
   p.trainingDays.includes((["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const)[new Date(`${day}T00:00:00Z`).getUTCDay()]);
 
-/** Today's gate. The same day always gives the same one, and moves rotate from day to day. */
-export function planFor(p: Fit, day: string): Plan {
+/** Today's gate. The same day always gives the same one, and moves rotate from day to day. `grown` is how far each move has come. */
+export function planFor(p: Fit, day: string, grown: Grown = {}): Plan {
   const turn = Math.floor(Date.parse(day) / 86_400_000);
   // With a health condition the plan stays at its calmest, whatever the goal.
   const goal = trainingStyle(p);
-  const step = (move: MoveId, sets: number, rest = REST[p.experience] + REST_CHANGE[goal]): Step => ({ move, sets, amount: moveOf(move).amount[p.experience]!, rest });
+  const step = (move: MoveId, sets: number, rest = REST[p.experience] + REST_CHANGE[goal]): Step => ({ move, sets, amount: startOf(move, p.experience, grown)!, rest });
 
   if (!isTrainingDay(p, day)) {
     const steps = choicesFor("stretch", p).slice(0, 5).map((id) => step(id, 2, 10));
@@ -148,7 +175,7 @@ export function planFor(p: Fit, day: string): Plan {
 
   const picked: MoveId[] = [];
   const add = (slot: Slot) => {
-    const open = choicesFor(slot, p).filter((id) => !picked.includes(id));
+    const open = choicesFor(slot, p, grown).filter((id) => !picked.includes(id));
     // Muscle grows best against real weight, so use the equipment when there is some.
     const geared = goal === "gain" ? open.filter((id) => moveOf(id).gear) : [];
     const left = geared.length ? geared : open;
@@ -171,6 +198,16 @@ export function planFor(p: Fit, day: string): Plan {
       if (length() + workSecs(s) + s.rest <= budget) s.sets = sets;
     }
   }
+  // The sets are chosen from the starting amounts, so doing more doesn't quietly cost a set. Well past the time one can
+  // go, but only where the move still adds up to more than it did at first.
+  const atFirst = new Map(steps.map((s) => [s, s.sets * s.amount]));
+  for (const s of steps) Object.assign(s, aimFor(s.move, p.experience, grown, day));
+  while (length() > budget * 1.2) {
+    const longest = steps.filter((s) => s.sets > 1 && (s.sets - 1) * s.amount > atFirst.get(s)!).sort((a, b) => b.sets * workSecs(b) - a.sets * workSecs(a))[0];
+    if (!longest) break;
+    longest.sets--;
+  }
+  for (const s of steps) if (moveOf(s.move).slot !== "stretch") s.aim = { sets: s.sets, amount: s.amount };
   const all = [...warmup, ...steps];
   return { kind: "train", monster: guardianOn(day, false), steps: all, minutes: minutesOf(all), goal };
 }
@@ -207,7 +244,9 @@ export const guardianOn = (day: string, rest: boolean): MonsterId =>
 export const GATE_BONUS: { xp: number; gold: number } = { xp: 15, gold: 10 };
 
 /** Saved with the day. `sets` holds the repetitions or seconds done in each set, and `kg` its dumbbell, or 0 if not given. */
-export type Workout = { minutes: number; moves: { id: string; sets: number[]; kg?: number[] }[] };
+export type Workout = { minutes: number; feel?: Feel; moves: { id: string; sets: number[]; kg?: number[]; aim?: Aim }[] };
+export const FEELS = { easy: "Easy", right: "Just right", hard: "Too hard" } as const;
+export type Feel = keyof typeof FEELS;
 
 export const KG_LIMITS = { min: 0.5, max: 100 };
 /** Reads a typed dumbbell weight, accepting a decimal comma. Null if it isn't usable. */

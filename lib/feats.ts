@@ -1,9 +1,9 @@
 import type { QuestDay } from "./quests";
-import { MOVES, moveOf, type MoveId, type Workout } from "./workout";
+import { MOVES, moveOf, type Grown, type MoveId, type Workout } from "./workout";
 
 export type Best = { amount: number; day: string; /** Weight of a dumbbell. */ kg?: number };
 /** All-time workout totals and the best single set of each move. Kept on the hero's document. */
-export type Feats = { gates: number; minutes: number; best: Partial<Record<MoveId, Best>>; /** The dumbbell last used for each move. */ load?: Partial<Record<MoveId, number>> };
+export type Feats = { gates: number; minutes: number; best: Partial<Record<MoveId, Best>>; /** The dumbbell last used for each move. */ load?: Partial<Record<MoveId, number>>; /** How much to do next time, worked out by lib/growth.ts. */ next?: Grown };
 /** A day with a cleared gate. `rest` marks a gentle rest-day gate. */
 export type PastWorkout = { day: string; workout: Workout; rest: boolean };
 
@@ -55,7 +55,7 @@ export function addWorkout(feats: Feats, workout: Workout, day: string): Feats {
     const used = kg?.filter(Boolean).at(-1);
     if (used && isMove(id)) load[id] = used;
   }
-  return { gates: feats.gates + 1, minutes: feats.minutes + workout.minutes, best, ...(Object.keys(load).length && { load }) };
+  return { gates: feats.gates + 1, minutes: feats.minutes + workout.minutes, best, ...(Object.keys(load).length && { load }), ...(feats.next && { next: feats.next }) };
 }
 
 /** Works the totals out from saved days, oldest first, so a tie keeps its earliest date. */

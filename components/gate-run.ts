@@ -65,7 +65,7 @@ export const changeStep = (r: Run, patch: Partial<Step>): Run => ({ ...r, steps:
 export const resultOf = (r: Run) => ({
   planned: r.planned,
   minutes: Math.min(300, Math.round(((r.ended ?? r.started) - r.started) / 60_000)),
-  moves: r.steps.flatMap((s, i) => (r.log[i].length ? [{ id: s.move as MoveId, sets: r.log[i], ...(loadsOf(r, i).some(Boolean) && { kg: loadsOf(r, i) }) }] : [])),
+  moves: r.steps.flatMap((s, i) => (r.log[i].length ? [{ id: s.move as MoveId, sets: r.log[i], ...(s.aim && { aim: s.aim }), ...(loadsOf(r, i).some(Boolean) && { kg: loadsOf(r, i) }) }] : [])),
 });
 
 const KEY = (uid: string) => `${PHONE_KEY}gate:${uid}`;

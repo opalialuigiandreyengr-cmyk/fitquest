@@ -53,7 +53,7 @@ function apply(hero: Hero, day: QuestDay, c: Change): QuestDay | null {
     case "sleep": return setSleep(progress, day, c.data.sleep)?.day ?? null;
     case "mood": return setMood(day, c.data.mood);
     case "activity": return ("add" in c.data ? addActivity(progress, day, c.data.add, stepGoalOf(hero)) : removeActivity(progress, day, c.data.remove, stepGoalOf(hero)))?.day ?? null;
-    case "workout": return finishWorkout(progress, day, { minutes: c.data.minutes, moves: c.data.moves })?.day ?? null;
+    case "workout": return finishWorkout(progress, day, { minutes: c.data.minutes, moves: c.data.moves, ...(c.data.feel && { feel: c.data.feel }) })?.day ?? null;
   }
 }
 

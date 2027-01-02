@@ -13,7 +13,8 @@ import { Icon } from "./icons";
 /** Today's workout, waiting behind a gate. */
 export function GateCard() {
   const { uid, day, hero, saved } = useGame();
-  const plan = useMemo(() => planFor(hero.profile, day), [hero.profile, day]);
+  const grown = hero.feats?.next;
+  const plan = useMemo(() => planFor(hero.profile, day, grown), [hero.profile, day, grown]);
   const [run, save] = useRun(uid, day);
   // Counts up each time it opens and turns negative when closed. A late "closed" from the last window can't shut a new one.
   const [open, setOpen] = useState(0);
