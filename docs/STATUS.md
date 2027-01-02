@@ -98,9 +98,13 @@ Update this file whenever a step is finished.
   Made from the saved days by `lib/report.ts`, without AI. Today only counts for what is already cleared, and only whole
   weeks are compared. Calories and weight are left out for pregnancy, breastfeeding and eating disorder history.
 
+- Calendar (`/progress/calendar`, from the Progress tab): a month at a time, coloured by how many quests were cleared, with a
+  mark for gates. Tapping a day shows its quests, workout, meals, water and weigh-in, to read only. Calories and weight are
+  left out for the same health flags as in the report.
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Calendar history, sleep, mood, body measurements, fasting timer, data export.
+2. Sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

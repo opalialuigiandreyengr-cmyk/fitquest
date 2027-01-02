@@ -913,3 +913,19 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
 .crest-blade { transform-origin: 120px 76px; animation: crest-grow 420ms var(--ease-out-strong) backwards; }
 @keyframes crest-grow { from { transform: scaleY(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .crest-blade { animation: none; } }
+
+/* The calendar */
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.month-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.9rem; line-height: 1.15; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; border: 2px solid transparent; transition: transform 140ms var(--ease-out-strong); }
+.month-day:active { transform: scale(0.94); }
+.month-day, .month-key { background: #173068; color: var(--color-ice); }
+.month-day[data-level="1"], .month-key[data-level="1"] { background: linear-gradient(125deg, #2f63c4 0 40%, #2656b0 40.5%); }
+.month-day[data-level="2"], .month-key[data-level="2"] { background: linear-gradient(125deg, #b9ecff 0 40%, #4cc3ff 40.5%); color: #06122e; }
+.month-day[data-level="3"], .month-key[data-level="3"] { background: linear-gradient(125deg, #ffe6a3 0 40%, #ffb834 40.5%); color: #06122e; }
+.month-day[data-today] > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.month-day[aria-pressed="true"] { border-color: #070a1e; outline: 2px solid #fff; }
+.month-day:disabled { background: none; color: var(--color-mist); opacity: 0.45; cursor: default; }
+.month-key { width: 1.1rem; height: 1rem; border: 1.5px solid #070a1e; }
+.month-tick { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; color: #06122e; border: 2px solid var(--color-line); }
+.month-tick[data-done] { background: var(--color-glow); border-color: var(--color-glow); }
+.month-day[data-level], .month-key[data-level] { background-origin: border-box; }

@@ -36,6 +36,7 @@ export default function ProgressPage() {
 
       <Rows>
         <RowLink href="/progress/report" icon="record" label="Weekly report" value={weekStart(day) === day && startedOn < day ? "Last week is ready" : "This week so far"} />
+        <RowLink href="/progress/calendar" icon="calendar" label="Calendar" value="Look back at any day" />
       </Rows>
 
       <BodyStatusPanel />
