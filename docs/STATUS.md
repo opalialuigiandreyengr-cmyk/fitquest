@@ -152,14 +152,19 @@ Update this file whenever a step is finished.
 - Main story (`/quests/story`, and a card on the Quests tab): ten chapters told scene by scene. Every quest ever cleared is a
   lantern (`tally.quests`), and lanterns open chapters, so the road leads to the goal without ever counting kilos. A finished
   chapter pays 40 XP and 30 gold once, in order, and can be read again. Tala, the Idle King and five places were drawn for it.
+- Exercise (a panel on the Log tab, and `/progress/activities`): twelve kinds typed in by hand (`/log/exercise`), with distance or gym sets
+  where they fit, and walks, runs, hikes and rides recorded with GPS (`/log/record`). Recording shows distance, time, pace, a drawn
+  route and each kilometre, can pause, and survives closing the app. Records show the farthest, and the fastest 1 and 5 km (not for
+  anyone with a health flag). 10 minutes or more pays 20 XP and 5 gold once a day. Walks and runs can clear the steps quest.
 
 ## Next, in small steps
-1. Exercise log beyond the quests, and runs and walks recorded with GPS.
+1. To be chosen with the owner. Ideas: badges for distance, and the coach knowing about today's exercise.
 
 ## Not done or not tested
 - Deleting the sign-in on the live project. It was tested with the emulator. If Firebase ever refuses, the records are still
   deleted and the app says the sign-in stayed.
 - Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.
+- GPS on a real iPhone. It was tested with pretend places. Web apps get no GPS while the phone is locked, so the screen must stay on.
 - The graphics, tab spacing and chart were tested in desktop Chrome and a simulated iPhone size.
   Only the owner can confirm them on the real phone.
 - Old quest hints stay until midnight, because each day's quests are saved once the day starts.

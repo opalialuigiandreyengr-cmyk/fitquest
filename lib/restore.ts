@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { activitySchema, LIMITS, minutesOf } from "./activity";
 import { ALL_BADGES, badgeById, noTally } from "./badges";
 import { BOSS_IDS } from "./boss";
 import { CHAT_SPACE, savedChatSchema, type ChatMessage } from "./chats";
@@ -63,13 +64,16 @@ const daySchema = z.object({
   drinks: z.array(z.object({ id, ml: whole(3000, 1) })).max(200).refine((d) => totalMl(d) <= DAILY_LIMIT_ML).optional(),
   meals: z.array(z.object({ id, foodId: id, name: z.string().max(80), portion: z.string().max(100), qty: z.number().positive().max(50), kcal: z.number().min(0).max(50_000), proteinG: z.number().min(0).max(5000) })).max(MAX_MEALS).optional(),
   sleep: z.object({ bed: clock, wake: clock, minutes: whole(SLEEP_LIMITS.max) }).optional(),
+  acts: z.array(activitySchema).max(LIMITS.perDay).optional(),
   mood: z.object({ level: whole(5, 1), note: z.string().max(NOTE_MAX).optional() }).optional(),
 });
 
 export function cleanDays(value: unknown, now: string): Record<string, QuestDay> {
   return Object.fromEntries(Object.entries((value ?? {}) as object).flatMap(([day, d]) => {
     const parsed = date.safeParse(day).success && day <= now ? daySchema.safeParse(d) : null;
-    return parsed?.success ? [[day, parsed.data as QuestDay]] : [];
+    if (!parsed?.success) return [];
+    const { acts } = parsed.data;
+    return [[day, { ...parsed.data, ...(acts && { active: minutesOf(acts) }) } as QuestDay]];
   }));
 }
 

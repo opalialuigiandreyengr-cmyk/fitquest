@@ -120,6 +120,7 @@ function Body({ uid, hero, day, back, report: r, before, patterns, week, lastWee
           <h2 className="flex items-center gap-2 text-mist"><Icon name="train" className="size-5" />Workouts</h2>
           <p className="font-display text-3xl font-bold">{r.workouts}<span className="text-xl text-mist"> of {r.planned}</span></p>
           {r.minutes > 0 && <p className="text-base leading-snug">{plural(r.minutes, "minute")} in gates</p>}
+          {r.active > 0 && <p className="text-base leading-snug">{plural(r.active, "minute")} of other exercise</p>}
           <Change now={r.workouts} before={before?.workouts ?? null} show={number.format} />
         </Panel>
         <Panel className="space-y-1 p-4!">

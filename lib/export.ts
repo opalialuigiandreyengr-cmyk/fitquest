@@ -1,3 +1,4 @@
+import { kmText, nameOf, setText } from "./activity";
 import { showsBmi } from "./body";
 import { hasEntries } from "./calendar";
 import type { ChatMessage } from "./chats";
@@ -62,6 +63,9 @@ export function dailySheet(records: Records): string {
       const move = id in MOVES ? MOVES[id as keyof typeof MOVES] : undefined;
       return `${move?.name ?? id} ${sets.map((n, i) => `${n}${move?.unit === "secs" ? " s" : ""}${load?.[i] ? ` at ${load[i]} kg` : ""}`).join(", ")}`;
     }).join("; ")],
+    ["Other exercise (min)", (_, d) => d?.active],
+    ["Distance (km)", (_, d) => { const km = (d?.acts ?? []).reduce((n, a) => n + (a.km ?? 0), 0); return km ? Math.round(km * 100) / 100 : undefined; }],
+    ["Other exercise", (_, d) => d?.acts?.map((a) => [nameOf(a), a.km && kmText(a.km), `${a.minutes} min`, ...(a.sets ?? []).map((s) => `${s.name} ${setText(s)}`), a.type !== "other" && a.note].filter(Boolean).join(", ")).join("; ")],
     ...(body ? [["Weight (kg)", (day) => kg.get(day)] as Column, ...PART_IDS.map((p): Column => [`${PARTS[p].label} (cm)`, (day) => sizes.get(day)?.[p]])] : []),
   ];
   const rows = [columns.map(([title]) => cell(title)), ...daysIn(records).map((day) => columns.map(([, value]) => cell(value(day, days[day]))))];

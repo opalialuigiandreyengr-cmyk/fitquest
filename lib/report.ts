@@ -26,6 +26,8 @@ export type ReportDay = {
   planned: boolean;
   trained: boolean;
   minutes: number;
+  /** Minutes of exercise outside the quests. */
+  active: number;
   ml: number;
   kcal: number;
   proteinG: number;
@@ -48,6 +50,7 @@ function dayOf(day: string, today: string, hero: Pick<Hero, "profile" | "started
     planned: !rest,
     trained: !rest && (!!d?.workout || !!d?.done.includes("train")),
     minutes: d?.workout?.minutes ?? 0,
+    active: d?.active ?? 0,
     ml: totalMl(d?.drinks),
     slept: d?.sleep?.minutes ?? 0,
     mood: d?.mood?.level ?? 0,
@@ -77,12 +80,13 @@ export function reportOf(hero: Pick<Hero, "profile" | "targets" | "startedOn">, 
     days,
     habits,
     score: of ? Math.round((hits / of) * 100) : null,
-    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.ml || d.kcal || d.slept || d.mood),
+    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.active || d.ml || d.kcal || d.slept || d.mood),
     best: enough ? best : null,
     focus: enough && !perfect ? weak : null,
     workouts: live.filter((d) => d.trained).length,
     planned: days.filter((d) => d.when !== "off" && d.planned).length,
     minutes: live.reduce((a, d) => a + d.minutes, 0),
+    active: live.reduce((a, d) => a + d.active, 0),
     counted: live.filter((d) => d.counted).length,
     liveDays: live.length,
     water: { days: drank.length, ml: ml === null ? null : Math.round(ml / 50) * 50, goal: lastOf(days, saved, (d) => waterGoal(d, hero)) },

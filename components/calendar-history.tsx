@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { minutesOf, nameOf, summaryOf } from "@/lib/activity";
 import { showsBmi } from "@/lib/body";
 import { hasEntries, levelOf, monthGrid, monthOf } from "@/lib/calendar";
 import { today } from "@/lib/date";
@@ -129,6 +130,12 @@ function DayDetail({ uid, hero, day, isToday, data }: { uid: string; hero: Hero;
               ))}
             </ul>
           </div>
+        </Part>
+      )}
+
+      {!!data?.acts?.length && (
+        <Part icon="run" title="Other exercise" aside={`${minutesOf(data.acts)} min`}>
+          <ul className="mt-1">{data.acts.map((a) => <li key={a.id} className="py-1 leading-snug break-words">{nameOf(a)}<span className="block text-base text-mist">{summaryOf(a)}</span></li>)}</ul>
         </Part>
       )}
 

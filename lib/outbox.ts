@@ -35,7 +35,10 @@ let sending: Promise<void> | undefined;
 let again = false;
 const listeners = new Set<() => void>();
 const waiters = new Map<string, { resolve: () => void; reject: (e: Error) => void }>();
-let levelUp: (level: number) => void = () => {};
+/** A level gained while no screen was there to show it. */
+let missed: number | undefined;
+const miss = (level: number) => { missed = level; };
+let levelUp: (level: number) => void = miss;
 
 const place = () => `${PHONE_KEY}outbox:${uid}`;
 function set(change: Partial<Box>) {
@@ -63,6 +66,7 @@ function change(edit: (items: Item[]) => Item[]) {
 export function openOutbox(account: string) {
   if (uid !== account) {
     uid = account;
+    missed = undefined;
     box = EMPTY;
     set({ waiting: stored() });
   }
@@ -161,7 +165,9 @@ export const clearRefused = () => set({ refused: null });
 export const pending = (): Change[] => [...box.sent, ...box.waiting];
 export function onLevelUp(listener: (level: number) => void) {
   levelUp = listener;
-  return () => { levelUp = () => {}; };
+  if (missed) listener(missed);
+  missed = undefined;
+  return () => { levelUp = miss; };
 }
 const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useOutbox = () => useSyncExternalStore(listen, () => box, () => EMPTY);

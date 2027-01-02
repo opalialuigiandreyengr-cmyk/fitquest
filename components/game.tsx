@@ -51,6 +51,7 @@ type Game = {
   saveSleep: (times: { bed: string; wake: string } | null) => Promise<void>;
   /** Changes only the given parts of how today feels, or removes it with null. Repeating it is safe. */
   saveMood: (change: Partial<Mood> | null) => Promise<void>;
+  removeActivity: (id: string) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
   saveWorkout: (result: Workout & { planned: number }) => Promise<void>;
   /** Picks up the reward for a beaten boss. Repeating it is safe. */
@@ -156,6 +157,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     removeMeal: (id) => log({ kind: "meals", data: { remove: id } }),
     saveSleep: (sleep) => log({ kind: "sleep", data: { sleep } }),
     saveMood: (mood) => log({ kind: "mood", data: { mood } }),
+    removeActivity: (id) => log({ kind: "activity", data: { remove: id } }),
     saveWorkout: (data) => log({ kind: "workout", data }),
     claimBoss: claim,
     refresh,

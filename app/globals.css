@@ -1053,3 +1053,14 @@ li[data-state="locked"] .story-stop > img { filter: grayscale(0.8) brightness(0.
 }
 @keyframes story-in { from { opacity: 0; transform: translateX(7%); } }
 @keyframes story-pan { from { transform: scale(1.03); } to { transform: scale(1.13); } }
+
+/* Exercise and the GPS recorder */
+.kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 4.75rem; min-width: 0; padding: 0.4rem 0.2rem; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer; background: #0a1738; border: 2px solid var(--color-line); transition: transform 140ms var(--ease-out-strong); }
+.kind svg { color: var(--color-glow); }
+@media (max-width: 359px) { .kind { font-size: 0.9375rem; } }
+.kind:active { transform: scale(0.96); }
+.kind[aria-pressed="true"] { border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }
+.kind[aria-pressed="true"] svg { color: var(--color-gold); }
+.route-ping { transform-box: fill-box; transform-origin: center; opacity: 0; }
+:where(html[data-effects="full"]) .route-ping { animation: route-ping 1.8s ease-out infinite; }
+@keyframes route-ping { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(2.4); } }

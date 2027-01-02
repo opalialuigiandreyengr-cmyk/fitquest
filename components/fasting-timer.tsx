@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "@/lib/client";
 import { formatDay, today } from "@/lib/date";
 import { clockText, clockValue, FAST_IDS, fastingBlock, fastNow, FASTS, lastTimeAt, lengthOf, nextStart, type Fast, type FastHours } from "@/lib/fasting";
@@ -10,18 +10,7 @@ import { FastGlass } from "./art/fast-glass";
 import { Icon } from "./icons";
 import { RowLink, Rows } from "./rows";
 import { ErrorText, Field, Panel, PanelTitle } from "./ui";
-
-/** The time now, kept fresh while the screen is open and right after coming back to it. */
-function useNow(every = 5000) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const update = () => setNow(Date.now());
-    const timer = setInterval(update, every);
-    document.addEventListener("visibilitychange", update);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", update); };
-  }, [every]);
-  return now;
-}
+import { useNow } from "./use-now";
 
 /** Runs one save at a time and keeps its problem, if any. */
 function useSave() {
