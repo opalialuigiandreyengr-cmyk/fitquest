@@ -6,7 +6,7 @@ import { VERSION } from "./version";
 export const PAGES = [
   "/", "/awaken", "/quests", "/log", "/coach", "/progress", "/hero",
   "/log/fasting", "/progress/body", "/progress/calendar", "/progress/report", "/hero/edit", "/hero/goal", "/hero/shop",
-  "/settings", "/settings/ai", "/settings/export", "/settings/reminders",
+  "/settings", "/settings/ai", "/settings/erase", "/settings/export", "/settings/reminders",
 ];
 
 const can = () => process.env.NODE_ENV === "production" && "serviceWorker" in navigator && "caches" in window;

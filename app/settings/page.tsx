@@ -91,7 +91,8 @@ export default function Settings() {
         </div>
         <div>
           <Rows title="Account">
-            <RowLink href="/settings/export" icon="save" label="Save my data" />
+            <RowLink href="/settings/export" icon="save" label="Save or load my data" />
+            <RowLink href="/settings/erase" icon="trash" label="Clear or delete" />
             <RowButton icon="exit" danger disabled={leaving === "saving"} label={leaving === "saving" ? "Signing out…" : leaving ? "Sign out anyway" : sure ? "Tap again to sign out" : "Sign out"} onClick={signOut} />
           </Rows>
           <ErrorText>{leaving === "entries" ? "Some of what you logged hasn't been sent yet, and signing out deletes it. Connect to the internet and wait a moment first." : leaving === "chat" ? "Your last coach chat couldn't be saved, and signing out deletes it from this phone. Check your connection and your chat space in the Coach tab first." : ""}</ErrorText>

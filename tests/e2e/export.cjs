@@ -58,7 +58,7 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
 
     await tab("Hero");
     await p.getByRole("link", { name: "Settings" }).click();
-    await p.getByRole("link", { name: "Save my data" }).click();
+    await p.getByRole("link", { name: "Save or load my data" }).click();
     await btn("Make a spreadsheet").waitFor();
     ok("it opens from settings", true);
 
@@ -99,7 +99,7 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     ok("it fits a small phone", await fits());
     await p.setViewportSize({ width: 390, height: 844 });
     await p.getByRole("link", { name: "Back to settings" }).click();
-    await p.getByRole("link", { name: "Save my data" }).waitFor();
+    await p.getByRole("link", { name: "Save or load my data" }).waitFor();
     ok("no errors on the page", !errs.some((e) => e.startsWith("PE")));
   } catch (e) {
     ok("flow: " + e.message.slice(0, 400), false);

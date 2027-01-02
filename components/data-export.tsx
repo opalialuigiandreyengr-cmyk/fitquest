@@ -56,7 +56,7 @@ export function DataExport({ uid }: { uid: string }) {
     <>
       <p>Your records are yours. Save a copy whenever you like.</p>
       <Choice uid={uid} kind="sheet" icon="progress" title="Spreadsheet">One row for each day: quests, food, water, sleep, mood, workouts and body numbers. Opens in Excel, Numbers or Google Sheets.</Choice>
-      <Choice uid={uid} kind="copy" icon="save" title="Full copy">Everything FitQuest keeps about you, with your coach chats, in one file for safekeeping. It isn&apos;t made for reading, and the app can&apos;t load it back in yet.</Choice>
+      <Choice uid={uid} kind="copy" icon="save" title="Full copy">Everything FitQuest keeps about you, with your coach chats, in one file for safekeeping. It isn&apos;t made for reading, but FitQuest can load it back in below.</Choice>
       <p className="flex gap-3 text-base text-mist"><Icon name="shield" className="size-6 shrink-0 text-glow" />These files hold health details, so keep them somewhere private. Your email and AI key are never in them.</p>
     </>
   );

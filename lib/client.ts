@@ -42,8 +42,19 @@ function clearPhone() {
   for (const key of Object.keys(localStorage)) if (key.startsWith(PHONE_KEY)) localStorage.removeItem(key);
 }
 
+/** Removes what belongs to the old records, after they were erased or replaced. Choices such as sound stay. */
+export function forgetRecords() {
+  for (const key of Object.keys(localStorage)) if (/^fitquest:(outbox|gate|coach):/.test(key)) localStorage.removeItem(key);
+}
+
+let erasing = false;
+/** While the account is being deleted, its hero going missing must not open the screen for making a new one. */
+export const isErasing = () => erasing;
+export const setErasing = (on: boolean) => { erasing = on; };
+
 /** Signs out and removes this phone's copy of the data. */
-export async function leave() {
+export const leave = () => leaveTo("/");
+export async function leaveTo(place: string) {
   const { auth, db } = firebase();
   // First, so closing the app as soon as the sign-in screen shows leaves nothing behind.
   clearPhone();
@@ -54,7 +65,7 @@ export async function leave() {
   // Another open tab can hold on to the copy. Signing out must still finish.
   await clearIndexedDbPersistence(db).catch(() => {});
   clearPhone();
-  location.replace("/");
+  location.replace(place);
 }
 
 /** Keys for things kept only on this phone. Signing out removes everything under this prefix. */

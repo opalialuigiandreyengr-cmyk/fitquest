@@ -30,7 +30,7 @@ function cell(value: Cell): string {
 }
 
 /** The days that have anything to show, oldest first. */
-export function daysIn({ hero, days, weights }: Records): string[] {
+export function daysIn({ hero, days, weights }: Pick<Records, "hero" | "days" | "weights">): string[] {
   const all = [...Object.keys(days).filter((d) => hasEntries(days[d])), ...weights.map((w) => w.day), ...(hero.measured ?? []).map((m) => m.day), ...(hero.fasting?.past ?? []).map((f) => today(new Date(f.end)))];
   return [...new Set(all)].sort();
 }

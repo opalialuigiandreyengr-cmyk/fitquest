@@ -140,11 +140,19 @@ Update this file whenever a step is finished.
 - Wardrobe in the shop: five blades (Kampilan, Fire kalis, Frost shard, Moon scythe, Dawn greatsword) and four outfits (Salakot
   wanderer, Wolf pelt, Eclipse plate, Sun regalia), next to the auras. Anything can be tried on before buying. They are drawn on
   the portrait and in every fight, and outfits also colour the exercise figure. They are for looks only and give no stats.
+- Loading a full copy (`/settings/export`, and on the screen for making a hero): shows what the file holds, asks twice, and replaces the
+  account's records. Every field is checked on the phone and again on the server (`lib/restore.ts`), and targets are worked out
+  anew. Days go in parts, the hero last, and only then is anything else removed, so a lost connection can be tried again.
+- Clear or delete (`/settings/erase`): clearing starts over at level 1 and keeps the profile, reminders and AI key. Deleting
+  erases all records, the AI key and the sign-in, then signs out. Both need a typed word (`lib/account-server.ts`).
 
 ## Next, in small steps
-1. Loading a full copy back in.
+1. Titles and badges for milestones.
+2. The main story toward the goal weight.
 
 ## Not done or not tested
+- Deleting the sign-in on the live project. It was tested with the emulator. If Firebase ever refuses, the records are still
+  deleted and the app says the sign-in stayed.
 - Reminders on a real iPhone. Apple's and Google's push services can't be reached from a test, so a pretend one stands in.
 - The graphics, tab spacing and chart were tested in desktop Chrome and a simulated iPhone size.
   Only the owner can confirm them on the real phone.

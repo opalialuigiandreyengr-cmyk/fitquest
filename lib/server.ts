@@ -35,6 +35,7 @@ export function serverSecret(): string {
 }
 
 export const db = () => getFirestore(app());
+export const auth = () => getAuth(app());
 
 type Caller = { uid: string; allowed: boolean };
 
@@ -44,12 +45,11 @@ export async function withCaller(
   handler: (caller: Caller) => Promise<Response>,
 ): Promise<Response> {
   try {
-    const auth = getAuth(app());
     const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return fail(401, "Sign in first.");
     let user;
     try {
-      user = await auth.verifyIdToken(token);
+      user = await auth().verifyIdToken(token);
     } catch (error) {
       console.warn("ID token rejected:", (error as Error).message);
       return fail(401, "Your sign-in expired. Sign in again.");

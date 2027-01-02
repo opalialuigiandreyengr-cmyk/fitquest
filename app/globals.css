@@ -162,6 +162,13 @@ body {
 }
 .btn-primary:active { box-shadow: 0 1px 0 #1556b4; }
 @media (hover: hover) { .btn-primary:hover { background: linear-gradient(174deg, #c4efff 0 42%, #74d2ff 42.5%); } }
+.btn-danger {
+  border-color: #ffd3da;
+  background: linear-gradient(174deg, #d8405a 0 42%, #b52741 42.5%);
+  box-shadow: 0 4px 0 #5a0f20;
+}
+.btn-danger:active { box-shadow: 0 1px 0 #5a0f20; }
+@media (hover: hover) { .btn-danger:hover { border-color: #fff; } }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 
 .field {

@@ -1,7 +1,7 @@
 "use client";
 
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GateScene } from "@/components/art/gate-scene";
 import { GoogleMark, Icon } from "@/components/icons";
 import { useSession } from "@/components/session";
@@ -12,6 +12,12 @@ export default function Home() {
   const session = useSession();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Set after deleting the account.
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    const deleted = new URLSearchParams(location.search).get("deleted");
+    if (deleted !== null) setNote(deleted ? "All your records are deleted. Your FitQuest sign-in couldn't be removed, but nothing is saved under it." : "Your account and all your records are deleted.");
+  }, []);
 
   // The opening scene covers these.
   if (["loading", "ready", "needsHero"].includes(session.status)) return null;
@@ -50,6 +56,7 @@ export default function Home() {
         )}
         {session.status === "signedOut" && (
           <>
+            {note && <p role="status" className="flex gap-3"><Icon name="check" className="mt-0.5 size-6 shrink-0 text-glow" />{note}</p>}
             <h1 className="font-display text-xl font-semibold">A new quest is available</h1>
             <p>Build the discipline to reach your goal weight. Setup takes about three minutes.</p>
             <button className="btn btn-primary w-full" onClick={signIn} disabled={busy}>

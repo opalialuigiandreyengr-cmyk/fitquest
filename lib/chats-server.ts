@@ -1,5 +1,5 @@
 import "server-only";
-import { CHAT_SPACE, mergeMessages, titleOf, type ChatInfo, type ChatList, type ChatMessage } from "./chats";
+import { CHAT_SPACE, mergeMessages, savable, titleOf, type ChatInfo, type ChatList, type ChatMessage } from "./chats";
 import { db } from "./server";
 
 // The security rules give browsers no access to either place, so chats only travel through our API.
@@ -53,5 +53,24 @@ export async function deleteChats(uid: string, only?: string): Promise<void> {
       delete chats[id];
     }
     tx.set(indexRef(uid), { chats });
+  });
+}
+
+/** Puts the chats of a full copy in place of the saved ones, newest first, for as long as there is space. */
+export async function replaceChats(uid: string, chats: { id: string; at: number; messages: ChatMessage[] }[]): Promise<void> {
+  const index: NonNullable<Index["chats"]> = {}, texts: Record<string, string> = {};
+  let used = 0;
+  for (const { id, at, messages: all } of chats) {
+    const messages = savable(all), text = JSON.stringify(messages), bytes = Buffer.byteLength(text);
+    if (!messages.length || bytes > CHAT_SPACE.chat || used + bytes > CHAT_SPACE.total) continue;
+    used += bytes;
+    texts[id] = text;
+    index[id] = { title: titleOf(messages), count: messages.length, bytes, at };
+  }
+  await db().runTransaction(async (tx) => {
+    const old = ((await tx.get(indexRef(uid))).data() as Index | undefined)?.chats ?? {};
+    for (const id of Object.keys(old)) if (!texts[id]) tx.delete(chatRef(uid, id));
+    for (const [id, messages] of Object.entries(texts)) tx.set(chatRef(uid, id), { messages });
+    tx.set(indexRef(uid), { chats: index });
   });
 }

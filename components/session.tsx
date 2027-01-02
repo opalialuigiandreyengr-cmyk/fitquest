@@ -5,7 +5,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { disableNetwork, doc, enableNetwork, onSnapshot } from "firebase/firestore";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, firebase, isConfigured } from "@/lib/client";
+import { api, firebase, isConfigured, isErasing } from "@/lib/client";
 import type { Hero } from "@/lib/hero";
 import type { AuraId, BladeId, OutfitId } from "@/lib/shop";
 import { keepOffline } from "@/lib/offline";
@@ -94,6 +94,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       stopHero = onSnapshot(
         doc(db, "users", user.uid),
         (snap) => {
+          if (isErasing()) return;
           // An empty result from the local cache doesn't prove the hero is missing.
           if (!snap.exists() && snap.metadata.fromCache) return;
           hero = snap.exists() ? (snap.data() as Hero) : null;

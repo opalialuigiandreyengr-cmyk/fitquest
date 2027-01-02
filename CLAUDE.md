@@ -24,7 +24,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - `npm run prod:local` is the same with a finished build. `tests/e2e/offline.cjs` needs it, because development builds keep no offline copy.
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
-- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `report.cjs`, `calendar.cjs`, `sleep.cjs`, `mood.cjs`, `body.cjs`, `export.cjs`, `fasting.cjs`, `reminders.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
+- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `report.cjs`, `calendar.cjs`, `sleep.cjs`, `mood.cjs`, `body.cjs`, `export.cjs`, `restore.cjs`, `fasting.cjs`, `reminders.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
   `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `native.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
@@ -54,6 +54,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
 - Reminders: `dueNow` in `lib/reminders.ts` decides what is sent. `runClock` in `lib/push-server.ts` marks each one before sending,
   so nothing goes twice. Phones are in `users/{uid}/private/push`. The push keys come from the Firebase service account, so
   changing that account's key means turning reminders on again. `public/sw.js` shows them; it must always show something.
+- A new field on the hero or a day must also be added to `lib/restore.ts`, or loading a full copy drops it. `clearRecords` in
+  `lib/account-server.ts` lists what stays after clearing, and new subcollections must be cleared there too.
 - Offline: `public/sw.js` keeps one full copy of the app per version, `lib/offline.ts` lists the screens (add new ones there), and
   `lib/online.ts` knows if FitQuest can be reached. Pages must stay static, with no personal data in their HTML. The data is Firestore's own copy.
 - `lib/streak.ts` works out streaks. `changeToday` updates them, so every change to a day must go through it.
