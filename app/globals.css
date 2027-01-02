@@ -887,3 +887,16 @@ html:not([data-effects="full"]) { .gate-damage { opacity: 1; } .quest-burst { di
   .boss-hit { animation: damage 1100ms var(--ease-out-strong); }
 }
 .quest-burst .quest-hit { top: 1.65rem; font-size: 1.15rem; color: #fff; animation-delay: 120ms !important; }
+
+/* The rewards shop */
+.gold-link { display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; margin-block: -0.625rem; padding-left: 0.75rem; color: var(--color-gold); }
+.blade-aura { mix-blend-mode: hard-light; width: 20%; opacity: 1; }
+.shop-front { position: relative; height: 15rem; margin-inline: -1rem; overflow: hidden; overflow: clip; border-bottom: 2px solid #070a1e; --tone: #ffc95c; }
+.shop-owl { position: absolute; right: -1.5rem; bottom: -2.5rem; width: 16.5rem; }
+.shop-says { position: absolute; left: 1rem; top: 1.25rem; width: 9.5rem; padding: 0.6rem 0.8rem; color: #0b1738; background: #f2f8ff; border: 3px solid #070a1e; font-weight: 500; line-height: 1.3; }
+.shop-says::after { content: ""; position: absolute; right: -1.05rem; top: 1.5rem; width: 1.1rem; height: 1rem; background: #070a1e; clip-path: polygon(0 0, 100% 60%, 0 100%); }
+.shop-purse { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 1rem 0.3rem 0.6rem; font: 700 1.75rem/1.2 var(--font-display); color: var(--color-gold); background: #070a1e; border: 2px solid var(--color-gold); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.ware { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; text-align: center; background: #0a1738; border: 2px solid var(--color-line); }
+.ware[data-worn] { border-color: var(--color-gold); background: linear-gradient(112deg, #2b2a3c 0 38%, #171f3c 38.3%); }
+.ware .btn, .treat .btn { min-height: 2.75rem; padding-inline: 0.75rem; }
+.treat { padding: 0.75rem; background: #0a1738; border: 2px solid var(--color-line); border-left: 6px solid var(--color-gold); }

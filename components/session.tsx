@@ -18,6 +18,11 @@ type Session =
 
 const Context = createContext<Session & { retry: () => void }>({ status: "loading", retry: () => {} });
 export const useSession = () => useContext(Context);
+/** The aura the hero wears, if any. */
+export function useAura() {
+  const session = useSession();
+  return session.status === "ready" ? session.hero.shop?.wearing : undefined;
+}
 
 /** Where someone may be. Null means wherever they are is fine. */
 function rightPlace(status: Session["status"], path: string): string | null {

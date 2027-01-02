@@ -56,6 +56,11 @@ const MOVES = {
     d.y -= .013 * b * (1. - u.y) * 1.4;
     d += vec2(.017 * sin(t * .7), .01 * sin(t * .9)) * near(u, vec2(.45, .45), .2);
     d.x += .006 * sin(t * .7) * smoothstep(.6, .9, u.y);`,
+  owl: `
+    d.y -= .009 * b * (1. - u.y) * 1.5;
+    d.x += .012 * sin(t * .9) * near(u, vec2(.49, .3), .24);
+    d.y += .02 * sin(t * 2.1) * near(u, vec2(.81, .36), .14);
+    d.y -= (u.y - .31) * blink * 2.2 * step(abs(u.y - .31), .05) * (near(u, vec2(.4, .31), .07) + near(u, vec2(.56, .31), .07));`,
   hunter: `
     d.y -= .007 * b * (1. - u.y);
     d.x += .017 * sin(t * 3.1 - u.y * 15. + u.x * 7.) * smoothstep(.45, .24, u.y) * (1. - smoothstep(.66, .74, u.x));

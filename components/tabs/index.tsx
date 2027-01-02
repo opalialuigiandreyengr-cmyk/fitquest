@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useGame } from "../game";
 import { PullRefresh } from "../pull-refresh";
 import { Screen } from "../screen";
@@ -24,6 +24,8 @@ export function openTab(href: string) {
 export function Tabs() {
   const { refresh } = useGame();
   const path = usePathname();
+  // Coming back from a longer screen starts at the top, not halfway down.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
   const [shown, setShown] = useState({ path, from: "" });
   if (shown.path !== path) {
     setShown({ path, from: ORDER.indexOf(path) > ORDER.indexOf(shown.path) ? "tab-next" : "tab-prev" });

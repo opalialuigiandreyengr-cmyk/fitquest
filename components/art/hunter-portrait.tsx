@@ -1,3 +1,7 @@
+"use client";
+
+import { useAura } from "@/components/session";
+import { AURAS, type AuraId } from "@/lib/shop";
 import type { Profile } from "@/lib/profile";
 import { Living } from "./living";
 import ranger from "./pictures/ranger.webp";
@@ -11,8 +15,11 @@ const LOOKS: Record<Profile["path"], { src: string; sky: string; ray: string }> 
 };
 
 /** The hero inside a ring that fills as XP grows. `live` makes it breathe, for where it is shown large. */
-export function HunterPortrait({ path, progress, live = false, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; className?: string }) {
-  const { src, sky, ray } = LOOKS[path];
+export function HunterPortrait({ path, progress, live = false, aura, className = "" }: { path: Profile["path"]; progress: number; live?: boolean; /** Shows this aura instead of the one being worn. */ aura?: AuraId | null; className?: string }) {
+  const worn = useAura();
+  const shown = aura === undefined ? worn : aura;
+  const { src } = LOOKS[path];
+  const { sky, ray } = shown ? AURAS[shown] : LOOKS[path];
   return (
     <div aria-hidden className={`relative aspect-square ${className}`}>
       <svg viewBox="-20 -20 240 240" className="absolute inset-0 size-full">

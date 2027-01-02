@@ -24,7 +24,7 @@ ok("fake quest refused",(await api("/api/quests","POST",{day:today,id:"hack",don
 await tap("steps");await p.getByText("65 / 100 XP").waitFor();await tap("protein");await p.getByText("85 / 100 XP").waitFor();await tap("water");
 await p.getByRole("heading",{name:"Level up!"}).waitFor();await p.waitForTimeout(600);await p.screenshot({path:S+"/q2.png"});ok("level-up window appears",true);
 await p.getByRole("button",{name:"Keep going"}).click();await p.getByText("level 2").waitFor();
-await tap("Sleep");await p.getByText("40 / 150 XP").waitFor();await p.getByText("All clear!").waitFor();ok("bonus paid: 140 XP, 40 gold",await p.getByText("40 gold",{exact:true}).count()===1);
+await tap("Sleep");await p.getByText("40 / 150 XP").waitFor();await p.getByText("All clear!").waitFor();ok("bonus paid: 140 XP, 40 gold",await p.getByRole("link",{name:/^40 gold\b/}).count()===1);
 await p.waitForTimeout(400);await p.screenshot({path:S+"/q3.png",fullPage:true});
 await p.goto(B+"/hero/edit");await p.getByLabel("Hero name").waitFor();await p.waitForTimeout(600);await p.screenshot({path:S+"/q4.png",fullPage:true});await p.goto(B+"/quests");await p.getByText("5 of 5 cleared").waitFor();ok("saved after reload",true);
 await p.route("**/api/quests",r=>r.abort());await tap("water");await p.getByText("Can't reach FitQuest").waitFor();ok("offline tap rolls back with message",await box(/water/).isChecked());

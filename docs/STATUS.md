@@ -88,8 +88,13 @@ Update this file whenever a step is finished.
   Winning pays 80 XP, 50 gold and a trophy, and waits until it is claimed. Losing costs nothing. The first one is sized
   for the days left in its week. Kept on the hero's document (`boss`), so no new rules need publishing.
 
+- Rewards shop (`/hero/shop`, from the Hero tab or the gold count), kept by Master Hoot. Sells a streak shield for 120 gold,
+  five auras that recolour the portrait and the blade, and real-life rewards the owner names and prices. Every purchase asks
+  twice. A real-life reward can be undone on the same day. Kept on the hero's document (`shop`). Undoing a quest after
+  spending its gold can take gold below zero, so nobody can make free gold.
+
 ## Next, in small steps
-1. The rewards shop, to spend gold.
+1. More for the shop: blades and outfits that change the drawing.
 2. Weekly report, calendar history, sleep, mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 

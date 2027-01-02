@@ -23,7 +23,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   Needs Java 21+ and `npm i -g firebase-tools`. Newer firebase-tools want Java 25; version 14 runs on 21.
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
-- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
+- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
   `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `native.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 

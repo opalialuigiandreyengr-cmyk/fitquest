@@ -15,6 +15,8 @@ const ALL = {
   moth: { kind: 9, tone: [1, 0.42, 0.78], yaw: 0.14, zoom: 1.8, camy: -0.2, lift: -0.06 },
   toad: { kind: 10, tone: [1, 0.85, 0.25], yaw: 0.2, zoom: 1.72, camy: 0, lift: -0.35 },
   tortoise: { kind: 11, tone: [0.25, 0.95, 0.8], yaw: 0.2, zoom: 1.86, camy: -0.1, lift: -0.2 },
+  // The shopkeeper.
+  owl: { kind: 12, tone: [1, 0.78, 0.3], yaw: 0.12, zoom: 1.62, camy: 0, lift: -0.2 },
   // The hero's face, for the portrait.
   vanguard: { kind: 6, look: 0, tone: [0.2, 0.72, 1], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
   ranger: { kind: 6, look: 1, tone: [0.25, 0.9, 0.75], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },

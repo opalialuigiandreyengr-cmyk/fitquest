@@ -34,6 +34,10 @@ export default function HeroPage() {
         {upcoming && <p className="mt-2 text-base text-mist">Rank {upcoming.rank} opens at level {upcoming.from}.</p>}
       </Panel>
 
+      <Rows>
+        <RowLink href="/hero/shop" icon="shop" label="Rewards shop" value={`${progress.gold.toLocaleString("en-PH")} gold`} />
+      </Rows>
+
       <GoalPanel />
 
       <BodyStatusPanel />

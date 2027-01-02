@@ -3,6 +3,7 @@ import type { Feats } from "./feats";
 import type { Food, RecentFood } from "./foods";
 import type { Progress } from "./game";
 import type { Profile } from "./profile";
+import type { Shop } from "./shop";
 import type { Streak } from "./streak";
 import type { Targets } from "./targets";
 
@@ -23,6 +24,8 @@ export type Hero = {
   recentFoods?: RecentFood[];
   /** Missing until the first workout after records arrived. */
   feats?: Feats;
+  /** Missing until something is bought or added in the shop. */
+  shop?: Shop;
   /** Missing until the first change after bosses arrived. Read it through lib/boss.ts. */
   boss?: BossLog;
 };

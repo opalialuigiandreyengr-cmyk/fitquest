@@ -68,7 +68,10 @@ export function questsFor({ profile: p, targets: t }: Pick<Hero, "profile" | "ta
 
 type Reward = { xp: number; gold: number; stat?: Stat };
 
-/** Adds a reward, or with sign -1 takes the same reward back exactly. */
+/**
+ * Adds a reward, or with sign -1 takes the same reward back exactly. Gold can go below zero when it was
+ * already spent, otherwise undoing and redoing a quest would make free gold.
+ */
 export function applyReward(progress: Progress, reward: Reward, sign: 1 | -1): Progress {
   let { level } = progress;
   let xp = progress.xp + sign * reward.xp;
@@ -83,7 +86,7 @@ export function applyReward(progress: Progress, reward: Reward, sign: 1 | -1): P
     if (count < 0) stats[reward.stat]--;
     training[reward.stat] = (count + QUESTS_PER_STAT) % QUESTS_PER_STAT;
   }
-  return { level, xp: Math.max(0, xp), gold: Math.max(0, progress.gold + sign * reward.gold), stats, training };
+  return { level, xp: Math.max(0, xp), gold: progress.gold + sign * reward.gold, stats, training };
 }
 
 /** Marks a quest cleared or not. Returns null when nothing would change. */

@@ -1,3 +1,7 @@
+"use client";
+
+import { useAura } from "@/components/session";
+import { AURAS } from "@/lib/shop";
 import type { BossId } from "@/lib/boss";
 import type { MonsterId } from "@/lib/workout";
 import { Living } from "./living";
@@ -27,10 +31,11 @@ export function Dungeon({ id, className = "" }: { id: MonsterId | BossId; classN
 
 /** The hero from behind, facing the guardian, with a blade of light. */
 export function HunterBack({ className = "" }: { className?: string }) {
+  const aura = useAura();
   return (
     <div aria-hidden className={`relative ${className}`}>
       <Living src={hunter.src} motion="hunter" />
-      <i className="glow-spot blade-light" />
+      <i className={`glow-spot blade-light ${aura ? "blade-aura" : ""}`} style={aura ? ({ "--tone": AURAS[aura].glow } as React.CSSProperties) : undefined} />
     </div>
   );
 }
