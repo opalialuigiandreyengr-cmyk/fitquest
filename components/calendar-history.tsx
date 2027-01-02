@@ -8,6 +8,7 @@ import { setsText } from "@/lib/feats";
 import type { Hero } from "@/lib/hero";
 import { totalsOf } from "@/lib/meals";
 import type { QuestDay } from "@/lib/quests";
+import { sleepText } from "@/lib/sleep";
 import { MINIMUM } from "@/lib/streak";
 import { totalMl } from "@/lib/water";
 import { guardianOn, MONSTERS, moveOf, MOVES, type MoveId } from "@/lib/workout";
@@ -142,6 +143,7 @@ function DayDetail({ uid, hero, day, isToday, data }: { uid: string; hero: Hero;
         </Part>
       )}
       {ml > 0 && <Part icon="water" title="Water" aside={`${number.format(ml / 1000)} L`} />}
+      {data?.sleep && <Part icon="sleep" title="Sleep, the night before" aside={sleepText(data.sleep.minutes)} />}
       {kg !== undefined && <Part icon="scale" title="Weight" aside={`${kg} kg`} />}
     </Panel>
   );

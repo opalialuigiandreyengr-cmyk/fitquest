@@ -102,9 +102,13 @@ Update this file whenever a step is finished.
   mark for gates. Tapping a day shows its quests, workout, meals, water and weigh-in, to read only. Calories and weight are
   left out for the same health flags as in the report.
 
+- Sleep log on the Log tab: bedtime and waking time for last night on a 24-hour dial, starting from the times in the
+  profile. 7 hours clears the sleep quest, and changing or removing the night takes it back. Kept on the day of waking up
+  (`sleep` on the day's document), and shown in the weekly report and the calendar. Naps aren't counted.
+
 ## Next, in small steps
 1. More for the shop: blades and outfits that change the drawing.
-2. Sleep, mood, body measurements, fasting timer, data export.
+2. Mood, body measurements, fasting timer, data export.
 3. Reminders and offline mode (service worker).
 
 ## Not done or not tested

@@ -23,7 +23,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   Needs Java 21+ and `npm i -g firebase-tools`. Newer firebase-tools want Java 25; version 14 runs on 21.
 - `npm test`, `npm run typecheck`, `npm run build`
 - `npm run test:rules` tests the security rules in the emulator. Stop `dev:local` first (same port).
-- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `report.cjs`, `calendar.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
+- `node tests/e2e/quests.cjs`, `water-tabs.cjs`, `weight.cjs`, `history.cjs`, `dumbbells.cjs`, `goal.cjs`, `boss.cjs`, `shop.cjs`, `report.cjs`, `calendar.cjs`, `sleep.cjs`, `gate.cjs`, `streak.cjs`, `meals.cjs`, `favorites.cjs`,
   `settings.cjs`, `ai-meal.cjs`, `ai-photo.cjs`, `native.cjs` drive Chrome while `dev:local` runs.
 - `npm run dev` uses the REAL database. Never run tests against it.
 
@@ -32,7 +32,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   the ID token and guest list (`withCaller` in `lib/server.ts`) and uses a transaction.
 - `users/{uid}`: profile, targets, progress, startWeightKg, startedOn, foods (own and
   corrected), favoriteFoods, recentFoods, feats. `users/{uid}/days/{YYYY-MM-DD}`:
-  that day's quests, done list, drinks and meals. `users/{uid}/weights/{YYYY-MM-DD}`: kg.
+  that day's quests, done list, drinks, meals, workout and sleep. `users/{uid}/weights/{YYYY-MM-DD}`: kg.
 - Rules in `lib/` are pure functions with unit tests: `targets.ts`, `quests.ts`, `water.ts`, `weight.ts`,
   `meals.ts`, `foods.ts` (starter food list). `crossTarget` in `quests.ts` lets a tracker clear its quest.
 - `lib/day-server.ts` changes today and the hero together. Use it for anything that can clear a quest.

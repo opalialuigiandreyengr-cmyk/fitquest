@@ -45,6 +45,8 @@ type Game = {
   /** Reusing the same id makes a retry safe. */
   addMeal: (id: string, food: Food, qty: number) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
+  /** Saves last night's sleep, or removes it with null. Repeating it is safe. */
+  saveSleep: (times: { bed: string; wake: string } | null) => Promise<void>;
   /** Saves today's cleared gate. Repeating it is safe. */
   saveWorkout: (result: object) => Promise<void>;
   /** Picks up the reward for a beaten boss. Repeating it is safe. */
@@ -154,6 +156,7 @@ function Day({ day, uid, hero, children }: { day: string; uid: string; hero: Her
     removeDrink: (id) => send("/api/water", { remove: id }),
     addMeal: (id, food, qty) => send("/api/meals", { add: { id, food, qty } }),
     removeMeal: (id) => send("/api/meals", { remove: id }),
+    saveSleep: (sleep) => send("/api/sleep", { sleep }),
     saveWorkout: (result) => send("/api/workout", result),
     claimBoss: () => send("/api/boss", {}, 3200) /* The win gets its moment before a level up. */,
     refresh,

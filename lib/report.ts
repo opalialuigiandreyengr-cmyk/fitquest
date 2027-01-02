@@ -29,6 +29,8 @@ export type ReportDay = {
   ml: number;
   kcal: number;
   proteinG: number;
+  /** Minutes slept the night before. */
+  slept: number;
 };
 
 const habitOf = (quest: string) => (quest === "train" || quest === "recover" ? "move" : (quest as Exclude<Quest["id"], "train" | "recover">));
@@ -45,6 +47,7 @@ function dayOf(day: string, today: string, hero: Pick<Hero, "profile" | "started
     trained: !rest && (!!d?.workout || !!d?.done.includes("train")),
     minutes: d?.workout?.minutes ?? 0,
     ml: totalMl(d?.drinks),
+    slept: d?.sleep?.minutes ?? 0,
     ...totalsOf(d?.meals),
   };
 }
@@ -65,13 +68,13 @@ export function reportOf(hero: Pick<Hero, "profile" | "targets" | "startedOn">, 
   const [best, weak] = [ranked[0], ranked[4]];
   const enough = live.length >= 3 && hits > 0;
   const perfect = hits === of;
-  const drank = live.filter((d) => d.ml), ate = live.filter((d) => d.kcal);
-  const ml = average(drank.map((d) => d.ml)), kcal = average(ate.map((d) => d.kcal)), proteinG = average(ate.map((d) => d.proteinG));
+  const drank = live.filter((d) => d.ml), ate = live.filter((d) => d.kcal), nights = live.filter((d) => d.slept);
+  const ml = average(drank.map((d) => d.ml)), kcal = average(ate.map((d) => d.kcal)), proteinG = average(ate.map((d) => d.proteinG)), slept = average(nights.map((d) => d.slept));
   return {
     days,
     habits,
     score: of ? Math.round((hits / of) * 100) : null,
-    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.ml || d.kcal),
+    empty: !live.some((d) => d.done.length || d.counted || d.trained || d.ml || d.kcal || d.slept),
     best: enough ? best : null,
     focus: enough && !perfect ? weak : null,
     workouts: live.filter((d) => d.trained).length,
@@ -80,6 +83,7 @@ export function reportOf(hero: Pick<Hero, "profile" | "targets" | "startedOn">, 
     counted: live.filter((d) => d.counted).length,
     liveDays: live.length,
     water: { days: drank.length, ml: ml === null ? null : Math.round(ml / 50) * 50, goal: lastOf(days, saved, (d) => waterGoal(d, hero)) },
+    sleep: { days: nights.length, minutes: slept === null ? null : Math.round(slept / 5) * 5 },
     food: {
       days: ate.length,
       kcal: kcal === null ? null : Math.round(kcal / 10) * 10,

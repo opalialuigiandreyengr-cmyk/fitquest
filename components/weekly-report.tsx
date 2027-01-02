@@ -6,6 +6,7 @@ import { formatDay, today } from "@/lib/date";
 import { weekGrid, weekStart } from "@/lib/feats";
 import type { Hero } from "@/lib/hero";
 import { HABITS, reportOf, scoreTitle, weightIn, type Report } from "@/lib/report";
+import { SLEEP_GOAL, sleepText } from "@/lib/sleep";
 import { streakNow, streakOn } from "@/lib/streak";
 import { WeekCrest } from "./art/week-crest";
 import { Icon } from "./icons";
@@ -149,6 +150,18 @@ function Body({ uid, hero, day, back, report: r, before, week, lastWeek }: { uid
             <WeekBars days={r.days} name="Water a day" value={(d) => d.ml} show={litres} tick={(n) => number.format(n / 1000)} goal={r.water.goal} step={500} color="#2f93d6" />
           </>
         ) : <p className="text-mist">No drinks logged this week.</p>}
+      </Panel>
+
+      <Panel className="space-y-3">
+        <PanelTitle icon="sleep">Sleep</PanelTitle>
+        {r.sleep.minutes !== null ? (
+          <>
+            <p><strong className="font-display text-2xl font-semibold">{sleepText(r.sleep.minutes)}</strong> a night on average, from {plural(r.sleep.days, "night")} logged.</p>
+            <Change now={r.sleep.minutes} before={before?.sleep.minutes ?? null} show={sleepText} />
+            <WeekBars days={r.days} name="Sleep a night" value={(d) => d.slept} show={sleepText} tick={(n) => `${n / 60} h`} goal={SLEEP_GOAL} step={60} color="#8f6fe0" />
+            <p className="text-base text-mist">Each bar is the night before that day.</p>
+          </>
+        ) : <p className="text-mist">No sleep logged this week.</p>}
       </Panel>
 
       {numbers && (

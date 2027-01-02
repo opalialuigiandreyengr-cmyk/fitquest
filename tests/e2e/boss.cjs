@@ -97,9 +97,10 @@ const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format
     await card.click();
     await btn("Claim reward").click();
     await box.getByText("Boss defeated").waitFor();
-    await p.waitForTimeout(2200);
-    await p.screenshot({ path: S + "/w-won.png" });
+    await box.getByText("×1").waitFor();
     ok("the win shows the trophy before the level up", await btn("Keep going").count() === 0 && await box.getByText("×1").count() === 1);
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: S + "/w-won.png" });
     await btn("Keep going").click();
     await btn("Done").click();
     await box.waitFor({ state: "detached" });
