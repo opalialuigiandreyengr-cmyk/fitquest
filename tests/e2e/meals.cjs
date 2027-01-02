@@ -48,7 +48,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).form
       while (e && !["fixed", "sticky"].includes(getComputedStyle(e).position)) e = e.parentElement;
       if (!e) return false;
       const box = e.getBoundingClientRect();
-      return box.width >= innerWidth * 0.9 && box.height > 10 && box.height < innerHeight && getComputedStyle(e).backgroundColor === "rgb(12, 26, 49)";
+      return box.width >= innerWidth * 0.9 && box.height > 10 && box.height < innerHeight && getComputedStyle(e).backgroundColor === "rgb(14, 29, 71)";
     });
     await tab("Log");
     await panel.getByText("95 g of protein to go.").waitFor();

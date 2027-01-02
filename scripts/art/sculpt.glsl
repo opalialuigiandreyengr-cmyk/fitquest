@@ -14,6 +14,8 @@ uniform vec2 uSize; uniform vec2 uShift; uniform vec3 uTone;
 #define BONE 8.
 #define GOLD 9.
 #define CAPE 10.
+#define SKIN 11.
+#define HERO (KIND==4||KIND==6)
 
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -228,6 +230,112 @@ vec2 map(vec3 p){p.y-=.014*sw(0.);vec3 o=p;float an=atan(o.x,o.z);
  return r;}
 #endif
 
+#if KIND==6
+// The hero's portrait. LOOK 0 vanguard: twin swords. 1 ranger: bow and scarf. 2 sentinel: heavy armour.
+float lock_(vec3 p,vec3 a,vec3 b,float w){return cap(p*vec3(1.,1.,1.),a,b,w,.004);}
+vec2 map(vec3 p){vec3 o=p;vec3 q=p;q.x=abs(q.x);
+ // Face
+ float f=ell(o-vec3(0,.36,0),vec3(.43,.5,.45));
+ f=smin(f,ell(q-vec3(.1,.02,.16),vec3(.22,.2,.24)),.16);
+ f=smin(f,ell(o-vec3(0,-.11,.24),vec3(.09,.09,.12)),.12);
+ f=smin(f,cap(o,vec3(0,.24,.43),vec3(0,.13,.5),.012,.03),.05);
+ vec2 r=vec2(f,SKIN);
+ r=U(r,vec2(ell(q-vec3(.43,.2,-.02),vec3(.06,.13,.09)),SKIN));
+ r=U(r,vec2(cap(o,vec3(0,0,-.05),vec3(0,-.5,-.08),.19,.21),SKIN));
+ // Hair: a cap, swept spikes, and a fringe
+ float h=ell(o-vec3(0,.5,-.1),vec3(.5,.5,.5));h=max(h,-(o.y-.62+.9*max(0.,-o.z+.12)+(o.z>.12?0.:-.0)));
+ h=min(h,max(ell(o-vec3(0,.42,-.16),vec3(.5,.56,.46)),o.z-.02));
+ for(int i=0;i<13;i++){float k=float(i),a=-1.75+k*.29;float l=.34+.17*hash(vec3(k,3.,1.));vec3 st=vec3(sin(a)*.38,.56+cos(a)*.36,-.12+.1*sin(k*2.)),e=st+vec3(sin(a+.22)*l,cos(a+.22)*l*.95,-.1);h=smin(h,lock_(o,st,e,.19),.04);}
+ for(int i=0;i<7;i++){float k=float(i),x=-.36+k*.12;float l=.3+.14*hash(vec3(k,9.,2.))+(i==0||i==6?.24:0.)-(i==3?.02:0.);vec3 st=vec3(x*.9,.82-abs(x)*.25,.3-abs(x)*.5),e=vec3(x*1.16+.05,.8-l-abs(x)*.25,.5-abs(x)*.62);h=smin(h,lock_(o,st,e,.115),.07);}
+ h=smin(h,lock_(q,vec3(.42,.5,-.02),vec3(.5,-.06,.06),.11),.02);
+ r=U(r,vec2(h*.85,FUR));
+ // Coat, collar and its line of light
+ float sh=ell(o-vec3(0,-.95,-.1),vec3(1.06,.5,.46));sh=smin(sh,ell(o-vec3(0,-1.5,-.05),vec3(.85,.8,.5)),.2);
+ sh=smax(sh,-cap(o,vec3(0,-.45,.5),vec3(0,-1.5,.62),.16,.05),.03);
+ r=U(r,vec2(sh,CLOTH));
+ float cr=.34+(o.y+.5)*.34+.06*smoothstep(.2,.5,o.z);float co=max(abs(length(o.xz*vec2(1.,.95)-vec2(0,-.06))-cr)-.028,abs(o.y+.4)-.2);co=max(co,o.z-.12-abs(o.x)*1.1-(.0-o.y-.2)*.5);
+ r=U(r,vec2(co*.8,CLOTH));
+ float li=max(abs(length(o.xz*vec2(1.,.95)-vec2(0,-.06))-cr)-.036,abs(o.y+.205)-.016);li=max(li,o.z-.12-abs(o.x)*1.1-(.0-o.y-.2)*.5);r=U(r,vec2(li*.8,EYE));
+#if LOOK==0
+ float pl=ell(q-vec3(.92,-.72,0),vec3(.42,.3,.42));pl=max(pl,-(q.y+.86));r=U(r,vec2(pl,METAL));
+ r=U(r,vec2(max(abs(ell(q-vec3(.92,-.72,0),vec3(.43,.31,.43))),abs(q.y+.83)-.03)-.008,GOLD));
+ r=U(r,vec2(max(abs(ell(q-vec3(.92,-.72,0),vec3(.43,.31,.43))),abs(q.x-.84-.2*(q.y+.7))-.022)-.008,GOLD));
+ // Crossed hilts behind
+ vec3 w=q-vec3(.98,.3,-.55);w.xy=rot(-.62)*w.xy;
+ r=U(r,vec2(cap(w,vec3(0,0,0),vec3(0,.52,0),.055,.05),CAPE));r=U(r,vec2(box(w-vec3(0,-.03,0),vec3(.24,.05,.07),.03),GOLD));r=U(r,vec2(length(w-vec3(0,.58,0))-.085,GOLD));
+ r=U(r,vec2(max(dot(abs(w.xz),normalize(vec2(1.,2.)))-.075,abs(w.y+.9)-.85),METAL));
+#endif
+#if LOOK==1
+ // Scarf over the chin, and the bow
+ float sc=length(vec2(length(o.xz*vec2(1.,.92)-vec2(0,.02))-.36,(o.y+.27-.05*sin(atan(o.x,o.z)*3.))*.8))-.145;sc=smin(sc,length(vec2(length(o.xz*vec2(1.,.92)-vec2(0,.02))-.44,(o.y+.45)*.9))-.13,.03);
+ r=U(r,vec2(sc*.8,CAPE));
+ r=U(r,vec2(cap(o,vec3(-.42,-.4,.28),vec3(-.62,-1.3,.5),.13,.17)+.02*sin(o.y*12.),CAPE));
+ vec3 b=o-vec3(.55,.1,-.6);b.xy=rot(-.3)*b.xy;float bw=length(vec2(length(b.xy-vec2(-.75,0))-1.5,b.z))-.05-.03*smoothstep(.35,.0,abs(b.y));bw=max(bw,abs(b.y)-1.2);r=U(r,vec2(bw*.8,GOLD));
+ r=U(r,vec2(max(length(vec2(b.x-.17,b.z))-.012,abs(b.y)-1.18),EYE));
+ for(int i=0;i<3;i++){float k=float(i);vec3 a=vec3(-.72-k*.15,-.4,-.5),e=vec3(-1.02-k*.17,.62-k*.14,-.55);r=U(r,vec2(cap(o,a,e,.022,.022),BONE));vec3 d=o-e;d.xy=rot(-.28)*d.xy;r=U(r,vec2(box(d,vec3(.075-abs(d.y)*.15,.14,.012),.01),CAPE));}
+#endif
+#if LOOK==2
+ for(int i=0;i<2;i++){float k=float(i);vec3 a=q-vec3(.94+k*.16,-.68-k*.26,.02);a.xy=rot(-.25)*a.xy;float pl=ell(a,vec3(.5-k*.04,.37,.47));pl=max(pl,-(a.y+.08));r=U(r,vec2(pl,METAL));r=U(r,vec2(max(abs(ell(a,vec3(.51-k*.04,.38,.48))),abs(a.y+.05)-.03)-.008,GOLD));}
+ float sp=shard(q,vec3(.8,-.42,0.),vec3(.98,.22,-.1),.13);sp=min(sp,shard(q,vec3(1.08,-.5,0.),vec3(1.42,-.02,-.08),.11));r=U(r,vec2(sp,CRYSTAL));
+ float go=max(abs(length(o.xz*vec2(1.,.95)-vec2(0,-.04))-.44-(o.y+.5)*.1)-.05,abs(o.y+.52)-.15);r=U(r,vec2(go-.01,METAL));r=U(r,vec2(max(abs(length(o.xz*vec2(1.,.95)-vec2(0,-.04))-.44-(o.y+.5)*.1)-.066,abs(o.y+.375)-.022)-.006,GOLD));
+ float br=ell(o-vec3(0,-1.25,.06),vec3(.72,.62,.46));r=U(r,vec2(br,METAL));vec3 g=o-vec3(0,-.98,.5);r=U(r,vec2(dot(abs(g),normalize(vec3(1.3,1.,1.)))-.1,EYE));
+#endif
+ return r;}
+/** Eyes, brows and mouth are drawn on, as in anime. */
+vec3 face(vec3 p,vec3 col){
+ if(p.z<.1)return col;vec3 ink=vec3(.05,.03,.12);float s=p.x<0.?-1.:1.;vec2 e=vec2(abs(p.x)-.185,p.y-.245);
+ float lid=.072-e.x*e.x*4.+e.x*.22;float low=-.062+e.x*e.x*3.+e.x*.1;
+ bool in_=e.y<lid&&e.y>low&&abs(e.x+.005)<.118;
+ if(in_){col=vec3(.97,.98,1.);vec2 i=e-vec2(s*.012-.012,.004);float d=length(i*vec2(1.25,.85));
+  if(d<.066)col=mix(vec3(.05,.2,.62),uTone,smoothstep(.05,-.06,i.y));if(d<.066&&d>.056)col=vec3(.03,.06,.25);if(d<.026)col=vec3(.02,.03,.14);
+  if(length(i-vec2(s*-.02,.034))<.017)col=vec3(1.);if(e.y>lid-.022)col=mix(col,vec3(.12,.16,.42),.55);}
+ if(abs(e.y-lid)<.013+.009*smoothstep(-.1,.12,e.x)&&e.x>-.12&&e.x<.145)col=ink;
+ if(abs(e.y-low)<.006&&e.x>-.02&&e.x<.11)col=ink;
+ float bro=.155+e.x*.34-e.x*e.x*.9;if(abs(e.y-bro)<.02*smoothstep(.17,-.09,e.x)+.004&&e.x>-.115&&e.x<.16)col=ink;
+ if(abs(p.y+.005-p.x*p.x*1.2)<.0075&&abs(p.x-.008)<.075)col=vec3(.35,.1,.12);
+ return col;}
+#endif
+
+#if KIND==7
+// Painted night: moon, clouds, peaks and pines. GATE_ON adds the great gate and its road.
+vec2 map(vec3 p){return vec2(1.);}
+float tri(float x,float seed){float i=floor(x),f=fract(x);return mix(hash(vec3(i,seed,1.)),hash(vec3(i+1.,seed,1.)),f);}
+float ridge(float x,float s){return tri(x,s)*.6+tri(x*2.3+4.,s+1.)*.28+tri(x*5.7,s+2.)*.12;}
+vec3 peaks(vec3 c,vec2 u,float base,float tall,float wide,float seed,vec3 dark,vec3 light_,float snow){
+ float x=u.x*wide+seed*7.,h=base+tall*ridge(x,seed);if(u.y>h)return c;
+ // The lit side of each peak is found from which way its edge runs, a little lower for each step down.
+ float down=h-u.y,lean=ridge(x+down*wide*.55+.05,seed)-ridge(x+down*wide*.55-.05,seed);float jag=tri(u.y*26.+x*3.,seed+5.)*.03;
+ vec3 r=lean+jag>.01?light_:dark;if(snow>0.&&down<tall*snow*(.35+.9*tri(x*9.,seed+8.)))r=lean+jag>.01?vec3(.86,.94,1.):vec3(.45,.58,.88);
+ return mix(r,mix(vec3(.16,.3,.66),uTone,.25),smoothstep(h-tall*.2,base-.35,u.y)*.55);}
+float pines(vec2 u,float base,float n,float size,float seed){float d=0.;for(int k=0;k<2;k++){float x=u.x*n+float(k)*.5+seed;float i=floor(x),f=fract(x)-.5+(hash(vec3(i,seed,3.))-.5)*.3;float t=size*(.6+.6*hash(vec3(i,seed,4.+float(k))));float y=(u.y-base)/t;float w=(1.-y)*.34*(.62+.38*(1.-fract(y*5.)));if(y<1.&&abs(f)<w)d=1.;}return u.y<base?1.:d;}
+void main(){
+ vec2 u=(gl_FragCoord.xy/uSize)*2.-1.;vec3 c=mix(vec3(.1,.22,.55),vec3(.03,.035,.16),smoothstep(-.5,.9,u.y));
+ c=mix(c,vec3(.3,.2,.62),.55*smoothstep(.55,.0,abs(u.y+.02)));
+ c=floor(c*26.)/26.;
+ vec2 g=fract(u*17.)-.5,id=floor(u*17.);float st=hash(vec3(id,2.));vec2 o=vec2(hash(vec3(id,5.)),hash(vec3(id,6.)))*.6-.3;g-=o;if(st>.66&&u.y>-.1){float z=.05+.09*fract(st*31.);if(abs(g.x)+abs(g.y)<z*.6||min(abs(g.x),abs(g.y))<.008&&max(abs(g.x),abs(g.y))<z*1.4)c=vec3(.85,.94,1.);}
+ // Moon
+ vec2 m=u-MOON;float md=length(m);c+=vec3(.14,.24,.5)*.55*step(md,.5)+vec3(.16,.24,.42)*.5*step(md,.39);
+ if(md<.29){c=vec3(.93,.97,1.);if(length(m-vec2(-.07,.03))>.29)c=vec3(.66,.78,.98);if(length(m-vec2(.1,.09))<.045||length(m-vec2(-.05,-.1))<.065||length(m-vec2(.12,-.06))<.03)c=vec3(.76,.86,1.);}
+ // Clouds in two flat tones
+ for(int k=0;k<3;k++){float q=float(k);vec2 v=vec2(u.x*1.5+q*3.1,(u.y-.5+q*.27)*5.5);float n=fbm(vec3(v,q*4.))+.16*(1.-abs(v.y)*.8);if(n>.6){float n2=fbm(vec3(v+vec2(.12,.3),q*4.))+.16*(1.-abs(v.y+.3)*.8);c=n2>.6?vec3(.2,.24,.56)+q*.03:vec3(.5,.58,.92);}}
+ c=peaks(c,u,-.32,.75,1.25,2.,vec3(.1,.15,.42),vec3(.24,.37,.76),.34);
+ c=peaks(c,u,-.52,.55,1.9,5.,vec3(.06,.09,.28),vec3(.14,.23,.54),.16);
+#if GATE_ON
+ // The gate: a ring of carved stone around moving light
+ vec2 w=(u-vec2(0,.02))*vec2(1.12,.84);float l=length(w),an=atan(w.y,w.x);
+ c+=uTone*(.5*step(l,.78)+.5*step(l,.68))*.3;
+ if(l<.6){c=vec3(.1,.13,.3);float bl=fract(an*3.8197+.5);if(l>.475&&l<.585){bool up=dot(normalize(w),vec2(-.5,.85))>.1;c=up?vec3(.5,.6,.88):vec3(.22,.27,.54);if(l>.56)c=up?vec3(.78,.88,1.):vec3(.34,.4,.7);if(bl<.07)c=vec3(.05,.06,.18);if(abs(bl-.53)<.1&&abs(l-.52)<.02)c=uTone*.6+.4;}}
+ if(l<.45){float s=fbm(vec3(cos(an+l*7.)*l*6.,sin(an+l*7.)*l*6.,3.)),b=s+.28-l*.75;c=vec3(.05,.2,.62);if(b>.36)c=mix(uTone,vec3(.1,.35,.9),.5);if(b>.5)c=uTone;if(b>.64)c=vec3(.82,.96,1.);}
+ if(l<.472&&l>.45)c=vec3(.9,.98,1.);
+#endif
+ bool clear=GATE_ON==1&&abs(u.x)<.4;
+ if(!clear&&pines(u,-.58,13.,.3,1.)>.5)c=vec3(.05,.1,.27);
+ if(!clear&&pines(u,-.74,8.,.42,7.)>.5)c=vec3(.03,.05,.16);
+#if GATE_ON
+ if(u.y<-.44){float ro_=.3+(-.44-u.y)*.62+.02*tri(u.y*40.,2.);if(abs(u.x)<ro_){float q=abs(u.x)/ro_;c=vec3(.07,.13,.36);if(q<.72)c=vec3(.11,.24,.58);if(q<.34+.1*tri(u.y*30.,4.))c=mix(uTone,vec3(.1,.3,.8),.4);float yy=1./(-.25-u.y);if(fract(yy*2.6)<.07*yy*.5||abs(fract(u.x/ro_*2.+.5*step(.5,fract(yy*1.3)))-.5)<.014)c*=.55;if(q>.965)c=uTone*.7+.3;}}
+#endif
+ oColor=vec4(c,1.);oInk=vec4(.5,.5,.5,.5);}
+#else
 #if KIND==5
 // The hall: a vault of pillars, torches, and a gate burning at the far end.
 #define GATE vec3(0,2.05,9.)
@@ -310,9 +418,10 @@ void main(){
  if(m==METAL){a=vec3(.1,.1,.24);b=vec3(.25,.28,.5);c=vec3(.66,.72,.95);gloss=26.;}
  if(m==GOLD){a=vec3(.56,.24,.12);b=vec3(.96,.66,.2);c=vec3(1.,.95,.66);gloss=20.;}
  if(m==DARK){a=vec3(.03,.02,.08);b=vec3(.06,.05,.13);c=vec3(.3,.3,.5);gloss=40.;}
- if(m==CLOTH){if(KIND==4){a=vec3(.045,.07,.2);b=vec3(.09,.16,.38);c=vec3(.2,.36,.7);}else{a=vec3(.17,.1,.42);b=vec3(.35,.24,.76);c=vec3(.6,.48,.98);}}
+ if(m==SKIN){a=vec3(.8,.47,.42);b=vec3(1.,.77,.63);c=vec3(1.,.77,.63);}
+ if(m==CLOTH){if(HERO){a=vec3(.045,.07,.2);b=vec3(.09,.16,.38);c=vec3(.2,.36,.7);}else{a=vec3(.17,.1,.42);b=vec3(.35,.24,.76);c=vec3(.6,.48,.98);}}
  if(m==CAPE){a=vec3(.3,.02,.13);b=vec3(.68,.07,.2);c=vec3(.95,.2,.28);}
- if(m==FUR){a=vec3(.1,.07,.26);b=vec3(.25,.2,.5);c=vec3(.5,.42,.82);if(KIND==4){a=vec3(.09,.07,.2);b=vec3(.2,.17,.4);c=vec3(.42,.72,1.);}
+ if(m==FUR){a=vec3(.1,.07,.26);b=vec3(.25,.2,.5);c=vec3(.5,.42,.82);if(HERO){a=vec3(.09,.07,.2);b=vec3(.2,.17,.4);c=vec3(.42,.72,1.);}
   if(KIND==1&&p.z>.25&&p.y<.12-.2*abs(p.x)){a=vec3(.35,.3,.6);b=vec3(.72,.68,.93);c=vec3(.93,.92,1.);}}
  if(m==BONE){a=vec3(.56,.4,.5);b=vec3(.95,.86,.76);c=vec3(1.,1.,.96);}
  float li=dot(n,key)*(sh>.35?1.:0.);
@@ -320,6 +429,9 @@ void main(){
  if(li>.86||(gloss<900.&&pow(max(dot(n,normalize(key+v)),0.),gloss)*sh>.55))col=c;
  // Cragborn's cracks glow.
  if(KIND==0&&m==ROCK&&!(abs(p.x)<.42&&p.y>-.05)){float k=crack(p.xy*1.9+p.z*.7),w=.075*smoothstep(.34,.6,noise(p*1.6+4.));if(k<w)col=mix(uTone,vec3(1.),.4);else if(k<w*1.9)col=vec3(.04,.08,.24);}
+#if KIND==6
+ if(m==SKIN)col=face(p,col);
+#endif
  // A hard-edged back light in the gate's colour.
  float edge=1.-max(dot(n,v),0.);
  if(m!=DARK&&edge>.52&&dot(n,rl)>.3)col=mix(uTone,vec3(1.),.25);
@@ -328,4 +440,5 @@ void main(){
  oColor=vec4(col,1.);
  oInk=vec4(n.xy*.5+.5,clamp((t-4.6)/5.4,0.,1.),m/16.+.05);
 }
+#endif
 #endif

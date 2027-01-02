@@ -15,7 +15,7 @@ type Look = { icon: IconName; label: string; value?: string; danger?: boolean };
 
 const Inside = ({ icon, label, value, danger, arrow }: Look & { arrow?: boolean }) => (
   <>
-    <span className={`icon-plate ${danger ? "bg-alert/15! text-alert!" : ""}`}><Icon name={icon} className="size-5" /></span>
+    <span className={`icon-plate ${danger ? "icon-plate-danger" : ""}`}><Icon name={icon} className="size-5" /></span>
     <span className={`min-w-0 flex-1 font-medium ${danger ? "text-alert" : ""}`}>{label}</span>
     {value && <span className="max-w-1/2 text-right text-base leading-snug text-mist">{value}</span>}
     {arrow && <Icon name="chevron" className="size-5 text-mist" />}

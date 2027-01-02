@@ -53,6 +53,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await put({});
     await p.getByText("Today's gate").waitFor();
     await btn("Enter").click();
+    ok("the gate card stays still when tapped", await p.locator(".gate-card").evaluate((e) => { e.scrollTop = 50; return e.scrollTop === 0; }));
     const moves = await gate.getByRole("list", { name: "Moves" }).getByRole("listitem").count();
     await shot("g2-plan");
     ok("the gate shows its moves first", moves >= 4 && await fits());
@@ -127,9 +128,17 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
       await shot("g-" + monster);
     }
     ok("every guardian and its hall are drawn", drawn);
-    const poses = new Set();
-    for (let i = 0; i < 8; i++) { poses.add(await gate.locator(".gate-beast .loop img").evaluate((e) => getComputedStyle(e).transform)); await p.waitForTimeout(140); }
-    ok("the guardian moves, drawing by drawing", poses.size > 3);
+    // Counts redraws. The clock here is simulated, so this shows that they move every frame, not the real speed.
+    const counted = await p.evaluate(() => new Promise((done) => {
+      const draw = WebGLRenderingContext.prototype.drawArrays;
+      const per = new Map();
+      WebGLRenderingContext.prototype.drawArrays = function (...a) { per.set(this, (per.get(this) ?? 0) + 1); return draw.apply(this, a); };
+      setTimeout(() => { WebGLRenderingContext.prototype.drawArrays = draw; done([...per.values()]); }, 2000);
+    }));
+    console.log("   redraws per simulated second:", counted.map((n) => n / 2).join(", "));
+    const seen = await gate.locator(".gate-beast").screenshot();
+    await p.waitForTimeout(500);
+    ok("the guardian and the hero move smoothly", counted.length >= 2 && counted.every((n) => n / 2 >= 30) && !seen.equals(await gate.locator(".gate-beast").screenshot()));
     let skipped = false;
     for (let i = 0; i < 40 && !(await gate.getByText("Gate cleared").count()); i++) {
       if (await btn("I'm ready").count()) await btn("I'm ready").click();

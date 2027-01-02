@@ -59,8 +59,12 @@ Update this file whenever a step is finished.
 - Game effects: drifting mana, living monsters, slashes, damage numbers, quest-clear and level-up bursts.
   They follow the phone's Reduce Motion, unless the person picks for themselves with Settings, Game effects.
   The exercise figure always moves, because the movement is the instruction.
-- The fight is drawn in a 2D anime style: flat colour, hard shadows and ink lines, ten drawings per loop. Made by
-  `node scripts/art/render.cjs 520 golem wolf knight wisp hunter` (halls: size 800).
+- The fight is drawn in a 2D anime style: flat colour, hard shadows and ink lines. Each character is one sharp picture
+  that the phone bends live (`components/art/living.tsx`), so it moves at the screen's own rate. Measured in real time in
+  desktop Chrome: 60 a second in the fight, also with the processor slowed 4 times. An iPhone in Low Power Mode caps near 30.
+- The same anime style across the app: sign-in and opening scenes, a hero portrait for each path, night sky, potion, bowl,
+  map, flame, crest, AI core, icons, panels and buttons. Quest cards are coloured by stat. Pictures are made by
+  `node scripts/art/render.cjs <size> <names>`: characters 960, portraits 720, title and night 900, halls 800.
 - Workouts follow the weight goal too. Losing: more cardio and shorter rests, with strength kept. Gaining: strength
   only, longer rests, more sets of fewer moves, and the person's own equipment first. The plan says why it was picked.
 

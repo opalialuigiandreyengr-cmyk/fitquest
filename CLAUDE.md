@@ -53,7 +53,10 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Firebase Auth and Fires
   `gentle` ones are the only ones shown to someone with a health condition. Set these with care on new moves.
 - `components/gate-run.ts` is the fight's state (kept on the phone), `gate-battle.tsx` its screen.
 - Big game effects go under `:where(html[data-effects="full"])` in `globals.css`, or check `fullEffects()` (`lib/effects.ts`).
-- Fight pictures in `components/art/pictures` are made from `scripts/art/sculpt.glsl`. Change that, not the pictures.
+- Pictures in `components/art/pictures` are made from `scripts/art/sculpt.glsl`. Change that, not the pictures.
+- Style: 2D anime. Flat tones with hard edges, ink outlines (`#070a1e`), no soft gradients on objects. `Living` moves a picture.
+- Decorative frames use `overflow: clip`. With `hidden`, a tap can scroll the picture inside and get lost.
+- The top bar colour `#0e1d47` must match in `.top-rail`, `.sheet-head` and `.sub-head`.
 - Moving, see-through layers must start below the top of the screen (see `.backdrop`), or iPhones blur it.
 - `components/coach-chat.ts` holds the open chat. Call `keep()` after every finished change, and it saves to the
   phone and the account. `lib/chats.ts` has the limits and joins copies from two devices.

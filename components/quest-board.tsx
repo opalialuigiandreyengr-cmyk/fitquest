@@ -47,7 +47,7 @@ export function QuestBoard() {
           const done = isDone(q.id);
           return (
             <li key={q.id} className="relative">
-              <label className="quest">
+              <label className="quest" data-stat={q.stat}>
                 <input
                   type="checkbox"
                   className="sr-only"
@@ -60,7 +60,7 @@ export function QuestBoard() {
                   <span className="block font-medium text-balance">{q.title}</span>
                   <span className="block text-base leading-snug text-mist">{q.hint}</span>
                   <span className="mt-1 flex items-center gap-1.5 text-base leading-snug text-mist">
-                    <span className="mr-2 font-medium text-glow">+{q.xp} XP</span>
+                    <span className="mr-2 font-medium whitespace-nowrap text-glow">+{q.xp} XP</span>
                     <Icon name={q.stat} className="size-4" />{STATS[q.stat]}
                   </span>
                 </span>

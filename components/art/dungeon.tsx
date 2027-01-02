@@ -1,5 +1,5 @@
 import type { MonsterId } from "@/lib/workout";
-import { Loop } from "./monsters";
+import { Living } from "./living";
 import golem from "./pictures/hall-golem.webp";
 import knight from "./pictures/hall-knight.webp";
 import wisp from "./pictures/hall-wisp.webp";
@@ -27,7 +27,7 @@ export function Dungeon({ id, className = "" }: { id: MonsterId; className?: str
 export function HunterBack({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={`relative ${className}`}>
-      <Loop src={hunter.src} />
+      <Living src={hunter.src} motion="hunter" />
       <i className="glow-spot blade-light" />
     </div>
   );

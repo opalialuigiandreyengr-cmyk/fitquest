@@ -4,14 +4,19 @@ const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
 const ROOT = path.join(__dirname, "../..");
-// Each loop is FRAMES pictures in one sheet, 5 across. Halls are single pictures.
-const FRAMES = 10;
 const ALL = {
   golem: { kind: 0, tone: [0.18, 0.72, 1], yaw: 0.2, zoom: 1.82, camy: -0.3, lift: -0.16 },
   wolf: { kind: 1, tone: [0.7, 0.42, 1], yaw: 0.26, zoom: 1.66, camy: -0.1, lift: -0.12 },
   knight: { kind: 2, tone: [1, 0.24, 0.4], yaw: 0.22, zoom: 1.9, camy: -0.3, lift: 0.12 },
   wisp: { kind: 3, tone: [1, 0.74, 0.25], yaw: 0.16, zoom: 1.7, camy: -0.2, lift: -0.12 },
   hunter: { kind: 4, tone: [0.3, 0.78, 1], yaw: -0.3, zoom: 1.7, camy: 0.5, lift: 0.1 },
+  // The hero's face, for the portrait.
+  vanguard: { kind: 6, look: 0, tone: [0.2, 0.72, 1], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
+  ranger: { kind: 6, look: 1, tone: [0.25, 0.9, 0.75], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
+  sentinel: { kind: 6, look: 2, tone: [0.45, 0.6, 1], yaw: 0.3, zoom: 1.28, camy: 0.1, lift: -0.02 },
+  // Painted backgrounds: the sign-in scene, and the sky behind every screen.
+  title: { kind: 7, gate: 1, moon: "vec2(.66,.72)", tone: [0.3, 0.78, 1], yaw: 0, zoom: 1, camy: 0, lift: 0 },
+  night: { kind: 7, gate: 0, moon: "vec2(.42,.5)", tone: [0.3, 0.78, 1], yaw: 0, zoom: 1, camy: 0, lift: 0 },
 };
 // Each guardian has its own hall, lit by the colour of its gate.
 for (const name of ["golem", "wolf", "knight", "wisp"]) ALL[`hall-${name}`] = { kind: 5, tone: ALL[name].tone, yaw: 0, zoom: 1, camy: 0, lift: 0 };
@@ -26,10 +31,10 @@ for (const name of ["golem", "wolf", "knight", "wisp"]) ALL[`hall-${name}`] = { 
   const queue = [...names];
   await Promise.all([1, 2, 3].map(async () => { for (let name; (name = queue.shift()); ) await draw(name); }));
   async function draw(name) {
-    const { kind, tone, yaw, zoom, camy, lift } = ALL[name];
+    const { kind, look = 0, gate = 0, moon = "vec2(0)", tone, yaw, zoom, camy, lift } = ALL[name];
     const f = (n) => n.toFixed(4);
-    const frames = kind === 5 ? 1 : Number(process.env.FRAMES) || FRAMES;
-    const shader = `#version 300 es\n#define KIND ${kind}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
+    const frames = 1;
+    const shader = `#version 300 es\n#define KIND ${kind}\n#define LOOK ${look}\n#define GATE_ON ${gate}\n#define MOON ${moon}\n#define YAW ${f(yaw)}\n#define ZOOM ${f(zoom)}\n#define CAMY ${f(camy)}\n#define LIFT ${f(lift)}\n${source}`;
     const page = await browser.newPage();
     page.setDefaultTimeout(0);
     const url = await page.evaluate(async ({ shader, size, tone, frames }) => {
@@ -56,7 +61,7 @@ for (const name of ["golem", "wolf", "knight", "wisp"]) ALL[`hall-${name}`] = { 
       gl.viewport(0, 0, big, big);
       const at = (name) => gl.getUniformLocation(program, name);
       gl.uniform2f(at("uSize"), big, big); gl.uniform2f(at("uShift"), 0, 0); gl.uniform3f(at("uTone"), ...tone);
-      const hall = frames === 1 && shader.includes("KIND 5");
+      const hall = frames === 1 && /KIND [57]/.test(shader);
       const across = Math.min(5, frames);
       const sheet = Object.assign(document.createElement("canvas"), { width: size * across, height: size * Math.ceil(frames / across) });
       const pen = sheet.getContext("2d");

@@ -128,7 +128,7 @@ const ok = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) process.exit
     await p.waitForTimeout(600);
     ok("title bar is solid to the very top", await p.evaluate(() => {
       const e = document.elementFromPoint(innerWidth / 2, 4).closest(".sub-head");
-      return !!e && e.getBoundingClientRect().top === 0 && getComputedStyle(e).backgroundColor === "rgb(12, 26, 49)";
+      return !!e && e.getBoundingClientRect().top === 0 && getComputedStyle(e).backgroundColor === "rgb(14, 29, 71)";
     }));
     await btn("Sign out").click();
     ok("sign out asks first", await btn("Tap again to sign out").count() === 1);

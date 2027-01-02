@@ -18,7 +18,7 @@ export default function HeroPage() {
   return (
     <>
       <Panel lit>
-        <HunterPortrait path={profile.path} progress={progress.xp / xpToNext(progress.level)} className="mx-auto w-60" />
+        <HunterPortrait path={profile.path} progress={progress.xp / xpToNext(progress.level)} live className="mx-auto w-60" />
         <div className="mt-2 mb-5 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="font-display text-3xl leading-tight font-bold break-words">{profile.heroName}</h1>

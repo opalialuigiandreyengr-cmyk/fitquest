@@ -1,5 +1,5 @@
-/** FitQuest's own icon set: 24px grid, angular 1.5px strokes, soft duotone fill. */
-const soft = { fill: "currentColor", fillOpacity: 0.2 };
+/** FitQuest's own icon set: 24px grid, bold angular strokes over a flat second tone. */
+const soft = { fill: "currentColor", fillOpacity: 0.42 };
 
 const ICONS = {
   // Quests and targets
@@ -82,7 +82,7 @@ export type IconName = keyof typeof ICONS;
 /** Decorative by default: always pair it with visible text. */
 export function Icon({ name, className = "size-6" }: { name: IconName; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="square">
+    <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="square">
       {ICONS[name]}
     </svg>
   );

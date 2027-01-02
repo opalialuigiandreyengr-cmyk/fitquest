@@ -20,23 +20,22 @@ export function JourneyMap({ progress, label, className = "" }: { progress: numb
   return (
     <svg viewBox="0 0 320 150" role="img" aria-label={label} className={`overflow-visible ${className}`}>
       <defs>
-        <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#28568a" /><stop offset="1" stopColor="#0a1729" /></linearGradient>
         <radialGradient id="peak-glow"><stop stopColor="#ffcb5c" stopOpacity=".5" /><stop offset="1" stopColor="#ffcb5c" stopOpacity="0" /></radialGradient>
         <radialGradient id="you-glow"><stop stopColor="#4cc3ff" stopOpacity=".8" /><stop offset="1" stopColor="#4cc3ff" stopOpacity="0" /></radialGradient>
       </defs>
       <circle cx="272" cy="26" r="50" fill="url(#peak-glow)" />
-      <path d="M0 150V96L30 62 58 84 112 26 158 78 206 24 250 90V150Z" fill="#0d2038" />
-      <path d="M112 26 130 46 118 54 106 46 95 45ZM206 24 222 48 210 46 200 52 189 43Z" fill="#3a6896" />
-      <path d="M0 150V122L36 92 68 80 108 90 144 70 170 50 200 62 234 44 250 48 272 30 320 92V150Z" fill="url(#peak)" />
-      <path d="M68 80 108 90 92 108 76 98ZM170 50 200 62 188 84 176 70Z" fill="#dff2ff" fillOpacity=".12" />
-      <path d="M272 30 320 92V150H286L296 104 278 84Z" fill="#071222" fillOpacity=".6" />
+      <path d="M0 150V96L30 62 58 84 112 26 158 78 206 24 250 90V150Z" fill="#1b2f70" stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M112 26 130 46 118 54 106 46 95 45ZM206 24 222 48 210 46 200 52 189 43Z" fill="#9db4ea" />
+      <path d="M0 150V122L36 92 68 80 108 90 144 70 170 50 200 62 234 44 250 48 272 30 320 92V150Z" fill="#2a4fa8" stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M68 80 108 90 92 108 76 98ZM170 50 200 62 188 84 176 70Z" fill="#5c86e0" />
+      <path d="M272 30 320 92V150H286L296 104 278 84Z" fill="#1a3277" />
       <path d="M272 30 288 51 280 58 272 50 262 60 252 52Z" fill="#dff2ff" />
-      <polyline points={points} fill="none" stroke="#030811" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
-      <polyline points={points} fill="none" stroke="#6b93ba" strokeWidth="2.5" strokeDasharray="1 6" strokeLinejoin="round" strokeLinecap="round" />
-      {progress > 0 && <polyline points={points} fill="none" stroke="#4cc3ff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" pathLength="100" strokeDasharray={`${progress * 100} 200`} />}
-      <path d="M272 30V4" stroke="#fff3d6" strokeWidth="2" /><path d="M272 4H296L289 11 296 18H272Z" fill="#ffcb5c" />
+      <polyline points={points} fill="none" stroke="#070a1e" strokeWidth="8" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={points} fill="none" stroke="#c9dcff" strokeWidth="2.5" strokeDasharray="1 6" strokeLinejoin="round" strokeLinecap="round" />
+      {progress > 0 && <polyline points={points} fill="none" stroke="#4cc3ff" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" pathLength="100" strokeDasharray={`${progress * 100} 200`} />}
+      <path d="M272 32V2" stroke="#070a1e" strokeWidth="6" /><path d="M272 3H299L291 11 299 20H272Z" fill="#ffb834" stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" /><path d="M272 12H290L299 20H272Z" fill="#e07f1c" /><path d="M272 32V2" stroke="#fff" strokeWidth="2.5" />
       <circle cx={x} cy={y} r="17" fill="url(#you-glow)" />
-      <path d={`M${x} ${y - 9} ${x + 7} ${y} ${x} ${y + 9} ${x - 7} ${y}Z`} fill="#effaff" stroke="#0a5f9c" strokeWidth="1.5" />
+      <path d={`M${x} ${y - 9} ${x + 7} ${y} ${x} ${y + 9} ${x - 7} ${y}Z`} fill="#effaff" stroke="#070a1e" strokeWidth="3" strokeLinejoin="round" />
     </svg>
   );
 }

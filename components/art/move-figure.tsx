@@ -379,8 +379,16 @@ export function MoveFigure({ move, at, className = "" }: { move: MoveId; /** Hol
       }
       frame = requestAnimationFrame(tick);
     }
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    // Rests while it is off the screen.
+    const watch = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    watch.observe(canvas);
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [move, at]);
 
   return <canvas ref={ref} aria-hidden className={`move-figure aspect-[10/9] ${className}`} />;

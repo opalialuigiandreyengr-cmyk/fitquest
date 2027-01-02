@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { rankFor, xpToNext } from "@/lib/game";
 import { HunterPortrait } from "./art/hunter-portrait";
+import night from "./art/pictures/night.webp";
 import { RankCrest } from "./art/rank-crest";
 import { useGame } from "./game";
 import { Icon } from "./icons";
@@ -16,7 +17,8 @@ export function StatusStrip() {
   const { profile, progress } = hero;
   const streak = saved === undefined ? undefined : streakToday(hero, day, saved, isDone);
   return (
-    <header className="flex items-center gap-3">
+    <header className="hero-banner flex items-center gap-3">
+      <img src={night.src} alt="" draggable={false} className="hero-sky" />
       <Link href="/hero" prefetch={false} onClick={(e) => { e.preventDefault(); openTab("/hero"); }} aria-label="Open hero" className="shrink-0">
         <HunterPortrait path={profile.path} progress={progress.xp / xpToNext(progress.level)} className="w-22" />
       </Link>

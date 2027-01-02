@@ -32,10 +32,10 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-[85dvh] flex-col justify-center gap-5">
-      <GateScene className="-mx-4 -mt-6 w-[calc(100%+2rem)] max-w-none" />
-      <header className="-mt-10">
-        <p className="font-display text-6xl font-bold tracking-tight sm:text-7xl">
+    <div className="flex flex-col gap-5">
+      <GateScene className="-mx-4 -mt-5" />
+      <header className="relative -mt-16">
+        <p className="title-name font-display text-6xl font-bold tracking-tight sm:text-7xl">
           Fit<span className="text-glow">Quest</span>
         </p>
         <p className="mt-2 max-w-md text-xl text-mist">Your body is the character. Every walk, meal and workout levels it up.</p>
